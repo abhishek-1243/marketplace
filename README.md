@@ -11,7 +11,7 @@ New developers: read the [developer handbook](docs/DEVELOPER_HANDBOOK.md) for th
 - Google sign-in, artist onboarding and producer portfolio applications.
 - Admin producer approval/suspension; no bank details required for preview.
 - Private audio/ZIP uploads, tagged listening previews and original sound packs.
-- Producer storefronts, metadata editing, internal completeness scoring and editorial discovery selection.
+- Producer storefronts, uploads that publish immediately for approved producers, internal completeness scoring for ranking and admin moderation.
 - Search, beat/pack and genre filters, sorting, pagination, playback, saves and producer follows.
 - Rights declarations, private clearance notes, sampled-beat review, restrictions and decision audit records.
 - Support/policy pages, health/readiness endpoints, Docker and CI.

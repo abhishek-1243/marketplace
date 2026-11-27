@@ -10,6 +10,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ orderI
   const order = await prisma.order.findFirst({
     where: {
       id: orderId,
+      status: { in: ["PAID", "REFUNDED"] },
       OR: [{ artistId: session.user.id }, { producerId: session.user.id }],
     },
     include: { agreement: true },

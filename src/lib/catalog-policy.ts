@@ -2,7 +2,6 @@ export const GENRES = ["Desi Hip-Hop", "Punjabi", "Hip-Hop", "Trap", "R&B", "Pop
 export const MAX_ASSET_BYTES = 500 * 1024 * 1024;
 export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
 export const PRODUCER_CATALOG_LIMIT = 100;
-export const MIN_DISCOVERY_SCORE = 60;
 export const QUALITY_VERSION = "readiness-v1";
 
 export type ReadinessInput = {
@@ -19,6 +18,7 @@ export type ReadinessInput = {
 };
 
 // Completeness only: this does not analyse sound, detect AI, or clear copyright.
+// The score is internal and only orders marketplace results; it never blocks publication.
 export function scoreReadiness(input: ReadinessInput) {
   const checks = [
     { ok: input.assetTypes.includes("PREVIEW"), points: 25, tip: "Add an MP3 listening preview." },
@@ -35,17 +35,10 @@ export function scoreReadiness(input: ReadinessInput) {
   };
 }
 
-export function publicationIssue(input: {
-  status: string; producerStatus: string; rightsStatus: string; aiDisclosure: string;
-  kind: string; discoveryTier: string; qualityScore: number; reviewed: boolean;
-}) {
+export function publicationIssue(input: { status: string; producerStatus: string; rightsStatus: string; aiDisclosure: string }) {
   if (input.status !== "PUBLISHED") return null;
   if (input.producerStatus !== "APPROVED") return "Approve the producer before publication.";
   if (input.rightsStatus !== "DECLARED") return "Resolve the rights review before publication.";
   if (input.aiDisclosure === "GENERATED") return "Substantially AI-generated audio is not eligible for this catalog.";
-  if (input.discoveryTier !== "STOREFRONT") {
-    if (input.qualityScore < MIN_DISCOVERY_SCORE) return `Marketplace listings need at least ${MIN_DISCOVERY_SCORE}/100 readiness.`;
-    if (!input.reviewed) return "Complete the editorial review before enabling marketplace discovery.";
-  }
   return null;
 }

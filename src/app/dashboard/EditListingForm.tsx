@@ -16,12 +16,12 @@ export default function EditListingForm({ item }: { item: Listing }) {
       const response = await fetch(`/api/listings/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, tags: form.tags.split(",").map((tag) => tag.trim()).filter(Boolean) }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not save changes");
-      setMessage("Saved. Marketplace selection resets after edits; rights restrictions stay in place."); router.refresh();
+      setMessage("Saved. Your listing stays live; rights restrictions stay in place."); router.refresh();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save changes"); }
     finally { setBusy(false); }
   }
   return <details className="mt-4 text-sm text-secondary"><summary className="cursor-pointer text-accent-300">Edit listing details</summary><form onSubmit={save} className="mt-4 space-y-3">
-    <p className="text-xs leading-5">Edits return a selected listing to storefront-only discovery. Contact support to change audio, rights declarations or pricing.</p>
+    <p className="text-xs leading-5">Edits keep the listing&apos;s visibility. Contact support to change audio, rights declarations or pricing.</p>
     <label className="block">Title<input required minLength={2} maxLength={120} className={input} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
     <label className="block">Description<textarea required minLength={40} maxLength={2000} className={input} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
     <div className="grid gap-3 sm:grid-cols-2"><label>Regional influence<input required minLength={2} maxLength={80} className={input} value={form.region} onChange={(event) => setForm({ ...form, region: event.target.value })} /></label><label>Instruments / textures<input required minLength={2} maxLength={160} className={input} value={form.instruments} onChange={(event) => setForm({ ...form, instruments: event.target.value })} /></label></div>

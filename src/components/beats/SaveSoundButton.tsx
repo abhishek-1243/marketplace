@@ -3,12 +3,13 @@ import { Heart } from "lucide-react";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { withNext } from "@/lib/return-path";
 
 export default function SaveSoundButton({ listingId, initialSaved = false }: { listingId: string; initialSaved?: boolean }) {
   const { data: session } = useSession(); const router = useRouter();
   const [saved, setSaved] = useState(initialSaved); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   return <div><button type="button" aria-pressed={saved} aria-busy={busy} disabled={busy} className="soundfuel-button-secondary" onClick={async () => {
-    if (!session) { router.push("/login"); return; }
+    if (!session) { router.push(withNext("/login", `${window.location.pathname}${window.location.search}`)); return; }
     setBusy(true); setError("");
     try {
       const response = await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId }) });

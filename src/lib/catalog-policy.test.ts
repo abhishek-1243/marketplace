@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { publicationIssue, scoreReadiness } from "./catalog-policy";
 import { listingSchema, uploadSchema } from "./upload-schema";
@@ -12,10 +13,21 @@ const listing = {
 };
 
 test("publication never bypasses producer, rights or AI restrictions", () => {
-  const valid = { status: "PUBLISHED", producerStatus: "APPROVED", rightsStatus: "DECLARED", aiDisclosure: "NONE", kind: "BEAT", discoveryTier: "MARKETPLACE", qualityScore: 80, reviewed: true };
+  const valid = { status: "PUBLISHED", producerStatus: "APPROVED", rightsStatus: "DECLARED", aiDisclosure: "NONE" };
   assert.equal(publicationIssue(valid), null);
-  for (const change of [{ producerStatus: "SUSPENDED" }, { producerStatus: "APPLIED" }, { rightsStatus: "REVIEW_REQUIRED" }, { rightsStatus: "RESTRICTED" }, { aiDisclosure: "GENERATED" }, { qualityScore: 59 }, { reviewed: false }]) assert.ok(publicationIssue({ ...valid, ...change }));
-  assert.equal(publicationIssue({ ...valid, discoveryTier: "STOREFRONT", qualityScore: 25, reviewed: false }), null);
+  for (const change of [{ producerStatus: "SUSPENDED" }, { producerStatus: "APPLIED" }, { rightsStatus: "REVIEW_REQUIRED" }, { rightsStatus: "RESTRICTED" }, { aiDisclosure: "GENERATED" }]) assert.ok(publicationIssue({ ...valid, ...change }));
+  assert.equal(publicationIssue({ ...valid, status: "UNPUBLISHED", rightsStatus: "RESTRICTED" }), null);
+});
+
+test("approved producers publish straight to the marketplace; the score only ranks", () => {
+  const create = readFileSync("src/app/api/listings/route.ts", "utf8");
+  assert.match(create, /status: "PUBLISHED", rightsStatus: "DECLARED",\s+discoveryTier: "MARKETPLACE"/);
+  assert.match(create, /producerStatus !== "APPROVED"/, "Producer approval is still required to upload");
+  const catalog = readFileSync("src/lib/catalog.ts", "utf8");
+  assert.doesNotMatch(catalog, /reviewedAt|qualityScore: \{ gte/, "Marketplace visibility must not wait for review or a score floor");
+  assert.match(catalog, /\{ discoveryTier: "desc" \}, \{ qualityScore: "desc" \}/, "Recommended order ranks by internal score");
+  const edit = readFileSync("src/app/api/listings/[listingId]/route.ts", "utf8");
+  assert.doesNotMatch(edit, /discoveryTier: "STOREFRONT"|reviewedAt: null/, "Producer edits must not remove a listing from the marketplace");
 });
 
 test("readiness measures completeness without plays or sales bias", () => {

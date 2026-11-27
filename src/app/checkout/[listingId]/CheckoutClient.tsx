@@ -61,14 +61,20 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
         description: `${beat.title} — ${selectedPlan.type} licence`,
         order_id: checkout.providerOrderId,
         prefill: checkout.customer,
-        theme: { color: "#a8452c" },
+        theme: { color: "#FF852E" },
         handler: async (payment: Record<string, string>) => {
           const verification = await fetch("/api/payments/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payment),
           });
-          if (!verification.ok) {
+          const result = await verification.json().catch(() => null);
+          if (result?.status === "CANCELLED") {
+            setError("This exclusive was sold to another buyer before your payment completed. Your payment is being refunded in full.");
+            setLoading(false);
+            return;
+          }
+          if (!verification.ok || result?.status !== "PAID") {
             setError("Payment was received but verification is still pending. Check your library shortly.");
             setLoading(false);
             return;
@@ -169,9 +175,9 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
             <p><strong className="text-white">Files:</strong> {[selectedPlan.includesMp3 && "MP3", selectedPlan.includesWav && "WAV", selectedPlan.includesStems && "Stems"].filter(Boolean).join(", ")}</p>
             <p><strong className="text-white">Territory:</strong> {selectedPlan.territory}</p>
             <p><strong className="text-white">Term:</strong> {selectedPlan.termMonths ? `${selectedPlan.termMonths / 12} years` : "Perpetual"}</p>
-            <p><strong className="text-white">Master recordings:</strong> {selectedPlan.masterRecordingLimit}</p>
+            <p><strong className="text-white">Master recordings:</strong> {selectedPlan.isExclusive ? "Unlimited" : selectedPlan.masterRecordingLimit}</p>
             <p><strong className="text-white">YouTube monetization:</strong> {selectedPlan.youtubeMonetization ? "Allowed" : "Not allowed"}</p>
-            <p><strong className="text-white">Content ID:</strong> {selectedPlan.contentIdAllowed ? "Allowed" : "Not allowed"}</p>
+            <p><strong className="text-white">Content ID:</strong> {selectedPlan.isExclusive || selectedPlan.contentIdAllowed ? "Allowed for the finished recording" : "Not allowed"}</p>
             <p><strong className="text-white">Producer publishing share:</strong> {selectedPlan.producerPublishingPct}%</p>
           </div>
           {paymentsEnabled && <label className="flex items-start gap-3 mt-4 cursor-pointer">

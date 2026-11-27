@@ -1,10 +1,14 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  // `hover:` utilities only apply on devices that can really hover, so taps never leave a stuck highlight.
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    // Emits the legal-table / legal-tbc / legal-field classes into HTML built from legal-documents/*.md.
+    "./src/lib/legal-documents.ts",
   ],
   theme: {
     extend: {
@@ -17,22 +21,13 @@ const config: Config = {
         secondary: "rgb(var(--secondary) / <alpha-value>)",
         muted: "rgb(var(--muted) / <alpha-value>)",
         line: "rgb(var(--line) / <alpha-value>)",
+        "on-accent": "rgb(var(--on-accent) / <alpha-value>)",
+        cream: "rgb(var(--cream) / <alpha-value>)",
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        "ink-muted": "rgb(var(--slate) / <alpha-value>)",
         accent: {
-          100: "#fae5db", 200: "#f5c8b3", 300: "rgb(var(--accent-light) / <alpha-value>)",
-          400: "#df8b69", 500: "rgb(var(--accent) / <alpha-value>)", 600: "rgb(var(--accent-hover) / <alpha-value>)", 700: "rgb(var(--accent-pressed) / <alpha-value>)",
-        },
-        brand: {
-          50: "#f5f3ff",
-          100: "#ede9fe",
-          200: "#ddd6fe",
-          300: "#c4b5fd",
-          400: "#a78bfa",
-          500: "#8b5cf6",
-          600: "#7c3aed",
-          700: "#6d28d9",
-          800: "#5b21b6",
-          900: "#4c1d95",
-          950: "#2e1065",
+          100: "#ffe6d2", 200: "#ffc79e", 300: "rgb(var(--accent-light) / <alpha-value>)",
+          400: "#ff9b5d", 500: "rgb(var(--accent) / <alpha-value>)", 600: "rgb(var(--accent-hover) / <alpha-value>)", 700: "rgb(var(--accent-pressed) / <alpha-value>)",
         },
       },
       fontFamily: {

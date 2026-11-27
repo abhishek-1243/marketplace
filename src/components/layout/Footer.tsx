@@ -1,19 +1,27 @@
 import Link from "next/link";
+import { LogoMark } from "./Brand";
+import styles from "./chrome.module.css";
+
+const columns: [string, [string, string][]][] = [
+  ["Discover", [["Beats", "/beats"], ["Sound packs", "/sound-packs"], ["Most played", "/beats?sort=popular"], ["Newest", "/beats?sort=newest"]]],
+  ["Creators", [["Sell your sound", "/apply"], ["Sign in", "/login"], ["Copyright", "/copyright"], ["Delivery", "/delivery-policy"]]],
+  ["Help & legal", [["Contact", "/contact"], ["Terms", "/terms"], ["Privacy", "/privacy"], ["Refunds", "/refund-policy"], ["Grievances", "/legal/grievances"], ["All legal documents", "/legal"]]],
+];
 
 export default function Footer() {
-  return (
-    <footer className="border-t border-line/60 bg-panel/30 py-10 text-sm text-secondary">
-      <div className="site-shell flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-        <p>© {new Date().getFullYear()} Soundfuel.<br /><span className="text-xs text-muted">Indian roots. Original beats and sounds.</span></p>
-        <nav className="flex flex-wrap gap-x-5 gap-y-4 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center" aria-label="Legal">
-          <Link href="/contact" className="hover:text-accent-300">Contact</Link>
-          <Link href="/delivery-policy" className="hover:text-accent-300">Delivery</Link>
-          <Link href="/terms" className="hover:text-accent-300">Terms</Link>
-          <Link href="/privacy" className="hover:text-accent-300">Privacy</Link>
-          <Link href="/refund-policy" className="hover:text-accent-300">Refunds</Link>
-          <Link href="/copyright" className="hover:text-accent-300">Copyright</Link>
-        </nav>
+  return <footer className={styles.footer}>
+    <div className="site-shell">
+      <div className={styles.footerTop}>
+        <div className={styles.about}>
+          <p><strong>Indian roots. Original beats and sounds.</strong> Beats and sound packs from independent Indian producers, with clear licence terms on every listing.</p>
+          <p>Made by approved producers. Not scraped. Not generated.</p>
+        </div>
+        {columns.map(([title, links]) => <nav key={title} className={styles.col} aria-label={title}><h2>{title}</h2><ul>{links.map(([label, href]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul></nav>)}
       </div>
-    </footer>
-  );
+      <div className={styles.bottom}>
+        <p className={styles.legal}>© {new Date().getFullYear()} Soundfuel.</p>
+        <p className={styles.giant} aria-hidden="true"><LogoMark className="" />soundfuel</p>
+      </div>
+    </div>
+  </footer>;
 }

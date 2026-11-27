@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -7,6 +8,7 @@ import LibraryBeatRow from "./LibraryBeatRow";
 import HomeBeats from "@/components/home/HomeBeats";
 import { catalogSelect, publicCatalogWhere, serializeCatalogItem } from "@/lib/catalog";
 import { catalogKind } from "@/lib/listing-kind";
+export const metadata: Metadata = { title: "Saved sounds", robots: { index: false } };
 
 export const dynamic = "force-dynamic";
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {

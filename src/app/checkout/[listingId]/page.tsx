@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { env } from "@/lib/env";
 import CheckoutClient from "./CheckoutClient";
 import { publicCatalogWhere } from "@/lib/catalog";
+export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
 export const dynamic = "force-dynamic";
 

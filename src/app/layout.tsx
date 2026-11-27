@@ -11,12 +11,14 @@ export const metadata: Metadata = {
   description: "Discover original Indian beats, instruments and sound packs from independent producers. Explore the Soundfuel catalog preview.",
   openGraph: { title: "Soundfuel", description: "Indian roots. Original beats and sounds.", type: "website" },
   icons: {
+    // Pixel-grid tangerine mark: bars sit on whole pixels at 16 and 32 px, so tabs show clean edges.
     icon: [
-      { url: "/icons/soundfuel-bars-v3.svg", type: "image/svg+xml" },
-      { url: "/icons/soundfuel-bars-32-v3.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/soundfuel-favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/soundfuel-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/soundfuel-16.png", type: "image/png", sizes: "16x16" },
     ],
-    shortcut: "/icons/soundfuel-bars-v3.svg",
-    apple: [{ url: "/icons/soundfuel-apple-180-v2.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/icons/soundfuel-apple-touch.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -27,12 +29,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <head><link rel="preload" href="/fonts/Sora-Variable.ttf" as="font" type="font/ttf" crossOrigin="anonymous" /></head>
-      <body className="min-h-screen bg-canvas">
+      <head><link rel="preload" href="/fonts/Sora-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /></head>
+      <body className="flex min-h-screen flex-col bg-canvas">
         <SessionProvider>
           <Navbar />
-          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-accent-500 focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
-          <main id="main-content" tabIndex={-1} className="min-h-[70svh] pb-32 pt-20 outline-none">{children}</main>
+          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-accent-500 focus:px-5 focus:py-3 focus:font-bold focus:text-on-accent">Skip to content</a>
+          <main id="main-content" tabIndex={-1} className="flex-1 pb-16 outline-none">{children}</main>
           <Footer />
           <AudioPlayer />
         </SessionProvider>

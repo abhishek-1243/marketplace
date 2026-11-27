@@ -7,9 +7,9 @@ export const publicCatalogWhere = {
   producer: { producerStatus: "APPROVED", role: "PRODUCER" },
 } satisfies Prisma.ListingWhereInput;
 
+// STOREFRONT is now only an admin moderation choice to keep a listing out of marketplace discovery.
 export const marketplaceWhere = {
   ...publicCatalogWhere, discoveryTier: { in: ["MARKETPLACE", "FEATURED"] },
-  reviewedAt: { not: null }, qualityScore: { gte: 60 },
 } satisfies Prisma.ListingWhereInput;
 
 // Only public presentation fields. Ownership evidence, object keys and internal scores stay private.
@@ -34,6 +34,7 @@ export function serializeCatalogItem({ assets, beat, soundPack, ...item }: Catal
 
 export function catalogOrder(sort?: string): Prisma.ListingOrderByWithRelationInput[] {
   if (sort === "newest") return [{ createdAt: "desc" }, { id: "desc" }];
+  if (sort === "popular") return [{ plays: "desc" }, { createdAt: "desc" }, { id: "desc" }];
   if (sort === "price_low") return [{ startingPrice: "asc" }, { id: "asc" }];
   return [{ discoveryTier: "desc" }, { qualityScore: "desc" }, { createdAt: "desc" }, { id: "desc" }];
 }

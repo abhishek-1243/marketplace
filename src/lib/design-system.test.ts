@@ -7,20 +7,19 @@ const css = readFileSync("src/app/globals.css", "utf8");
 function token(name: string) {
   const value = css.match(new RegExp(`--${name}: ([0-9 ]+);`));
   assert.ok(value, `Missing color token ${name}`);
-  return value[1].split(" ").map(Number);
+  return value[1].trim().split(" ").map(Number);
 }
 function luminance(rgb: number[]) {
   const linear = rgb.map((channel) => { const value = channel / 255; return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4; });
   return linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722;
 }
+const ratio = (a: string, b: string) => { const values = [luminance(token(a)), luminance(token(b))].sort((x, y) => y - x); return (values[0] + .05) / (values[1] + .05); };
+
 test("core text and primary action colors meet normal-text contrast", () => {
-  const pairs = [["foreground", "canvas"], ["secondary", "panel"], ["muted", "field"], ["accent-light", "panel"]];
-  for (const [foreground, background] of pairs) {
-    const values = [luminance(token(foreground)), luminance(token(background))].sort((a, b) => b - a);
-    assert.ok((values[0] + .05) / (values[1] + .05) >= 4.5, `${foreground} on ${background} needs 4.5:1 contrast`);
+  for (const [foreground, background] of [["foreground", "canvas"], ["secondary", "panel"], ["muted", "field"], ["accent-light", "panel"], ["ink", "cream"], ["slate", "cream"], ["accent-ink", "cream"]]) {
+    assert.ok(ratio(foreground, background) >= 4.5, `${foreground} on ${background} needs 4.5:1 contrast`);
   }
-  assert.ok(1.05 / (luminance(token("accent")) + .05) >= 4.5, "White primary-action text needs 4.5:1 contrast");
-  for (const state of ["accent-hover", "accent-pressed"]) assert.ok(1.05 / (luminance(token(state)) + .05) >= 4.5, `White text on ${state} needs 4.5:1 contrast`);
+  for (const state of ["accent", "accent-hover", "accent-pressed"]) assert.ok(ratio("on-accent", state) >= 4.5, `Dark labels on ${state} need 4.5:1 contrast`);
 });
 
 test("shared controls retain predictable size, feedback and loading semantics", () => {
@@ -43,69 +42,81 @@ test("accessibility preferences and immediate interaction feedback stay supporte
   assert.match(css, /button:not\(:disabled\):active/);
   assert.doesNotMatch(css, /fonts\.googleapis\.com/);
 });
+test("touch screens get press feedback and full-size targets instead of sticky hover states", () => {
+  assert.match(readFileSync("tailwind.config.ts", "utf8"), /hoverOnlyWhenSupported: true/);
+  const chrome = readFileSync("src/components/layout/chrome.module.css", "utf8");
+  // Every :hover rule in the shared chrome lives inside a fine-pointer media query.
+  const outside = chrome.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, "");
+  assert.doesNotMatch(outside, /:hover/, "Header and footer hover styles are pointer-only");
+  assert.match(chrome, /\.searchGo::after \{[^}]*inset: -\.25rem/, "The 36 px search button has a 44 px hit area");
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)/, "Touch gets an instant pressed fill");
+  assert.match(readFileSync("src/components/home/home.module.css", "utf8"), /overscroll-behavior-x: contain/, "Swiping a rail never triggers browser navigation");
+});
 test("marketplace views share the accent palette", () => {
   function inspect(directory: string) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const path = join(directory, entry.name);
       if (entry.isDirectory()) inspect(path);
-      else if (path.endsWith(".tsx")) assert.doesNotMatch(readFileSync(path, "utf8"), /\b(?:bg|text|ring|border|accent)-amber-\d/, `${path} uses the retired accent`);
+      else if (path.endsWith(".tsx")) assert.doesNotMatch(readFileSync(path, "utf8"), /\b(?:bg|text|ring|border|accent)-amber-\d|#a8452c/i, `${path} uses a retired accent`);
     }
   }
   inspect("src/app"); inspect("src/components");
 });
 
-test("home and preview inherit the shared graphite-and-rust palette", () => {
+test("every page shares the homepage palette: #191919 canvas and the Soundfuel orange", () => {
   const landing = css.match(/\.landing-page \{([^}]+)\}/)?.[1] || "";
   assert.ok(landing);
   assert.doesNotMatch(landing, /--(?:canvas|panel|foreground|accent):|color-scheme:\s*light/);
   assert.match(landing, /background: rgb\(var\(--canvas\)\)/);
-  assert.deepEqual(token("accent"), [168, 69, 44]);
-  assert.deepEqual(token("accent-light"), [244, 168, 141]);
+  assert.deepEqual(token("canvas"), [25, 25, 25]);
+  assert.deepEqual(token("accent"), [255, 133, 46]);
+  assert.deepEqual(token("accent-hover"), [232, 102, 0]);
   const theme = readFileSync("tailwind.config.ts", "utf8");
   assert.doesNotMatch(theme, /#(?:d6eaff|a9d3ff|49a3ff|0063c7|0055ad)/i);
-  const home = readFileSync("src/app/page.tsx", "utf8");
-  assert.match(home, /<LandingPage/);
-  try {
-    const preview = readFileSync("src/app/ui-preview/PreviewCatalog.tsx", "utf8");
-    assert.match(preview, /<LandingPage/);
-  } catch { /* ui-preview is optional and excluded from production */ }
+  for (const sheet of ["src/components/home/home.module.css", "src/components/layout/chrome.module.css"]) assert.doesNotMatch(readFileSync(sheet, "utf8"), /#[0-9a-f]{3,8}\b/i, `${sheet} takes its colours from the shared tokens`);
+  assert.match(css, /\.soundfuel-button-secondary \{\s*@apply[^;]*bg-accent-500/, "Secondary buttons use the same orange as primary ones");
+  assert.match(readFileSync("src/app/page.tsx", "utf8"), /<LandingPage/);
 });
 
-test("split home uses real playback and the shared minimal chrome", () => {
+test("the home layout matches the preview and the shared chrome is on every page", () => {
   const landing = readFileSync("src/components/home/LandingPage.tsx", "utf8");
-  assert.match(landing, /Start with<br \/>a sound\./);
-  assert.match(landing, /landing-hero-grid/);
-  assert.match(landing, /<TrendingSounds sounds=\{sounds\}/);
-  assert.doesNotMatch(landing, /heroArtwork|<figure/);
-  assert.doesNotMatch(landing, /0:00|2:48|setInterval|landing-creator-visual/);
-  assert.match(landing, /href="\/search"/);
+  for (const section of ["Trending sounds", "New on Soundfuel", "Why artists start with Soundfuel", "More ways to find your sound", "Collections to get you started", "FAQs", "Your next track starts here"]) assert.ok(landing.includes(section), `Missing section ${section}`);
+  assert.match(landing, /<HeroBackdrop \/>/);
+  assert.doesNotMatch(landing, /Loved by artists|sample quote|fictional/i, "No fictional testimonials on the live homepage");
   assert.match(landing, /href="\/apply"/);
+  const layout = readFileSync("src/app/layout.tsx", "utf8");
+  assert.match(layout, /<Navbar \/>/);
+  assert.match(layout, /<Footer \/>/);
+  const navbar = readFileSync("src/components/layout/Navbar.tsx", "utf8");
+  for (const label of ["Beats", "Sound packs", "Sign in", "Sell your sound", "Sign out"]) assert.ok(navbar.includes(label), `Header is missing ${label}`);
   const footer = readFileSync("src/components/layout/Footer.tsx", "utf8");
-  assert.doesNotMatch(footer, /<Brand/);
   for (const href of ["/contact", "/terms", "/privacy", "/refund-policy", "/copyright"]) assert.ok(footer.includes(href));
 });
 
 test("the redesign uses a licensed local font without external font requests", () => {
   assert.match(css, /@font-face/);
-  assert.match(css, /url\("\/fonts\/Sora-Variable\.ttf"\)/);
-  assert.ok(readFileSync("public/fonts/Sora-Variable.ttf").length > 10000);
+  assert.match(css, /url\("\/fonts\/Sora-Variable\.woff2"\) format\("woff2"\)/);
+  const font = readFileSync("public/fonts/Sora-Variable.woff2");
+  assert.equal(font.subarray(0, 4).toString(), "wOF2", "The font ships as WOFF2");
+  assert.ok(font.length > 10000 && font.length < 60000, "The subset font stays small");
+  assert.match(readFileSync("src/app/layout.tsx", "utf8"), /rel="preload" href="\/fonts\/Sora-Variable\.woff2" as="font" type="font\/woff2" crossOrigin="anonymous"/);
+  assert.match(css, /font-size-adjust: from-font/, "Fallback text is scaled to Sora's x-height while the font loads");
   assert.match(readFileSync("public/fonts/Sora-OFL.txt", "utf8"), /SIL OPEN FONT LICENSE/);
   const landing = readFileSync("src/components/home/LandingPage.tsx", "utf8");
   assert.doesNotMatch(landing, /landing-eyebrow|uppercase|tracking-\[/);
 });
 
-test("trending hero only queries eligible playable marketplace sounds and shares playback", () => {
+test("home sections come from live marketplace data and share the site-wide player", () => {
   const home = readFileSync("src/app/page.tsx", "utf8");
-  assert.match(home, /\.\.\.marketplaceWhere, kind: "BEAT", assets: \{ some: \{ type: "PREVIEW"/);
-  assert.match(home, /orderBy: \[\{ plays: "desc" \}, \{ createdAt: "desc" \}, \{ id: "desc" \}\]/);
-  assert.match(home, /heroSounds=\{trending.map\(serializeCatalogItem\)\}/);
-  const trending = readFileSync("src/components/home/TrendingSounds.tsx", "utf8");
-  assert.match(trending, /Trending beats<\/h2>/);
-  assert.match(trending, /Ranked by total plays/);
-  assert.match(trending, /useAudioPlayer/);
-  assert.match(trending, /setQueue\(playable.map\(toTrack\)/);
-  assert.match(trending, /currentTrack\?\.listingId === sound.id\) \{ toggle\(\)/);
-  assert.match(trending, /disabled=\{!sound.previewUrl\}/);
-  assert.match(trending, /role="status"/);
-  assert.doesNotMatch(trending, /<audio|autoPlay|setInterval/);
+  assert.match(home, /where: marketplaceWhere, select: catalogSelect, orderBy: \[\{ plays: "desc" \}, \{ createdAt: "desc" \}, \{ id: "desc" \}\]/, "Trending is ranked by plays");
+  assert.match(home, /groupBy\(\{ by: \["kind", "genre"\], where: marketplaceWhere/, "Category counts are real");
+  assert.doesNotMatch(home, /samples|1,240\+|demo/i, "No sample data on the live homepage");
+  const rail = readFileSync("src/components/home/TrackRail.tsx", "utf8");
+  assert.match(rail, /useAudioPlayer/);
+  assert.match(rail, /setQueue\(playable.map\(toTrack\)/);
+  assert.match(rail, /currentTrack\?\.listingId === item.id\) \{ toggle\(\)/);
+  assert.match(rail, /disabled=\{!item.previewUrl\}/);
+  assert.doesNotMatch(rail, /<audio|autoPlay|setInterval/);
+  assert.match(readFileSync("src/components/home/LandingPage.tsx", "utf8"), /role="status"/, "An empty catalog shows a status message instead of blank rails");
+  assert.match(readFileSync("src/components/home/home.module.css", "utf8"), /prefers-reduced-motion: reduce\) \{ \.track \{ animation: none; \}/);
 });

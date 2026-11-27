@@ -2,22 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sameOrigin } from "@/lib/request";
-import { z } from "zod";
-
-const profileSchema = z.object({
-  displayName: z.string().trim().min(2).max(80).optional(),
-  bio: z.string().trim().max(300).optional(),
-  genres: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
-  profileImage: z.string().url().or(z.literal("")).optional(),
-  banner: z.string().url().or(z.literal("")).optional(),
-  instagram: z.string().trim().max(100).optional(),
-  youtube: z.string().trim().max(100).optional(),
-  spotify: z.string().trim().max(100).optional(),
-  otherLinks: z.string().url().or(z.literal("")).optional(),
-  legalName: z.string().trim().max(120).optional(),
-  phone: z.string().trim().max(30).optional(),
-}).strict();
+import { readJson, sameOrigin } from "@/lib/request";
+import { rateLimited } from "@/lib/rate-limit";
+import { profileSchema } from "@/lib/profile-schema";
+import { deleteOwnProfileMedia } from "@/lib/storage";
 
 export async function PATCH(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
@@ -27,12 +15,15 @@ export async function PATCH(req: NextRequest) {
   }
 
   const userId = session.user.id;
-  const parsed = profileSchema.safeParse(await req.json());
+  const limited = rateLimited(`profile:${userId}`, 30, 10 * 60 * 1000);
+  if (limited) return limited;
+  const parsed = profileSchema.safeParse(await readJson(req));
   if (!parsed.success) return NextResponse.json({ error: "Invalid profile details" }, { status: 400 });
   if (Object.keys(parsed.data).length === 0) {
     return NextResponse.json({ error: "No fields to update" }, { status: 400 });
   }
 
+  const previous = await prisma.user.findUnique({ where: { id: userId }, select: { profileImage: true, banner: true } });
   const user = await prisma.user.update({
     where: { id: userId },
     data: parsed.data,
@@ -50,6 +41,12 @@ export async function PATCH(req: NextRequest) {
       otherLinks: true,
     },
   });
+
+  const replaced = (["profileImage", "banner"] as const)
+    .map((field) => (field in parsed.data && previous?.[field] !== user[field] ? previous?.[field] : null))
+    .filter((url): url is string => Boolean(url) && url !== user.profileImage && url !== user.banner);
+  const stillUsed = new Set((await prisma.listing.findMany({ where: { coverArt: { in: replaced } }, select: { coverArt: true } })).map((listing) => listing.coverArt));
+  await Promise.all(replaced.filter((url) => !stillUsed.has(url)).map((url) => deleteOwnProfileMedia(userId, url).catch((error) => console.error("Old profile media was not deleted", error))));
 
   return NextResponse.json(user);
 }

@@ -9,6 +9,19 @@ type RazorpayOrder = {
   status: string;
 };
 
+type RazorpayPayment = {
+  id: string;
+  order_id: string;
+  status: string;
+  amount: number;
+  currency: string;
+  method?: string;
+};
+
+function authHeader() {
+  return `Basic ${Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString("base64")}`;
+}
+
 function secureEqual(left: string, right: string) {
   const a = Buffer.from(left);
   const b = Buffer.from(right);
@@ -22,11 +35,10 @@ export async function createRazorpayOrder(input: {
   transfer: { accountId: string; amountInr: number };
 }) {
   if (!env.PAYMENTS_ENABLED) throw new Error("Payments are disabled");
-  const auth = Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString("base64");
   const response = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: {
-      Authorization: `Basic ${auth}`,
+      Authorization: authHeader(),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -68,12 +80,32 @@ export function verifyWebhookSignature(rawBody: string, signature: string) {
 
 export async function reverseTransfer(transferId: string, amountInr: number) {
   if (!env.PAYMENTS_ENABLED) throw new Error("Payments are disabled");
-  const auth = Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString("base64");
   const response = await fetch(`https://api.razorpay.com/v1/transfers/${encodeURIComponent(transferId)}/reversals`, {
     method: "POST",
-    headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
+    headers: { Authorization: authHeader(), "Content-Type": "application/json" },
     body: JSON.stringify({ amount: amountInr * 100 }),
     cache: "no-store",
   });
   if (!response.ok) throw new Error(`Razorpay transfer reversal failed (${response.status})`);
+}
+
+export async function fetchRazorpayPayment(paymentId: string) {
+  if (!env.PAYMENTS_ENABLED) throw new Error("Payments are disabled");
+  const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+    headers: { Authorization: authHeader() },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`Razorpay payment lookup failed (${response.status})`);
+  return response.json() as Promise<RazorpayPayment>;
+}
+
+export async function refundRazorpayPayment(paymentId: string, amountInr: number) {
+  if (!env.PAYMENTS_ENABLED) throw new Error("Payments are disabled");
+  const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: "POST",
+    headers: { Authorization: authHeader(), "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: amountInr * 100, reverse_all: true }),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`Razorpay refund failed (${response.status})`);
 }

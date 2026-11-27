@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { UserPlus, UserCheck, Loader2 } from "lucide-react";
+import { withNext } from "@/lib/return-path";
 
 export default function StorefrontActions({
   producerId,
@@ -25,7 +26,7 @@ export default function StorefrontActions({
 
   const handleFollow = async () => {
     if (!session) {
-      router.push("/login");
+      router.push(withNext("/login", `${window.location.pathname}${window.location.search}`));
       return;
     }
     setLoading(true);

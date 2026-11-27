@@ -4,8 +4,9 @@ import { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/utils";
-import { sameOrigin } from "@/lib/request";
-import { storageConfigured, verifyObject } from "@/lib/storage";
+import { readJson, sameOrigin } from "@/lib/request";
+import { rateLimited } from "@/lib/rate-limit";
+import { publicMediaUrl, storageConfigured, verifyObject } from "@/lib/storage";
 import { catalogOrder, catalogSelect, marketplaceWhere, serializeCatalogItem } from "@/lib/catalog";
 import { MAX_ASSET_BYTES, MAX_PREVIEW_BYTES, PRODUCER_CATALOG_LIMIT, QUALITY_VERSION, scoreReadiness } from "@/lib/catalog-policy";
 import { contentTypes, listingSchema } from "@/lib/upload-schema";
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   const where: Prisma.ListingWhereInput = {
     ...marketplaceWhere,
     kind: catalogKind(params.get("kind")),
-    ...(params.get("genre") && params.get("genre") !== "All" ? { genre: params.get("genre")! } : {}),
+    ...(params.get("genre") && params.get("genre") !== "All" ? { genre: params.get("genre")!.slice(0, 40) } : {}),
     ...(q ? { OR: ["title", "genre", "description", "instruments", "region"].map((field) => ({ [field]: { contains: q, mode: "insensitive" } })) } : {}),
   };
   const items = await prisma.listing.findMany({ where, orderBy: catalogOrder(params.get("sort") ?? undefined), skip: (page - 1) * 24, take: 24, select: catalogSelect });
@@ -29,14 +30,17 @@ export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "PRODUCER") return NextResponse.json({ error: "Producer account required" }, { status: 403 });
+  const limited = rateLimited(`listing-create:${session.user.id}`, 20, 60 * 60 * 1000);
+  if (limited) return limited;
   const producer = await prisma.user.findUnique({ where: { id: session.user.id }, select: { legalName: true, producerStatus: true } });
   if (producer?.producerStatus !== "APPROVED") return NextResponse.json({ error: "Your producer application must be approved before uploading" }, { status: 403 });
   if (!producer.legalName) return NextResponse.json({ error: "Add your legal name in settings" }, { status: 409 });
   if (!storageConfigured) return NextResponse.json({ error: "Media uploads are not configured yet" }, { status: 503 });
-  const parsed = listingSchema.safeParse(await req.json().catch(() => null));
+  const parsed = listingSchema.safeParse(await readJson(req));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid listing" }, { status: 400 });
   const input = parsed.data;
   if (input.assets.some((asset) => !asset.objectKey.startsWith(`beats/${asset.type.toLowerCase()}/${session.user.id}/`))) return NextResponse.json({ error: "Invalid uploaded asset" }, { status: 403 });
+  if (input.coverArt && !input.coverArt.startsWith(publicMediaUrl(`profile/${session.user.id}/`))) return NextResponse.json({ error: "Upload artwork through Soundfuel" }, { status: 400 });
   let assets;
   try {
     assets = await Promise.all(input.assets.map(async (asset) => {
@@ -49,7 +53,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "A file could not be verified. Check its type, size and encryption, then upload it again." }, { status: 400 });
   }
   const score = scoreReadiness({ ...input, assetTypes: assets.map((asset) => asset.type) });
-  const rightsStatus = input.sampleDisclosure === "NO_SAMPLES" ? "DECLARED" : "REVIEW_REQUIRED";
   const hasWav = assets.some((asset) => asset.type === "WAV");
   const hasStems = assets.some((asset) => asset.type === "STEMS");
   try {
@@ -65,8 +68,9 @@ export async function POST(req: NextRequest) {
           tags: input.tags, description: input.description,
           region: input.region, instruments: input.instruments,
           coverArt: input.coverArt, producerId: session.user.id,
-          status: rightsStatus === "DECLARED" ? "PUBLISHED" : "DRAFT", rightsStatus,
-          discoveryTier: "STOREFRONT", aiDisclosure: input.aiDisclosure,
+          // Approved producers publish directly; admins moderate afterwards. The score only ranks listings.
+          status: "PUBLISHED", rightsStatus: "DECLARED",
+          discoveryTier: "MARKETPLACE", aiDisclosure: input.aiDisclosure,
           rightsEvidence: input.rightsEvidence || null, sampleDisclosure: input.sampleDisclosure,
           rightsWarrantyAt: new Date(), qualityScore: score.score, qualityVersion: QUALITY_VERSION,
           startingPrice: input.basicPrice, assets: { create: assets },
@@ -75,7 +79,7 @@ export async function POST(req: NextRequest) {
           } : { beat: { create: { bpm: input.bpm, musicalKey: input.musicalKey, licensePlans: { create: [
             { type: "BASIC", price: input.basicPrice, termMonths: 120, streamingLimit: 500000, videoLimit: 1 },
             { type: "PREMIUM", price: input.premiumPrice!, includesWav: hasWav, active: hasWav, termMonths: 120 },
-            { type: "EXCLUSIVE", price: input.exclusivePrice!, includesWav: hasWav, includesStems: hasStems, active: hasWav && hasStems, isExclusive: true },
+            { type: "EXCLUSIVE", price: input.exclusivePrice!, includesWav: hasWav, includesStems: hasStems, active: hasWav && hasStems, isExclusive: true, contentIdAllowed: true },
           ] } } } }),
         },
         select: { id: true, status: true, rightsStatus: true, discoveryTier: true },

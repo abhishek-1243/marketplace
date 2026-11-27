@@ -15,7 +15,7 @@ No fees are collected. Indicative prices start at ₹499. Existing commission co
 | Artist | Google account, profile, saved sounds and producer follows |
 | Producer | Portfolio application, approval once, profile, 100-listing limit, private file upload, metadata edits and feedback |
 | Trust | Rights warranty timestamp, sample/AI declarations, private clearance notes, restriction and appeal via support |
-| Operations | Admin approval/suspension, editorial/rights review, internal readiness score and audit records |
+| Operations | Producer approval/suspension, post-publication moderation, internal readiness score for ranking and audit records |
 | Payments | Disabled checkout/order creation, verification, webhooks and payout configuration; no Razorpay script in preview pages |
 | Policies | Contact, terms, privacy, copyright, delivery and refund pages; preview status disclosed |
 
@@ -26,11 +26,11 @@ Not in MVP: messaging, paid ads, shadowbanning, subscriptions, affiliate/referra
 1. Google sign-in → onboarding with legal name, portfolio URL and terms acceptance. An existing artist can apply at `/apply`.
 2. Admin examines portfolio and credibility; sets `APPLIED`, `APPROVED` or `SUSPENDED`. Only approved producers upload. Suspension immediately excludes that producer's listings from public catalog/preview queries.
 3. Producer uploads an MP3 preview plus MP3 beat master or original-recordings ZIP. Optional WAV/stems unlock indicative beat tiers. Region, instruments, description, tags and rights declarations describe the product. Files are private, owner-prefixed and validated for declared size/type/encryption. Uploads are not antivirus scanned or acoustically analyzed.
-4. Original, declared non-generated work publishes to the producer's storefront after validation. Third-party sampled beats remain private for rights review. Sound packs cannot redistribute third-party samples, even if a song-use licence exists. AI assistance is disclosed; substantially AI-generated work is rejected by declaration, not detected automatically.
-5. Marketplace discovery is a separate editorial choice. A reviewer can select `MARKETPLACE` or `FEATURED` only after recording a reason, resolving rights status and meeting at least 60/100 completeness. Declared ownership is not legal clearance or an authenticity guarantee.
-6. Producer sees storefront/discovery status, specific improvement suggestions and review feedback—not a hidden numerical score. Support handles appeals. Edits reset editorial selection without lifting rights restrictions. File replacement, pricing and declaration corrections require support in this MVP.
+4. Valid, declared non-generated work from an approved producer publishes immediately to the storefront and the marketplace; there is no per-upload approval. Sampled beats must include private source/permission notes. Sound packs cannot redistribute third-party samples, even if a song-use licence exists. AI assistance is disclosed; substantially AI-generated work is rejected by declaration, not detected automatically.
+5. The internal readiness score ranks marketplace results; it never blocks publication. Admins moderate after the fact: feature standout work, keep a listing storefront-only, or unpublish/restrict it, always recording a reason. Declared ownership is not legal clearance or an authenticity guarantee.
+6. Producer sees publication/discovery status, specific improvement suggestions and moderation feedback—not a hidden numerical score. Support handles appeals. Edits keep the listing live and do not lift rights restrictions. File replacement, pricing and declaration corrections require support in this MVP.
 
-Editorial listening is an MVP operating process, not an every-upload permanent queue. Review candidate marketplace inventory and reported/sampled material. Monitor review time and discovery coverage before expanding beyond the founding cohort. Restricted content cannot pay to regain visibility; paid promotion does not exist in this release.
+Moderation is reactive: review reported, sampled and featured-candidate material rather than queueing every upload. Restricted content cannot pay to regain visibility; paid promotion does not exist in this release.
 
 ## Internal readiness score
 
@@ -44,7 +44,7 @@ Editorial listening is an MVP operating process, not an every-upload permanent q
 | Region and instruments | 10 |
 | Beat BPM/key or pack sample count | 10 |
 
-Version: `readiness-v1`. This score measures listing completeness only. It cannot determine sound quality, sample clearance, theft or AI generation. Editors make the artistic decision. Recommended ordering uses editorial tier, readiness, recency and stable ID—not paid boosts or play counts. Storefront-only inventory is accessible by direct listing/storefront URL but not marketplace search.
+Version: `readiness-v1`. This score measures listing completeness only. It cannot determine sound quality, sample clearance, theft or AI generation. It only orders results: recommended ordering uses discovery tier (Featured first), readiness, recency and stable ID—not paid boosts or play counts. Listings an admin sets to storefront-only are accessible by direct listing/storefront URL but not marketplace search.
 
 ## Technical structure
 
@@ -63,7 +63,7 @@ Key routes: `/`, `/beats`, `/sound-packs`, `/beats/[listingId]`, `/sound-packs/[
 - Bootstrap admin with a real Google email. Test new artist onboarding and producer application with separate accounts.
 - Check that pending/suspended creators cannot upload and their restricted catalog is not public.
 - Upload a beat and a pack using configured S3 CORS, verify preview playback and ensure no master/ZIP is reachable publicly. Test wrong types, oversized uploads and reused PUT URLs. Listen to real previews; check pack manifests and permissions operationally.
-- Confirm original listings appear on the storefront only; admin selection makes them appear in search/home. Confirm sampled work stays private, metadata edits reset discovery and suspended producers disappear from discovery.
+- Confirm new listings (original and sampled) appear in search/home immediately, ranked by readiness; metadata edits keep them live; admin storefront-only/unpublish/restrict decisions take effect; suspended producers disappear from discovery.
 - Confirm numeric scores, evidence and private asset keys are absent from public HTML/API responses. Test saved sounds, follows, filters, pagination and mobile player.
 - Confirm checkout POST, payment verification, webhook POST and payout configuration all return 503 while disabled; adding keys alone must not change this. Verify no Razorpay network/script requests occur when browsing preview pages.
 - Verify HTTPS callback, support inbox, policies, S3 restrictions, host secrets, managed rate limits, backups and logs. No real service connections are provisioned by the code changes.

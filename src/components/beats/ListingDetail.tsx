@@ -8,6 +8,14 @@ import BeatCard from "@/components/beats/BeatCard";
 import SaveSoundButton from "@/components/beats/SaveSoundButton";
 import { formatPrice } from "@/lib/utils";
 import { env } from "@/lib/env";
+import type { Metadata } from "next";
+
+export async function listingMetadata(listingId: string, kind: "BEAT" | "SOUND_PACK"): Promise<Metadata> {
+  const listing = await prisma.listing.findFirst({ where: { id: listingId, kind, ...publicCatalogWhere }, select: { title: true, genre: true, producer: { select: { displayName: true } } } });
+  if (!listing) return { title: "Sound not found" };
+  const description = `${listing.genre} ${kind === "SOUND_PACK" ? "sound pack" : "beat"} by ${listing.producer.displayName} on Soundfuel.`;
+  return { title: `${listing.title} by ${listing.producer.displayName}`, description, openGraph: { title: listing.title, description } };
+}
 
 export default async function ListingDetail({ listingId, kind }: { listingId: string; kind: "BEAT" | "SOUND_PACK" }) {
   const record = await prisma.listing.findFirst({ where: { id: listingId, kind, ...publicCatalogWhere }, select: catalogSelect });
@@ -38,7 +46,7 @@ export default async function ListingDetail({ listingId, kind }: { listingId: st
       <h2 className="text-lg font-semibold">{pack ? "Pack pricing preview" : "Licence pricing preview"}</h2>
       <p className="mt-2 text-sm text-secondary">Indicative producer prices. No payment, licence acceptance or download is available during preview. Final terms and applicable taxes will be shown before purchases open.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">{sound.licensePlans.map((plan) => <div key={plan.type} className="rounded-xl border border-white/10 p-4"><p className="text-sm text-secondary">{plan.type === "SOUND_PACK" ? "Sound pack" : `${plan.type.toLowerCase()} licence`}</p><p className="mt-2 text-xl font-semibold">{formatPrice(plan.price)}</p></div>)}</div>
-      <p className="mt-5 text-xs text-muted">Producers declare their rights and sources. Editorial selection is not a guarantee of copyright ownership. <Link className="text-accent-300" href="/copyright">Report a rights concern</Link>.</p>
+      <p className="mt-5 text-xs text-muted">Producers declare their rights and sources. A listing is not a guarantee of copyright ownership. <Link className="text-accent-300" href="/copyright">Report a rights concern</Link>.</p>
     </section>
   </div>;
 }

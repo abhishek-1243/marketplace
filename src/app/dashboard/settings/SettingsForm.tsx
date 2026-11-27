@@ -23,7 +23,7 @@ interface UserData {
   phone: string | null;
 }
 
-export default function SettingsForm({ user }: { user: UserData }) {
+export default function SettingsForm({ user, hasStorefront }: { user: UserData; hasStorefront: boolean }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -425,13 +425,15 @@ export default function SettingsForm({ user }: { user: UserData }) {
           )}
           {saving ? "Saving..." : saved ? "Saved" : "Save Changes"}
         </button>
-        <button
-          type="button"
-          onClick={() => router.push(`/${user.username}`)}
-          className="soundfuel-button-secondary"
-        >
-          View Storefront
-        </button>
+        {hasStorefront && (
+          <button
+            type="button"
+            onClick={() => router.push(`/${user.username}`)}
+            className="soundfuel-button-secondary"
+          >
+            View Storefront
+          </button>
+        )}
       </div>
     </form>
   );

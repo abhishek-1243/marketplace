@@ -5,11 +5,15 @@ import Link from "next/link";
 import { Headphones, Mic2 } from "lucide-react";
 import Brand from "@/components/layout/Brand";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import { withNext } from "@/lib/return-path";
 
 export default function RegisterPage() {
   const [role, setRole] = useState("ARTIST");
+  const [next, setNext] = useState<string | null>(null);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("role")?.toLowerCase() === "producer") setRole("PRODUCER");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("role")?.toLowerCase() === "producer") setRole("PRODUCER");
+    setNext(params.get("next"));
   }, []);
 
   return (
@@ -32,11 +36,11 @@ export default function RegisterPage() {
             </button>
           ))}
         </div>
-        <GoogleSignInButton callbackUrl={`/onboarding?role=${role}`} />
+        <GoogleSignInButton callbackUrl={withNext(`/onboarding?role=${role}`, next)} />
         <p className="mt-6 text-center text-xs leading-5 text-muted">
           By continuing, you agree to our <Link href="/terms" className="text-secondary hover:text-accent-300">Terms</Link> and <Link href="/privacy" className="text-secondary hover:text-accent-300">Privacy Policy</Link>.
         </p>
-        <p className="mt-5 text-center text-sm text-muted">Already registered? <Link href="/login" className="text-white hover:text-accent-300">Log in</Link></p>
+        <p className="mt-5 text-center text-sm text-muted">Already registered? <Link href={withNext("/login", next)} className="text-white hover:text-accent-300">Log in</Link></p>
       </section>
     </div>
   );

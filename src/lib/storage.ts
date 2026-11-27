@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/lib/env";
 
@@ -23,13 +23,15 @@ export function createObjectKey(userId: string, category: string, fileName: stri
   return `${category}/${userId}/${randomUUID()}-${safeName(fileName)}`;
 }
 
-export async function createPresignedUpload(objectKey: string, contentType: string) {
+export async function createPresignedUpload(objectKey: string, contentType: string, sizeBytes: number) {
   return getSignedUrl(
     s3,
     new PutObjectCommand({
       Bucket: MEDIA_BUCKET,
       Key: objectKey,
       ContentType: contentType,
+      // Signed into the URL so the upload cannot exceed the size validated by the API.
+      ContentLength: sizeBytes,
       ServerSideEncryption: "AES256",
       IfNoneMatch: "*",
     }),
@@ -71,4 +73,12 @@ export async function createPresignedDownload(objectKey: string, fileName?: stri
 
 export function publicMediaUrl(objectKey: string) {
   return `${env.AWS_CLOUDFRONT_URL.replace(/\/$/, "")}/${objectKey}`;
+}
+
+export async function deleteOwnProfileMedia(userId: string, url: string | null | undefined) {
+  const prefix = publicMediaUrl(`profile/${userId}/`);
+  if (!env.AWS_CLOUDFRONT_URL || !url?.startsWith(prefix)) return;
+  const objectKey = `profile/${userId}/${url.slice(prefix.length)}`;
+  if (objectKey.includes("..") || objectKey.includes("?") || objectKey.includes("#")) return;
+  await s3.send(new DeleteObjectCommand({ Bucket: MEDIA_BUCKET, Key: objectKey }));
 }

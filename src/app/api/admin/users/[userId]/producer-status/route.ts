@@ -3,14 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sameOrigin } from "@/lib/request";
+import { readJson, sameOrigin } from "@/lib/request";
 
 const schema = z.object({ producerStatus: z.enum(["APPLIED", "APPROVED", "SUSPENDED"]) }).strict();
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);
   if (session?.user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return NextResponse.json({ error: "Invalid producer status" }, { status: 400 });
   const { userId } = await params;
   const producer = await prisma.user.findFirst({ where: { id: userId, role: "PRODUCER" }, select: { id: true } });

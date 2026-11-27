@@ -40,8 +40,8 @@ Updated: 2 November 2026.
 - Public home page, curated search, beat and sound-pack filters, regional and instrument text search, genre filtering, sorting and pagination.
 - Listing detail pages, approved producer storefronts and a persistent in-app preview player.
 - Google sign-in, profile onboarding, saved sounds and producer follows.
-- Producer applications, admin approval or suspension, private audio uploads, metadata editing and editorial feedback.
-- Sample and AI declarations, private rights evidence, manual rights review and internal completeness scoring.
+- Producer applications, admin approval or suspension, private audio uploads that publish immediately, metadata editing and moderation feedback.
+- Sample and AI declarations, private rights evidence, post-publication moderation and internal completeness scoring for ranking.
 - Contact and policy pages, database migrations, CI, Docker packaging and health probes.
 
 ### Deliberately outside this release
@@ -202,10 +202,12 @@ Admin controls are split by responsibility: `ProducerAccessAction.tsx` changes a
 | --- | --- |
 | `beats/BeatCard.tsx` | Artwork, play/pause, title, producer link, type or genre and starting price |
 | `beats/SaveSoundButton.tsx` | Save toggle, authentication entry and request feedback |
-| `home/HomeBeats.tsx` | Responsive card grid and honest empty-catalog state |
-| `home/HeroHeadline.tsx` | Rotating homepage headline; not a catalog query |
-| `layout/Navbar.tsx` | Navigation, search, role-specific links, session and mobile menu |
-| `layout/Footer.tsx` | Support and policy links |
+| `home/HomeBeats.tsx` | Responsive card grid and honest empty-catalog state (used by Saved sounds) |
+| `home/LandingPage.tsx` | Homepage sections (hero, Trending, New, categories, more ways, collections, FAQ); data comes from `app/page.tsx` |
+| `home/HeroBackdrop.tsx`, `home/TrackRail.tsx`, `home/CategoryShowcase.tsx`, `home/CollectionsRail.tsx` | Client pieces of the homepage: drifting cover art, playable listing rails, category tabs, collections carousel |
+| `lib/cover-art.ts` | Brand artwork for the hero and fallback covers; replace images here |
+| `layout/Navbar.tsx` | Sticky header: Beats / Sound packs menus, search, role-specific links, session and mobile menu |
+| `layout/Footer.tsx` | Cream footer with discover, creator and policy links |
 | `layout/AudioPlayer.tsx` | Browser audio element, seek, volume, queue controls and playback errors |
 | `legal/PolicyPage.tsx` | Consistent policy typography and layout |
 | `providers/SessionProvider.tsx` | Makes the NextAuth client session available through `useSession` |
@@ -247,7 +249,7 @@ All paths in this table are under `src/lib/`.
 | Model | Purpose and important constraints |
 | --- | --- |
 | `User` | Unique email and username; role, onboarding, producer approval, public profile and private legal/application data |
-| `Listing` | Shared identity, owner, metadata, kind, publication, rights, editorial tier and internal readiness |
+| `Listing` | Shared identity, owner, metadata, kind, publication, rights, discovery tier and internal readiness |
 | `Beat` | One-to-one beat details: BPM/key and dormant exclusive-sale state |
 | `SoundPack` | One-to-one pack details: positive sample count |
 | `ListingAsset` | S3 key, type, declared MIME, verified size and optional checksum; unique `(listingId, type)` |
@@ -344,16 +346,15 @@ New beat submissions create three plan records. Basic is active; Premium require
 
 ```text
 Approved producer submits a valid listing
-  |-- NO_SAMPLES declaration --> rights DECLARED --> PUBLISHED and STOREFRONT
-  |-- third-party samples ----> REVIEW_REQUIRED ---> DRAFT and private
+  |-- any accepted declaration --> rights DECLARED --> PUBLISHED and MARKETPLACE (live immediately)
 
-Admin resolves rights and publication
-  |-- suitable storefront work --> PUBLISHED and STOREFRONT
-  |-- editor-selected work ------> PUBLISHED and MARKETPLACE or FEATURED
-  |-- unresolved/restricted -----> keep private or unpublish
+Admin moderates after publication (optional, never blocking)
+  |-- standout work ------------> FEATURED
+  |-- keep out of discovery ----> STOREFRONT
+  |-- rights concern -----------> REVIEW_REQUIRED / RESTRICTED, or UNPUBLISHED
 ```
 
-`AiDisclosure` is `NONE`, `ASSISTED` or `GENERATED`. Generated submissions are rejected by the schema; assisted production is disclosed publicly. These are producer declarations, not audio-analysis results. Sampled beats require evidence notes of at least 20 characters and a rights review. All submissions require `rightsWarranty = true`, stored as a warranty timestamp. Metadata verification does not prove legal ownership or inspect ZIP/audio content.
+Producer approval is the only gate before publication. `AiDisclosure` is `NONE`, `ASSISTED` or `GENERATED`. Generated submissions are rejected by the schema; assisted production is disclosed publicly. These are producer declarations, not audio-analysis results. Sampled beats require evidence notes of at least 20 characters, kept private for later moderation. All submissions require `rightsWarranty = true`, stored as a warranty timestamp. Metadata verification does not prove legal ownership or inspect ZIP/audio content.
 
 ### Preview access
 
@@ -376,11 +377,9 @@ Public storefront or listing eligibility
 Marketplace eligibility
   all public eligibility rules
   discoveryTier = MARKETPLACE or FEATURED
-  reviewedAt is present
-  qualityScore >= 60
 ```
 
-Use the first predicate for direct listing/storefront visibility and the second for marketplace home/search/API discovery. Storefront-only is not a secret restriction: producers see this distinction and feedback in the dashboard. Rights restrictions cannot be bypassed by promotion; no paid-promotion implementation exists.
+Use the first predicate for direct listing/storefront visibility and the second for marketplace home/search/API discovery. New uploads are `MARKETPLACE`; `STOREFRONT` is only set by an admin as a moderation choice, and producers see it in the dashboard. Rights restrictions cannot be bypassed by promotion; no paid-promotion implementation exists.
 
 `catalogSelect` explicitly selects public fields. `serializeCatalogItem` removes the preview asset selection and supplies an application preview route. Never replace it with unrestricted Prisma model spreading in a public response: evidence, legal identity, numeric scores and master keys belong on private paths.
 
@@ -398,21 +397,21 @@ Use the first predicate for direct listing/storefront visibility and the second 
 | Both region and instruments supplied | 10 |
 | Beat BPM and key or pack sample count | 10 |
 
-Total: 100. An admin sees the number; producers see missing-check suggestions. A score of 60 does not automatically approve discovery. Musical quality, clearance and authenticity remain editorial/operational decisions. If the algorithm changes, update its version, tests and a deliberate backfill strategy; stored scores do not recalculate merely because the function changed.
+Total: 100. An admin sees the number; producers see missing-check suggestions. The score never gates visibility; it only orders the marketplace. Musical quality, clearance and authenticity remain moderation decisions. If the algorithm changes, update its version, tests and a deliberate backfill strategy; stored scores do not recalculate merely because the function changed.
 
 ### Search and ordering
 
 `q` searches title, description, genre, region and instruments using case-insensitive database contains filters. It is not vector search or a recommendation model. `kind` is `BEAT` or `SOUND_PACK`; genre is a separate exact filter. Search text is trimmed and capped at 80 characters.
 
-Recommended ordering is editorial tier descending, readiness descending, creation time descending and stable ID descending. `newest` uses creation time and ID; `price_low` uses stored `startingPrice` and ID. Sorting happens in the database before the 24-item page slice. The API returns an array; the search page separately counts matching records for its pagination UI.
+Recommended ordering is discovery tier descending (FEATURED first), readiness descending, creation time descending and stable ID descending. `newest` uses creation time and ID; `price_low` uses stored `startingPrice` and ID. Sorting happens in the database before the 24-item page slice. The API returns an array; the search page separately counts matching records for its pagination UI.
 
 ## 11 Editing and administration
 
 An approved owner can PATCH only title, description, region, instruments and tags. `listingMetadataSchema` rejects extra keys, including ownership, rights, status, prices, scores and assets. Sold listings cannot be edited.
 
-Every successful metadata edit recalculates readiness, resets discovery to `STOREFRONT` and clears `reviewedAt`. It preserves rights restrictions and publication status. The database update includes the previous `updatedAt`; a concurrent change returns a conflict rather than overwriting another decision. Producers must contact support for file replacement, declaration corrections or pricing changes.
+Every successful metadata edit recalculates readiness. It preserves rights restrictions, publication status and discovery tier, so the listing stays live. The database update includes the previous `updatedAt`; a concurrent change returns a conflict rather than overwriting another decision. Producers must contact support for file replacement, declaration corrections or pricing changes.
 
-An admin review supplies publication status, rights status, discovery tier and feedback of at least 10 characters. The handler recalculates readiness and checks producer approval, rights, AI eligibility and required files/warranty before publication. It writes the review and an audit record transactionally. Sold listings cannot be republished through this route. Selecting a tier on a draft does not make it public; the read-side predicates still apply.
+Listing moderation is optional and happens after publication. An admin decision supplies publication status, rights status, discovery tier and a reason of at least 10 characters. The handler recalculates readiness and checks producer approval, rights, AI eligibility and required files/warranty before (re)publication. It writes the review and an audit record transactionally. Sold listings cannot be republished through this route. Selecting a tier on a draft does not make it public; the read-side predicates still apply.
 
 The admin page can listen to private previews and read evidence notes. It does not contain a comprehensive evidence-file uploader, master-file inspection portal, litigation process or full content editing UI. Some corrections remain controlled maintenance tasks. Audit records cover producer status decisions and catalog reviews; not every profile or owner metadata edit creates an audit entry.
 
@@ -514,7 +513,7 @@ npm run dev
 
 Open `http://localhost:3000`. Set both application URLs to that origin and register `http://localhost:3000/api/auth/callback/google` in the development Google web client. Google testing accounts/consent configuration must permit the developer account.
 
-Without S3, database-backed browsing and accounts can run, but real upload/playback flows cannot be verified. The seed creates no fake producers or demo beats, so an empty home page is expected until creators are approved and editorial inventory is selected.
+Without S3, database-backed browsing and accounts can run, but real upload/playback flows cannot be verified. The seed creates no fake producers or demo beats, so an empty home page is expected until approved creators upload.
 
 Never copy `node_modules`, `.next` or production `.env` files as the deployment method. Clone, configure, install and build. Keep the lockfile so another computer uses the same dependency graph.
 
@@ -646,7 +645,7 @@ The Google callback treats the returned email as the account identity and record
 | Symptom | First checks |
 | --- | --- |
 | Empty home/search but uploaded listings exist | Producer approved; rights DECLARED; status PUBLISHED; editor-selected tier; review timestamp; score at least 60 |
-| Listing is on storefront but absent from search | Expected for STOREFRONT-only; request editorial review rather than weakening the public query |
+| Listing is on storefront but absent from search | An admin set it to STOREFRONT-only; change the tier in the admin page rather than weakening the public query |
 | Listing disappeared after an edit | Edit reset discovery/review; check storefront and rights/publication state |
 | Old catalog disappears after migration | Existing producer and rights defaults need admin review; data was not necessarily deleted |
 | Upload access denied | Current database producer role/status, legal name and 100-listing limit; form access alone is insufficient |
@@ -670,7 +669,8 @@ The Google callback treats the returned email as the account identity and record
 
 | Task | Main edit points and checks |
 | --- | --- |
-| Change homepage sections | `app/page.tsx`, `HomeBeats`, `HeroHeadline`; keep marketplace predicate |
+| Change homepage sections | `app/page.tsx` (queries), `components/home/LandingPage.tsx` (layout); keep marketplace predicate |
+| Change the favicon | `public/icons/soundfuel-favicon.svg` (32-unit pixel grid; keep bar edges on even units), then re-export the 16/32/48 PNGs, `favicon.ico` and the 180 px touch icon |
 | Change brand styling | `app/globals.css`, layout components, public branding; inspect mobile and keyboard focus |
 | Add search filters | `app/search/page.tsx` and GET `api/beats`; preserve matching server filters and sort-before-pagination |
 | Change public visibility | `catalog.ts`, publication rules, admin handler and tests; verify saves, storefront and preview paths |
@@ -693,7 +693,7 @@ The Google callback treats the returned email as the account identity and record
 2. Read README, MVP scope, this guide, Prisma schema, catalog policy, auth and upload handlers in that order.
 3. Install and migrate an isolated database, configure OAuth and start the site with payments off.
 4. Sign in as an artist; save a selected sound and follow its producer.
-5. Use separate producer/admin accounts: apply, approve, upload an original beat and pack, inspect storefront-only publication, then select marketplace inventory.
+5. Use separate producer/admin accounts: apply, approve, upload an original beat and pack, confirm both appear in the marketplace immediately, then test moderation (feature, storefront-only, unpublish).
 6. Edit a selected listing and verify its discovery reset. Test sampled work staying private and suspension hiding public inventory.
 7. Run static/unit/build/smoke checks and record any environment-specific failures before changing behavior.
 

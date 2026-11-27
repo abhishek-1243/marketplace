@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +11,12 @@ import { catalogSelect, publicCatalogWhere, serializeCatalogItem } from "@/lib/c
 import { catalogKind } from "@/lib/listing-kind";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const producer = await prisma.user.findFirst({ where: { username: (await params).username, role: "PRODUCER", producerStatus: "APPROVED" }, select: { displayName: true } });
+  if (!producer) return { title: "Producer not found" };
+  return { title: `${producer.displayName} · Producer`, description: `Beats and sound packs by ${producer.displayName} on Soundfuel.` };
+}
 
 export default async function ProducerStorefront({
   params, searchParams,
@@ -120,7 +127,7 @@ export default async function ProducerStorefront({
             <div className="flex flex-wrap gap-2">
               {producer.instagram && (
                 <a
-                  href={`https://instagram.com/${producer.instagram}`}
+                  href={`https://instagram.com/${encodeURIComponent(producer.instagram)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full text-[13px] text-secondary hover:text-white"
@@ -130,7 +137,7 @@ export default async function ProducerStorefront({
               )}
               {producer.youtube && (
                 <a
-                  href={`https://youtube.com/@${producer.youtube}`}
+                  href={`https://youtube.com/@${encodeURIComponent(producer.youtube)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full text-[13px] text-secondary hover:text-white"
@@ -140,7 +147,7 @@ export default async function ProducerStorefront({
               )}
               {producer.spotify && (
                 <a
-                  href={`https://open.spotify.com/artist/${producer.spotify}`}
+                  href={`https://open.spotify.com/artist/${encodeURIComponent(producer.spotify)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full text-[13px] text-secondary hover:text-white"

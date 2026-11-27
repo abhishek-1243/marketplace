@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Headphones, Mic2, Loader2 } from "lucide-react";
+import { safeReturnPath, withNext } from "@/lib/return-path";
 
 export default function OnboardingPage() {
   const { data: session, status, update } = useSession();
@@ -17,11 +18,15 @@ export default function OnboardingPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("role") === "PRODUCER") setRole("PRODUCER");
-    if (status === "unauthenticated") router.replace("/login");
-    if (session?.user.onboardingComplete) router.replace(session.user.role === "PRODUCER" ? "/dashboard" : "/");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("role") === "PRODUCER") setRole("PRODUCER");
+    const returnTo = safeReturnPath(params.get("next"));
+    setNext(returnTo);
+    if (status === "unauthenticated") router.replace(withNext("/login", returnTo));
+    if (session?.user.onboardingComplete) router.replace(returnTo ?? (session.user.role === "PRODUCER" ? "/dashboard" : "/"));
     if (session?.user.username) setUsername(session.user.username);
     if (session?.user.name) setDisplayName(session.user.name);
   }, [session, status, router]);
@@ -30,20 +35,25 @@ export default function OnboardingPage() {
     event.preventDefault();
     setLoading(true);
     setError("");
-    const response = await fetch("/api/onboarding", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, username, displayName, legalName, acceptedTerms, ...(role === "PRODUCER" ? { portfolioUrl, applicationNote } : {}) }),
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      setError(result.error || "Could not complete profile");
+    try {
+      const response = await fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role, username, displayName, legalName, acceptedTerms, ...(role === "PRODUCER" ? { portfolioUrl, applicationNote } : {}) }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(result.error || "Could not complete profile");
+        return;
+      }
+      await update();
+      router.replace(next ?? (role === "PRODUCER" ? "/dashboard" : "/"));
+      router.refresh();
+    } catch {
+      setError("Couldn't save your profile. Check your connection and try again.");
+    } finally {
       setLoading(false);
-      return;
     }
-    await update();
-    router.replace(role === "PRODUCER" ? "/dashboard" : "/");
-    router.refresh();
   };
 
   if (status === "loading") return <div className="min-h-[60vh] grid place-items-center"><Loader2 className="animate-spin text-accent-400" /></div>;
@@ -68,7 +78,7 @@ export default function OnboardingPage() {
           <label className="block text-sm">Your sound<textarea value={applicationNote} onChange={(e) => setApplicationNote(e.target.value)} placeholder="Instruments, genres and regional influences you work with" maxLength={1000} className="soundfuel-input mt-1" /></label>
         </div>}
         <label className="flex items-start gap-3 text-xs text-muted"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} required className="mt-0.5 accent-accent-400" /><span>I agree to the Terms, Privacy Policy and marketplace licence process.</span></label>
-        {error && <p className="text-sm text-red-300 bg-red-500/10 p-3 rounded-lg">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-300 bg-red-500/10 p-3 rounded-lg">{error}</p>}
         <button disabled={loading} className="soundfuel-button w-full disabled:opacity-50">{loading && <Loader2 className="w-4 h-4 animate-spin" />} Continue</button>
       </form>
       </div>

@@ -7,7 +7,8 @@ import { calculateCommission } from "@/lib/utils";
 import { licenseSnapshot, renderAgreement } from "@/lib/contracts";
 import { createRazorpayOrder } from "@/lib/razorpay";
 import { releaseExclusiveReservation } from "@/lib/orders";
-import { requestMetadata, sameOrigin } from "@/lib/request";
+import { readJson, requestMetadata, sameOrigin } from "@/lib/request";
+import { rateLimited } from "@/lib/rate-limit";
 import { env } from "@/lib/env";
 import { publicCatalogWhere } from "@/lib/catalog";
 
@@ -17,12 +18,16 @@ const schema = z.object({
   acceptedAgreement: z.literal(true),
 });
 
+class CheckoutError extends Error {}
+
 export async function POST(req: NextRequest) {
   if (!env.PAYMENTS_ENABLED) return NextResponse.json({ error: "Payments coming soon", code: "PAYMENTS_DISABLED" }, { status: 503 });
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);
   if (!session?.user.onboardingComplete) return NextResponse.json({ error: "Complete your account first" }, { status: 401 });
-  const parsed = schema.safeParse(await req.json());
+  const limited = rateLimited(`checkout:${session.user.id}`, 10, 10 * 60 * 1000);
+  if (limited) return limited;
+  const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return NextResponse.json({ error: "Invalid checkout request" }, { status: 400 });
   const meta = requestMetadata(req);
 
@@ -40,19 +45,13 @@ export async function POST(req: NextRequest) {
         beat: { include: { listing: { include: { producer: true } } } },
       },
     });
-    if (!plan) throw new Error("Licence is unavailable");
+    if (!plan) throw new CheckoutError("Licence is unavailable");
     const listing = plan.beat.listing;
-    if (listing.producerId === session.user.id) throw new Error("You cannot buy your own beat");
-    if (!listing.producer.payoutAccountId) throw new Error("This producer is not ready to receive payments");
+    if (listing.producerId === session.user.id) throw new CheckoutError("You cannot buy your own beat");
+    if (!listing.producer.payoutAccountId) throw new CheckoutError("This producer is not ready to receive payments");
     const artist = await tx.user.findUniqueOrThrow({ where: { id: session.user.id } });
-    if (!artist.legalName || !listing.producer.legalName) throw new Error("Legal names are required before checkout");
+    if (!artist.legalName || !listing.producer.legalName) throw new CheckoutError("Legal names are required before checkout");
     const snapshot = licenseSnapshot(plan);
-    const agreement = renderAgreement({
-      beatTitle: listing.title,
-      artistName: artist.legalName,
-      producerName: listing.producer.legalName,
-      snapshot,
-    });
     const amounts = calculateCommission(plan.price);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     const created = await tx.order.create({
@@ -64,19 +63,45 @@ export async function POST(req: NextRequest) {
         producerAmount: amounts.producerAmount,
         item: { create: { listingId: listing.id, beatLicensePlanId: plan.id, price: plan.price, currency: plan.currency, licenseSnapshot: snapshot } },
         expiresAt,
-        agreement: {
-          create: {
-            templateVersion: plan.templateVersion,
-            content: agreement.content,
-            contentHash: agreement.hash,
-            artistLegalName: artist.legalName,
-            producerLegalName: listing.producer.legalName,
-            acceptedAt: new Date(),
-            acceptedIp: meta.ip,
-            acceptedUserAgent: meta.userAgent,
-          },
-        },
         payment: { create: { amount: plan.price } },
+      },
+    });
+    // An exclusive licence discloses the non-exclusive licences already sold (names and dates only; no contact details).
+    const priorLicences = plan.isExclusive
+      ? (await tx.order.findMany({
+          where: { status: "PAID", item: { listingId: listing.id, beatLicensePlan: { isExclusive: false } } },
+          select: { agreement: { select: { artistLegalName: true } }, item: { select: { beatLicensePlan: { select: { type: true, termMonths: true } } } }, payment: { select: { capturedAt: true } }, createdAt: true },
+          orderBy: { createdAt: "asc" },
+        })).map((prior) => {
+          const effective = prior.payment?.capturedAt ?? prior.createdAt;
+          const months = prior.item?.beatLicensePlan?.termMonths;
+          const expires = months ? new Date(effective) : null;
+          expires?.setMonth(expires.getMonth() + months!);
+          return { licensee: prior.agreement?.artistLegalName ?? "Licensee", tier: prior.item?.beatLicensePlan?.type ?? "Non-exclusive", effective, expires };
+        })
+      : [];
+    const agreement = renderAgreement({
+      orderId: created.id,
+      beatTitle: listing.title,
+      buyerName: artist.legalName,
+      producerName: listing.producer.legalName,
+      producerDisplayName: listing.producer.displayName,
+      sampleDisclosure: listing.sampleDisclosure,
+      aiDisclosure: listing.aiDisclosure,
+      snapshot,
+      priorLicences,
+    });
+    await tx.agreement.create({
+      data: {
+        orderId: created.id,
+        templateVersion: snapshot.templateVersion,
+        content: agreement.content,
+        contentHash: agreement.hash,
+        artistLegalName: artist.legalName,
+        producerLegalName: listing.producer.legalName,
+        acceptedAt: new Date(),
+        acceptedIp: meta.ip,
+        acceptedUserAgent: meta.userAgent,
       },
     });
 
@@ -96,14 +121,14 @@ export async function POST(req: NextRequest) {
           exclusiveReservedUntil: expiresAt,
         },
       });
-      if (reserved.count !== 1) throw new Error("The exclusive licence is currently reserved or sold");
+      if (reserved.count !== 1) throw new CheckoutError("The exclusive licence is currently reserved or sold");
     }
     return { ...created, listingId: listing.id, payoutAccountId: listing.producer.payoutAccountId };
     });
   } catch (error) {
+    if (error instanceof CheckoutError) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error("Checkout validation error", error);
-    const message = error instanceof Error ? error.message : "Checkout is unavailable";
-    return NextResponse.json({ error: message }, { status: 409 });
+    return NextResponse.json({ error: "Checkout is unavailable. Please try again." }, { status: 500 });
   }
 
   try {
