@@ -2,11 +2,11 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import type { CatalogCardItem } from "@/components/beats/BeatCard";
 import { covers } from "@/lib/cover-art";
-import { catalogHref } from "@/lib/listing-kind";
 import { formatPrice } from "@/lib/utils";
 import CategoryShowcase, { type CategoryTabs } from "./CategoryShowcase";
 import CollectionsRail, { type Collection } from "./CollectionsRail";
 import HeroBackdrop from "./HeroBackdrop";
+import RailArrows from "./RailArrows";
 import TrackRail from "./TrackRail";
 import styles from "./home.module.css";
 
@@ -44,15 +44,6 @@ function Swash() {
   return <svg className={styles.swash} viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M4 22 C 70 8, 160 4, 296 12" fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" /></svg>;
 }
 
-function CatalogLinks({ items, sort, single, beats, packs }: { items: CatalogCardItem[]; sort: string; single: string; beats: string; packs: string }) {
-  const kinds = new Set(items.map((item) => (item.kind === "SOUND_PACK" ? "SOUND_PACK" : "BEAT")));
-  if (kinds.size === 1) return <Link href={`${catalogHref([...kinds][0])}?sort=${sort}`} className={`soundfuel-button ${styles.cta}`}>{single}</Link>;
-  return <div className={styles.actions}>
-    <Link href={`/beats?sort=${sort}`} className={`soundfuel-button ${styles.cta}`}>{beats}</Link>
-    <Link href={`/sound-packs?sort=${sort}`} className={`soundfuel-button-secondary ${styles.cta}`}>{packs}</Link>
-  </div>;
-}
-
 export default function LandingPage({ trending, fresh, categories, collections, lowestPrice }: LandingData) {
   return <div className={`landing-page ${styles.home}`}>
     <section className={styles.hero} aria-labelledby="landing-title">
@@ -72,17 +63,17 @@ export default function LandingPage({ trending, fresh, categories, collections, 
     <section className={styles.band} aria-labelledby="trending-title"><div className={styles.shell}>
       <div className={styles.sectionHead}>
         <div><h2 id="trending-title" className={styles.h2}>Trending sounds</h2></div>
-        {trending.length > 0 && <CatalogLinks items={trending} sort="popular" single="See the chart" beats="Beats chart" packs="Sound packs chart" />}
+        {trending.length > 0 && <RailArrows target="trending-rail" label="trending sounds" />}
       </div>
-      {trending.length ? <TrackRail label="Trending sounds" items={trending} ranked /> : <div className={styles.empty} role="status"><strong>No sounds published yet.</strong><p>The most played beats and sound packs will appear here as soon as producers publish.</p><Link href="/apply" className={`soundfuel-button ${styles.cta}`}>Sell your sound</Link></div>}
+      {trending.length ? <TrackRail id="trending-rail" label="Trending sounds" items={trending} ranked /> : <div className={styles.empty} role="status"><strong>No sounds published yet.</strong><p>The most played beats and sound packs will appear here as soon as producers publish.</p><Link href="/apply" className={`soundfuel-button ${styles.cta}`}>Sell your sound</Link></div>}
     </div></section>
 
     {fresh.length > 0 && <section className={styles.band} aria-labelledby="new-title"><div className={styles.shell}>
       <div className={styles.sectionHead}>
         <div><h2 id="new-title" className={styles.h2}>New on Soundfuel</h2></div>
-        <CatalogLinks items={fresh} sort="newest" single="See all new" beats="New beats" packs="New sound packs" />
+        <RailArrows target="new-rail" label="new sounds" />
       </div>
-      <TrackRail label="New on Soundfuel" items={fresh} isNew />
+      <TrackRail id="new-rail" label="New on Soundfuel" items={fresh} isNew />
     </div></section>}
 
     <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "48rem" } as React.CSSProperties} aria-labelledby="why-title"><div className={styles.shell}>

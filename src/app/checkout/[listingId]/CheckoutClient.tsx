@@ -6,6 +6,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { Check, FileText, CreditCard, Download, Shield, Loader2 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import { currentPath, useSignIn } from "@/store/sign-in";
 
 declare global {
   interface Window {
@@ -17,6 +18,7 @@ type Step = "license" | "agreement" | "payment" | "success";
 
 export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; paymentsEnabled: boolean }) {
   const { data: session } = useSession();
+  const showSignIn = useSignIn((state) => state.show);
   const [step, setStep] = useState<Step>("license");
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [agreed, setAgreed] = useState(false);
@@ -27,7 +29,7 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
         <h1 className="text-xl font-semibold tracking-tight mb-4">Sign in to license this beat</h1>
-        <Link href="/login" className="soundfuel-button">Log in</Link>
+        <button type="button" className="soundfuel-button" aria-haspopup="dialog" onClick={() => showSignIn(currentPath())}>Sign in</button>
       </div>
     );
   }

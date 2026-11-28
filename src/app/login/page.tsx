@@ -12,7 +12,7 @@ export default function LoginPage() {
 
   return (
     <div className="auth-shell">
-      <section className="auth-card">
+      <section className="auth-card auth-card-cream">
         <Link href="/" className="flex items-center justify-center gap-2.5">
           <Brand />
         </Link>

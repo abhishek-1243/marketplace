@@ -24,7 +24,12 @@
 .note { font-size: .875rem; line-height: 1.45; color: rgb(var(--secondary)); }
 .cta { min-height: 3rem !important; font-size: 1rem !important; }
 .wide { min-width: min(13.75rem, 100%); }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.arrows { display: flex; flex-shrink: 0; gap: .5rem; }
+.sectionHead:has(> .arrows) { flex-wrap: nowrap; align-items: center; }
+.arrow { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: rgb(var(--raised)); color: var(--fg); transition: transform 100ms ease-out, opacity 150ms ease, background-color 150ms ease; }
+.arrow:active:not(:disabled) { transform: scale(.92); }
+.arrow:disabled { opacity: .35; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .arrow:hover:not(:disabled) { background: color-mix(in oklab, rgb(var(--raised)), rgb(var(--foreground)) 14%); } }
 
 /* ---------- Hero: oversized headline over drifting cover art ---------- */
 /* Envato's hero scales with the viewport width: two rows of 13vw-tall tiles with ~10vw gaps. */
@@ -76,8 +81,8 @@
 @media (hover: hover) and (pointer: fine) { .trackCard:hover .trackArt img { transform: scale(1.05); } .trackTitle:hover strong { text-decoration: underline; text-underline-offset: .2em; } }
 .rank, .newTag { position: absolute; left: .625rem; top: .625rem; display: grid; place-items: center; min-width: 2rem; height: 2rem; padding-inline: .625rem; border-radius: 999px; font-size: .875rem; font-weight: 700; }
 .rank { background: rgb(0 0 0 / .6); color: var(--fg); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.newTag { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
-.trackPlay { position: absolute; right: .625rem; bottom: .625rem; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .7); }
+.newTag { background: rgb(255 255 255); color: rgb(0 0 0); font-size: .75rem; letter-spacing: .02em; box-shadow: 0 4px 12px -4px rgb(0 0 0 / .5); }
+.trackPlay { position: absolute; right: .625rem; bottom: .625rem; }
 .trackTitle { display: grid; gap: .125rem; width: 100%; margin-top: .75rem; }
 .trackTitle > a { position: relative; }
 .trackTitle > a::after { content: ""; position: absolute; inset: -.75rem 0 -.25rem; }
@@ -125,7 +130,7 @@
 .wayArt { position: relative; width: 100%; aspect-ratio: 437 / 300; overflow: hidden; border-radius: .875rem; background: rgb(var(--panel)); }
 .wayArt img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .way:hover .wayArt img { transform: scale(1.04); } }
-.newBadge { position: absolute; left: 50%; top: 1.25rem; translate: -50% 0; padding: .25rem .75rem; border-radius: 999px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); font-size: 1rem; font-weight: 700; }
+.newBadge { position: absolute; left: 50%; top: 1.25rem; translate: -50% 0; padding: .25rem .75rem; border-radius: 999px; background: rgb(255 255 255); color: rgb(0 0 0); font-size: 1rem; font-weight: 700; }
 .wayTitle { position: absolute; inset: auto 1.25rem 1.25rem; padding: .875rem 1.125rem; border: 2px solid rgb(var(--accent)); border-radius: .875rem; background: rgb(0 0 0 / .55); color: var(--fg); font-size: clamp(1.25rem, 2.2vw, 2rem); font-weight: 700; letter-spacing: -.03em; text-align: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .way p { line-height: 1.6; }
 

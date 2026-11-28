@@ -4,6 +4,7 @@ import Navbar from "@/components/layout/Navbar";
 import AudioPlayer from "@/components/layout/AudioPlayer";
 import SessionProvider from "@/components/providers/SessionProvider";
 import Footer from "@/components/layout/Footer";
+import SignInDialog from "@/components/auth/SignInDialog";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
@@ -37,6 +38,7 @@ export default function RootLayout({
           <main id="main-content" tabIndex={-1} className="flex-1 pb-16 outline-none">{children}</main>
           <Footer />
           <AudioPlayer />
+          <SignInDialog />
         </SessionProvider>
       </body>
     </html>

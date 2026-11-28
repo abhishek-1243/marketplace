@@ -15,7 +15,7 @@ function toTrack(item: CatalogCardItem): Track {
 }
 
 /** A swipeable row of listings; play buttons queue the row's playable previews in the site-wide player. */
-export default function TrackRail({ label, items, ranked, isNew }: { label: string; items: CatalogCardItem[]; ranked?: boolean; isNew?: boolean }) {
+export default function TrackRail({ id, label, items, ranked, isNew }: { id?: string; label: string; items: CatalogCardItem[]; ranked?: boolean; isNew?: boolean }) {
   const { currentTrack, isPlaying, setQueue, toggle } = useAudioPlayer();
   const playable = items.filter((item) => item.previewUrl);
   function listen(item: CatalogCardItem) {
@@ -23,7 +23,7 @@ export default function TrackRail({ label, items, ranked, isNew }: { label: stri
     if (currentTrack?.listingId === item.id) { toggle(); return; }
     setQueue(playable.map(toTrack), playable.findIndex((entry) => entry.id === item.id));
   }
-  return <ul className={`${styles.rail} ${styles.trackRail}`} aria-label={label}>
+  return <ul id={id} className={`${styles.rail} ${styles.trackRail}`} aria-label={label}>
     {items.map((item, index) => {
       const playing = currentTrack?.listingId === item.id && isPlaying;
       const pack = item.kind === "SOUND_PACK";

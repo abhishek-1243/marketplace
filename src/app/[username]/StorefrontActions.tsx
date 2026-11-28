@@ -4,7 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { UserPlus, UserCheck, Loader2 } from "lucide-react";
-import { withNext } from "@/lib/return-path";
+import { currentPath, useSignIn } from "@/store/sign-in";
 
 export default function StorefrontActions({
   producerId,
@@ -17,6 +17,7 @@ export default function StorefrontActions({
 }) {
   const { data: session } = useSession();
   const router = useRouter();
+  const showSignIn = useSignIn((state) => state.show);
   const [following, setFollowing] = useState(initialFollowing);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +27,7 @@ export default function StorefrontActions({
 
   const handleFollow = async () => {
     if (!session) {
-      router.push(withNext("/login", `${window.location.pathname}${window.location.search}`));
+      showSignIn(currentPath());
       return;
     }
     setLoading(true);

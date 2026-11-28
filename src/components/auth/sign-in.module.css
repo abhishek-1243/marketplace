@@ -1,0 +1,24 @@
+/* Apple Music-style sign-in: a centred card over the page, which stays visible behind a light dim (no blur). */
+.dialog { width: min(26rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 1.25rem; background: rgb(var(--cream)); color: rgb(var(--ink)); box-shadow: 0 0 0 1px color-mix(in oklab, rgb(var(--ink)) 10%, transparent), 0 32px 64px -24px rgb(0 0 0 / .75); overflow: auto; overscroll-behavior: contain; }
+.dialog[open] { animation: rise 280ms var(--ease-out); }
+/* The card is cream (#FFF5ED), so its text, wordmark and focus ring switch to the ink colours. */
+.dialog :focus-visible { outline-color: rgb(var(--ink)); }
+.dialog :global(.brand-wordmark) { color: rgb(var(--ink)); }
+.dialog::backdrop { background: rgb(0 0 0 / .4); }
+.dialog[open]::backdrop { animation: fade 280ms ease; }
+html:has(.dialog[open]) { overflow: hidden; }
+.panel { position: relative; display: grid; justify-items: center; padding: 2.5rem 1.75rem 1.75rem; text-align: center; }
+.panel > div { width: 100%; }
+.brand { display: inline-flex; }
+.title { margin-top: 1.5rem; font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025em; }
+.text { margin-top: .5rem; font-size: .9375rem; line-height: 1.5; color: rgb(var(--slate)); }
+.hint { margin-top: 1.25rem; font-size: .8125rem; line-height: 1.5; color: rgb(var(--slate)); }
+.hint strong { color: rgb(var(--ink)); font-weight: 600; }
+.legal { margin-top: 1rem; font-size: .75rem; line-height: 1.5; color: rgb(var(--slate)); }
+.legal a { color: rgb(var(--ink)); text-decoration: underline; text-underline-offset: .2em; }
+.close { position: absolute; top: .75rem; right: .75rem; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: none; color: rgb(var(--slate)); }
+.close:active { opacity: .6; }
+@media (hover: hover) and (pointer: fine) { .close:hover { color: rgb(var(--ink)); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-transparency: reduce) { .dialog::backdrop { background: rgb(0 0 0 / .7); } }

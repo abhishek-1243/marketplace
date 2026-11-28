@@ -121,11 +121,16 @@
   .catalog-producer { @apply mt-1 block truncate text-xs text-secondary; }
   .catalog-meta { @apply mt-3 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted; }
   .catalog-card-footer { @apply mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-line/60 pt-2; }
-  .preview-play { @apply absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-accent-500 disabled:bg-field disabled:text-secondary; color: rgb(var(--on-accent)); }
-  .preview-play[aria-pressed="true"] { @apply bg-foreground text-canvas; }
+  .preview-play { @apply absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full; }
   .empty-state { @apply flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-line px-6 py-12 text-center; }
   .auth-shell { @apply mx-auto flex min-h-[calc(100svh-12rem)] max-w-lg items-center px-4 py-12; }
   .auth-card { @apply surface w-full rounded-2xl p-7 sm:p-10; }
+  /* Sign-in card on cream (#FFF5ED): text, links, wordmark and focus ring use the ink colours. */
+  .auth-card-cream { background: rgb(var(--cream)); color: rgb(var(--ink)); border-color: transparent; }
+  .auth-card-cream :is(.text-muted, .text-secondary) { color: rgb(var(--slate)); }
+  .auth-card-cream :is(a.text-accent-300, .text-secondary:is(a), .brand-wordmark) { color: rgb(var(--ink)); }
+  .auth-card-cream a.text-accent-300 { text-decoration: underline; text-underline-offset: .2em; }
+  .auth-card-cream :focus-visible { outline-color: rgb(var(--ink)); }
   .role-choice { @apply min-h-32 rounded-xl border border-line bg-raised/30 p-4 text-left; }
   .role-choice[aria-pressed="true"] { @apply border-accent-400 bg-accent-500/10; box-shadow: 0 0 0 1px rgb(var(--accent) / .25); }
   .form-section { @apply surface rounded-xl p-5 sm:p-7; }
@@ -161,7 +166,6 @@
   .legal-index-link > span { @apply grid gap-1; }
   .legal-index-link > span > span { @apply text-sm text-secondary; }
   @media (hover: hover) and (pointer: fine) { .legal-index-link:hover strong { @apply text-accent-300; } }
-  .player-chrome { @apply fixed inset-x-0 bottom-0 z-40 border-t border-line/70; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 
 /* Page scaffolding shared by every route. */
@@ -191,6 +195,20 @@ input[type="range"]::-webkit-slider-thumb { margin-top: -.375rem; }
 input[type="range"]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 1rem; height: 1rem; border-radius: 50%; background: rgb(var(--foreground)); box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
 input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: rgb(var(--foreground)); }
 input[type="range"]:focus-visible { outline-offset: 8px; }
+/* Selects become an Apple-style pop-up menu where customizable <select> is supported; elsewhere the native control. */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; }
+  select::picker-icon { content: ""; width: .875rem; height: .875rem; background: rgb(var(--secondary)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E") center / contain no-repeat; }
+  ::picker(select) { min-width: anchor-size(width); max-height: min(22rem, 60dvh); margin-block: .375rem; padding: .375rem; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: .75rem; background: rgb(var(--panel) / .94); color: rgb(var(--foreground)); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%); box-shadow: inset 0 0 0 1px rgb(var(--foreground) / .1), 0 0 0 1px rgb(0 0 0 / .5), 0 18px 48px -12px rgb(0 0 0 / .7); opacity: 0; transform: scale(.97) translateY(-4px); transition: opacity 160ms ease, transform 180ms var(--ease-out), overlay 180ms allow-discrete, display 180ms allow-discrete; }
+  select:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style { select:open::picker(select) { opacity: 0; transform: scale(.97) translateY(-4px); } }
+  select option { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding-inline: .625rem; border-radius: .5rem; font-size: .9375rem; }
+  select option:hover, select option:focus-visible { outline: 0; background: rgb(var(--foreground) / .1); }
+  select option:checked { font-weight: 600; }
+  select option::checkmark { order: 1; margin-inline-start: auto; color: rgb(var(--accent-light)); }
+  @media (pointer: fine) { select option { min-height: 2.25rem; font-size: .875rem; } }
+}
 body:has(.player-chrome) footer { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { border-radius: 9999px; background: rgb(var(--line)); }
@@ -199,16 +217,23 @@ body:has(.player-chrome) footer { padding-bottom: calc(7rem + env(safe-area-inse
 .filter-chip, .nav-link { min-height: var(--control-size); border-radius: var(--control-radius); }
 .soundfuel-button, .soundfuel-button-secondary { min-height: var(--control-size); border-radius: 9999px; }
 .filter-chip { border-radius: 9999px; }
-.preview-play, .player-play { display: inline-flex; width: var(--control-size); height: var(--control-size); flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9999px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
-:is(.soundfuel-button, .soundfuel-button-secondary, .preview-play, .player-play):active:not(:disabled) { background: rgb(var(--accent-pressed)); }
-.preview-play[aria-pressed="true"], .player-play[aria-pressed="true"] { background: rgb(var(--foreground)); color: rgb(var(--canvas)); }
+/* Play buttons over cover art: a frosted white disc with a tangerine glyph. The glyph uses the ember shade (3.3:1 on
+   white, the non-text contrast floor; the lighter base orange is only 2.4:1). */
+.preview-play { display: inline-flex; width: var(--control-size); height: var(--control-size); flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9999px; background: rgb(255 255 255 / .88); color: rgb(var(--accent-hover)); backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6), 0 6px 16px -6px rgb(0 0 0 / .6); transition: transform 150ms var(--ease-out), background-color 150ms ease; }
+.preview-play:active:not(:disabled) { transform: scale(.92); background: rgb(255 255 255 / .78); }
+.preview-play:disabled { background: rgb(0 0 0 / .55); color: rgb(255 255 255 / .55); box-shadow: none; }
+/* Player transport controls are bare glyphs, as in Apple Music's mini player. */
+.player-play { display: inline-flex; width: var(--control-size); height: var(--control-size); flex-shrink: 0; align-items: center; justify-content: center; border: 0; border-radius: 9999px; background: none; color: rgb(var(--foreground)); transition: transform 150ms var(--ease-out), opacity 150ms ease; }
+.player-play:active { transform: scale(.88); opacity: .7; }
+:is(.soundfuel-button, .soundfuel-button-secondary):active:not(:disabled) { background: rgb(var(--accent-pressed)); }
 .soundfuel-button-secondary[aria-pressed="true"] { background: rgb(var(--accent-hover)); }
-:is(.soundfuel-button, .soundfuel-button-secondary, .preview-play, .player-play, .icon-button, .filter-chip):disabled { background: rgb(var(--field)); color: rgb(var(--secondary)); opacity: 1; box-shadow: none; transform: none; }
+:is(.soundfuel-button, .soundfuel-button-secondary, .icon-button, .filter-chip):disabled { background: rgb(var(--field)); color: rgb(var(--secondary)); opacity: 1; box-shadow: none; transform: none; }
 .icon-button:disabled { background: transparent; color: rgb(var(--muted)); opacity: .55; }
 /* Hover states exist only for real pointers; touch gets the instant pressed state instead. */
 @media (hover: hover) and (pointer: fine) {
-  :is(.soundfuel-button, .soundfuel-button-secondary, .preview-play, .player-play):hover:not(:disabled):not(:active):not([aria-pressed="true"]) { background: rgb(var(--accent-hover)); }
-  :is(.preview-play, .player-play)[aria-pressed="true"]:hover { background: rgb(var(--secondary)); }
+  :is(.soundfuel-button, .soundfuel-button-secondary):hover:not(:disabled):not(:active):not([aria-pressed="true"]) { background: rgb(var(--accent-hover)); }
+  .preview-play:hover:not(:disabled):not(:active) { transform: scale(1.06); }
+  .player-play:hover { opacity: .8; }
   :is(.icon-button, .nav-link, .filter-chip):hover:not(:disabled):not([aria-current="page"]) { background: color-mix(in oklab, rgb(var(--foreground)) 18%, transparent); color: rgb(var(--foreground)); }
   .catalog-producer:hover, .role-choice:hover { color: rgb(var(--foreground)); border-color: rgb(var(--muted)); }
 }

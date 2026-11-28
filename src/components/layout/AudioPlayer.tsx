@@ -1,38 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
-  Volume2,
-  VolumeX,
-  Volume1,
-} from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import Link from "next/link";
 import { listingHref } from "@/lib/listing-kind";
+import { fallbackCover } from "@/lib/cover-art";
+import { formatPrice } from "@/lib/utils";
 import { useAudioPlayer } from "@/store/audio-player";
+import styles from "./player.module.css";
 
+const formatTime = (seconds: number) => {
+  if (!seconds || isNaN(seconds)) return "0:00";
+  return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, "0")}`;
+};
+
+/** Apple Music-style mini player: artwork, title, previous / play-pause / next, a buy button and close. */
 export default function AudioPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playbackError, setPlaybackError] = useState("");
-  const {
-    currentTrack,
-    isPlaying,
-    progress,
-    duration,
-    volume,
-    queue,
-    queueIndex,
-    toggle,
-    pause,
-    setProgress,
-    setDuration,
-    setVolume,
-    next,
-    previous,
-  } = useAudioPlayer();
+  const { currentTrack, isPlaying, progress, duration, volume, queue, queueIndex, toggle, pause, setProgress, setDuration, next, previous, close } = useAudioPlayer();
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -55,147 +41,63 @@ export default function AudioPlayer() {
   }, [currentTrack?.previewUrl, isPlaying, pause]);
 
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume;
-    }
+    if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
-  const formatTime = (seconds: number) => {
-    if (!seconds || isNaN(seconds)) return "0:00";
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
-
   if (!currentTrack) return null;
+  const href = listingHref({ id: currentTrack.listingId, kind: currentTrack.kind });
 
-  const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
-
-  return (
-    <>
-      <audio
-        ref={audioRef}
-        preload="none"
-        onTimeUpdate={() =>
-          setProgress(audioRef.current?.currentTime || 0)
-        }
-        onLoadedMetadata={() =>
-          setDuration(audioRef.current?.duration || 0)
-        }
-        onEnded={next}
-        onError={() => { pause(); setPlaybackError("Preview unavailable. Please try again later."); }}
-      />
-      <div className="glass-chrome player-chrome" role="region" aria-label="Sound preview player">
-        {playbackError && <p role="status" className="px-4 pt-2 text-center text-xs text-accent-200">{playbackError}</p>}
-        <div className="site-shell">
-          <div className="flex min-h-[88px] items-center gap-3 py-3 sm:gap-6">
-            <div className="flex w-[112px] shrink-0 items-center gap-2 sm:w-[200px] sm:gap-3 lg:w-[240px]">
-              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-raised sm:h-14 sm:w-14">
-                {currentTrack.coverArt && (
-                  <img
-                    src={currentTrack.coverArt}
-                    alt={currentTrack.title}
-                    className="w-full h-full object-cover"
-                  />
-                )}
-              </div>
-              <div className="min-w-0">
-                <Link href={listingHref({ id: currentTrack.listingId, kind: currentTrack.kind })} className="block truncate rounded-sm text-[13px] font-medium text-foreground hover:text-accent-300">
-                  {currentTrack.title}
-                </Link>
-                <Link
-                  href={`/${currentTrack.producerUsername}`}
-                  className="text-[11px] text-secondary hover:text-white hover:underline truncate block"
-                >
-                  {currentTrack.producer}
-                </Link>
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1 flex flex-col items-center gap-1.5 max-w-[600px] mx-auto">
-              <div className="flex items-center gap-0 sm:gap-3">
-                <button
-                  onClick={previous}
-                  disabled={queueIndex <= 0}
-                  aria-label="Previous sound"
-                  className="icon-button"
-                >
-                  <SkipBack className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={toggle}
-                  aria-label={isPlaying ? "Pause preview" : "Play preview"}
-                  aria-pressed={isPlaying}
-                  className="player-play"
-                >
-                  {isPlaying ? (
-                    <Pause className="h-4 w-4" fill="currentColor" />
-                  ) : (
-                    <Play className="ml-0.5 h-4 w-4" fill="currentColor" />
-                  )}
-                </button>
-                <button
-                  onClick={next}
-                  disabled={queueIndex >= queue.length - 1}
-                  aria-label="Next sound"
-                  className="icon-button"
-                >
-                  <SkipForward className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="flex items-center gap-2 w-full">
-                <span className="text-[11px] text-muted w-10 text-right tabular-nums select-none">
-                  {formatTime(progress)}
-                </span>
-                <input
-                  type="range"
-                  aria-label="Playback position"
-                  min={0}
-                  max={duration || 100}
-                  value={progress}
-                  onChange={(e) => {
-                    const val = parseFloat(e.target.value);
-                    setProgress(val);
-                    if (audioRef.current) audioRef.current.currentTime = val;
-                  }}
-                  className="min-w-0 flex-1 h-1 cursor-pointer"
-                />
-                <span className="text-[11px] text-muted w-10 tabular-nums select-none">
-                  {formatTime(duration)}
-                </span>
-              </div>
-            </div>
-
-            <div className="hidden w-[240px] shrink-0 items-center justify-end gap-3 lg:flex">
-              <Link
-                href={listingHref({ id: currentTrack.listingId, kind: currentTrack.kind })}
-                className="soundfuel-button-secondary whitespace-nowrap !px-4 !text-xs"
-              >
-                View sound
-              </Link>
-              <div className="flex items-center gap-1.5 group">
-                <button
-                  onClick={() => setVolume(volume === 0 ? 0.8 : 0)}
-                  aria-label={volume === 0 ? "Unmute" : "Mute"}
-                  className="icon-button"
-                >
-                  <VolumeIcon className="w-4 h-4" />
-                </button>
-                <input
-                  type="range"
-                  aria-label="Volume"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={volume}
-                  onChange={(e) => setVolume(parseFloat(e.target.value))}
-                  className="w-[80px] h-1 cursor-pointer"
-                />
-              </div>
-            </div>
-          </div>
+  return <>
+    <audio
+      ref={audioRef}
+      preload="none"
+      onTimeUpdate={() => setProgress(audioRef.current?.currentTime || 0)}
+      onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)}
+      onEnded={next}
+      onError={() => { pause(); setPlaybackError("Preview unavailable. Please try again later."); }}
+    />
+    <div className={`player-chrome ${styles.player}`} role="region" aria-label="Sound preview player">
+      {playbackError && <p role="status" className={styles.error}>{playbackError}</p>}
+      <div className={styles.row}>
+        <Link href={href} className={styles.art} aria-label={`Open ${currentTrack.title}`}><img src={currentTrack.coverArt || fallbackCover(currentTrack.listingId)} alt="" /></Link>
+        <div className={styles.meta}>
+          <Link href={href} className={styles.title}>{currentTrack.title}</Link>
+          <Link href={`/${currentTrack.producerUsername}`} className={styles.producer}>{currentTrack.producer}</Link>
+        </div>
+        <div className={styles.controls}>
+          <button type="button" onClick={previous} disabled={queueIndex <= 0} aria-label="Previous sound" className={`player-play ${styles.skip} ${styles.prev}`}><SkipBack size={20} fill="currentColor" aria-hidden="true" /></button>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={isPlaying ? "Pause preview" : "Play preview"}
+            aria-pressed={isPlaying}
+            className="player-play"
+          >
+            {isPlaying ? <Pause size={24} fill="currentColor" aria-hidden="true" /> : <Play size={24} fill="currentColor" aria-hidden="true" style={{ marginLeft: 2 }} />}
+          </button>
+          <button type="button" onClick={next} disabled={queueIndex >= queue.length - 1} aria-label="Next sound" className={`player-play ${styles.skip}`}><SkipForward size={20} fill="currentColor" aria-hidden="true" /></button>
+        </div>
+        <div className={styles.side}>
+          <Link href={href} className={`soundfuel-button ${styles.buy}`} aria-label={currentTrack.price ? `Buy ${currentTrack.title} from ${formatPrice(currentTrack.price)}` : `View ${currentTrack.title}`}>{currentTrack.price ? <><span className={styles.buyWord}>Buy </span>{formatPrice(currentTrack.price)}</> : "View"}</Link>
+          <button type="button" onClick={close} aria-label="Close player" className={`player-play ${styles.close}`}><X size={18} aria-hidden="true" /></button>
         </div>
       </div>
-    </>
-  );
+      <div className={styles.scrub}>
+        <span>{formatTime(progress)}</span>
+        <input
+          type="range"
+          aria-label="Playback position"
+          min={0}
+          max={duration || 100}
+          value={progress}
+          onChange={(event) => {
+            const value = parseFloat(event.target.value);
+            setProgress(value);
+            if (audioRef.current) audioRef.current.currentTime = value;
+          }}
+        />
+        <span>{formatTime(duration)}</span>
+      </div>
+    </div>
+  </>;
 }

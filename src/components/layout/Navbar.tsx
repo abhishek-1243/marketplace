@@ -4,15 +4,17 @@ import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, LogOut, Menu, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Heart, LayoutGrid, LogIn, LogOut, Menu, Music2, Package, Search, Sparkles, TrendingUp, Upload, X } from "lucide-react";
 import { GENRES } from "@/lib/catalog-policy";
+import { currentPath, useSignIn } from "@/store/sign-in";
 import Brand from "./Brand";
 import styles from "./chrome.module.css";
 
+const browse = (base: string) => [{ label: "Most played", href: `${base}?sort=popular`, Icon: TrendingUp }, { label: "Newest", href: `${base}?sort=newest`, Icon: Sparkles }];
 const menus = [
-  { id: "beats", label: "Beats", href: "/beats", links: [["Most played", "/beats?sort=popular"], ["Newest", "/beats?sort=newest"], ...GENRES.slice(0, 7).map((genre) => [genre, `/beats?genre=${encodeURIComponent(genre)}`])] },
-  { id: "packs", label: "Sound packs", href: "/sound-packs", links: [["Most played", "/sound-packs?sort=popular"], ["Newest", "/sound-packs?sort=newest"]] },
-] as const;
+  { id: "beats", label: "Beats", href: "/beats", browse: browse("/beats"), genres: GENRES.slice(0, 7).map((genre) => [genre, `/beats?genre=${encodeURIComponent(genre)}`]) },
+  { id: "packs", label: "Sound packs", href: "/sound-packs", browse: browse("/sound-packs"), genres: [] },
+];
 
 const supportsPopover = () => typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
 
@@ -28,6 +30,7 @@ export default function Navbar() {
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const headerRef = useRef<HTMLElement>(null);
+  const showSignIn = useSignIn((state) => state.show);
   const user = session?.user;
   const workspace = user?.role === "ADMIN" ? "/admin" : user?.role === "PRODUCER" ? "/dashboard" : "/library";
   const workspaceLabel = user?.role === "ADMIN" ? "Admin" : user?.role === "PRODUCER" ? "Creator studio" : "Saved sounds";
@@ -82,9 +85,19 @@ export default function Navbar() {
         {menus.map((entry) => <div key={entry.id} className={styles.navItem}>
           <button type="button" className={styles.navLink} popoverTarget={`menu-${entry.id}`} aria-expanded={open === entry.id} aria-controls={`menu-${entry.id}`} aria-current={pathname.startsWith(entry.href) ? "page" : undefined} onClick={fallbackToggle(entry.id)}>{entry.label}<ChevronDown size={14} aria-hidden="true" /></button>
           <div id={`menu-${entry.id}`} popover="auto" className={styles.popover} onToggle={onToggle(entry.id)} onClick={closeOnLink}>
-            <Link href={entry.href}>All {entry.label.toLowerCase()}<ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link href={entry.href} className={styles.menuLead}>All {entry.label.toLowerCase()}<ChevronRight size={16} aria-hidden="true" /></Link>
             <hr />
-            {entry.links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+            <div role="group" aria-labelledby={`menu-${entry.id}-browse`}>
+              <p id={`menu-${entry.id}-browse`} className={styles.menuLabel}>Browse</p>
+              {entry.browse.map(({ label, href, Icon }) => <Link key={href} href={href}><span className={styles.menuItem}><Icon size={16} aria-hidden="true" />{label}</span></Link>)}
+            </div>
+            {entry.genres.length > 0 && <>
+              <hr />
+              <div role="group" aria-labelledby={`menu-${entry.id}-genres`}>
+                <p id={`menu-${entry.id}-genres`} className={styles.menuLabel}>Genres</p>
+                {entry.genres.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              </div>
+            </>}
           </div>
         </div>)}
       </nav>
@@ -99,23 +112,24 @@ export default function Navbar() {
           {cta && <Link href={cta.href} className={`soundfuel-button ${styles.cta}`}>{cta.label}</Link>}
           <button type="button" onClick={() => signOut()} aria-label="Sign out" className={styles.signOut}><LogOut size={16} aria-hidden="true" /></button>
         </> : <>
-          <Link href="/login" className={styles.navLink} aria-current={pathname === "/login" ? "page" : undefined}>Sign in</Link>
+          <button type="button" className={styles.navLink} aria-haspopup="dialog" onClick={() => showSignIn(currentPath())}>Sign in</button>
           <Link href="/apply" className={`soundfuel-button ${styles.cta}`}>Sell your sound</Link>
         </>}
       </div>
       <button type="button" className={styles.menuButton} popoverTarget="menu-mobile" onClick={fallbackToggle("mobile")} aria-label={open === "mobile" ? "Close menu" : "Open menu"} aria-expanded={open === "mobile"} aria-controls="menu-mobile">{open === "mobile" ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}</button>
       <nav id="menu-mobile" popover="auto" aria-label="Menu" className={`${styles.popover} ${styles.mobileMenu}`} onToggle={onToggle("mobile")} onClick={closeOnLink}>
-        <Link href="/beats">Beats</Link>
-        <Link href="/sound-packs">Sound packs</Link>
+        <Link href="/beats"><span className={styles.menuItem}><Music2 size={18} aria-hidden="true" />Beats</span><ChevronRight size={16} aria-hidden="true" /></Link>
+        <Link href="/sound-packs"><span className={styles.menuItem}><Package size={18} aria-hidden="true" />Sound packs</span><ChevronRight size={16} aria-hidden="true" /></Link>
         <hr />
         {session ? <>
-          <Link href={workspace}>{workspaceLabel}</Link>
-          {workspace !== "/library" && <Link href="/library">Saved sounds</Link>}
-          {cta && <Link href={cta.href}>{cta.label}</Link>}
-          <button type="button" onClick={() => { closeMenus(); signOut(); }}>Sign out<LogOut size={14} aria-hidden="true" /></button>
+          <Link href={workspace}><span className={styles.menuItem}><LayoutGrid size={18} aria-hidden="true" />{workspaceLabel}</span></Link>
+          {workspace !== "/library" && <Link href="/library"><span className={styles.menuItem}><Heart size={18} aria-hidden="true" />Saved sounds</span></Link>}
+          {cta && <Link href={cta.href}><span className={styles.menuItem}><Upload size={18} aria-hidden="true" />{cta.label}</span></Link>}
+          <hr />
+          <button type="button" onClick={() => { closeMenus(); signOut(); }}><span className={styles.menuItem}><LogOut size={18} aria-hidden="true" />Sign out</span></button>
         </> : <>
-          <Link href="/login">Sign in</Link>
-          <Link href="/apply">Sell your sound</Link>
+          <button type="button" aria-haspopup="dialog" onClick={() => { closeMenus(); showSignIn(currentPath()); }}><span className={styles.menuItem}><LogIn size={18} aria-hidden="true" />Sign in</span></button>
+          <Link href="/apply"><span className={styles.menuItem}><Upload size={18} aria-hidden="true" />Sell your sound</span></Link>
         </>}
       </nav>
     </div>
