@@ -4,7 +4,9 @@
 //   1. Put the new image in /public (for example /public/images/covers/my-cover.jpg).
 //      JPG, PNG, WebP, AVIF and SVG all work. Use at least 800×800 px; images are cropped to fill.
 //   2. Change the `src` of the matching entry below (paths start at /public, so drop the "public" part).
-//   3. To change which covers float behind the hero, or their shape and order, edit `heroBackground`.
+//   3. To change the images floating behind the hero, or their shape and order, edit `heroBackground`. Its sources
+//      are the originals in /public/images/background-animation, served as WebP copies (longest side 800 px)
+//      from /public/images/hero.
 // Listings always show their own cover art; these images are only used for the hero, section art and as a
 // fallback when a listing has no cover.
 
@@ -38,17 +40,15 @@ export function fallbackCover(key: string) {
  * number of tiles works; give each row at least four. `shape` sets the proportions (landscape 9:5, wide ~2:1,
  * square, portrait 3:4); tile height scales with the screen width.
  */
-export const heroBackground: { cover: CoverId; shape: "landscape" | "portrait" | "square" | "wide"; row: "top" | "bottom" }[] = [
-  { cover: "studio", shape: "landscape", row: "top" },
-  { cover: "sunset", shape: "portrait", row: "bottom" },
-  { cover: "halftone", shape: "portrait", row: "top" },
-  { cover: "monsoon", shape: "wide", row: "bottom" },
-  { cover: "equalizer", shape: "wide", row: "top" },
-  { cover: "tabla", shape: "landscape", row: "bottom" },
-  { cover: "vinyl", shape: "landscape", row: "top" },
-  { cover: "mandala", shape: "portrait", row: "bottom" },
-  { cover: "city", shape: "square", row: "top" },
-  { cover: "contour", shape: "landscape", row: "bottom" },
-  { cover: "waveform", shape: "portrait", row: "top" },
-  { cover: "earth", shape: "square", row: "bottom" },
+export const heroBackground: { src: string; shape: "landscape" | "portrait" | "square" | "wide"; row: "top" | "bottom" }[] = [
+  { src: "/images/hero/class-sikh-maut-sez.webp", shape: "landscape", row: "top" },
+  { src: "/images/hero/khayek-yahan-pe.webp", shape: "square", row: "bottom" },
+  { src: "/images/hero/ghaziabad-vasudev.webp", shape: "square", row: "top" },
+  { src: "/images/hero/illmind-hopsin.webp", shape: "landscape", row: "bottom" },
+  { src: "/images/hero/ginza-alf4zi-1.webp", shape: "wide", row: "top" },
+  { src: "/images/hero/yakeen-kritgya-arrnik.webp", shape: "square", row: "bottom" },
+  { src: "/images/hero/tabia-prabh.webp", shape: "square", row: "top" },
+  { src: "/images/hero/vasudev-yellow-line.webp", shape: "square", row: "bottom" },
+  { src: "/images/hero/the-human-nation.webp", shape: "square", row: "top" },
+  { src: "/images/hero/yezdi-nanku.webp", shape: "square", row: "bottom" },
 ];

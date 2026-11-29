@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { covers, heroBackground } from "@/lib/cover-art";
+import { heroBackground } from "@/lib/cover-art";
 import styles from "./home.module.css";
 
 /**
- * Brand cover art drifting behind the hero headline: the top row moves left, the bottom row right.
+ * Artwork from /public/images/background-animation drifting behind the hero headline: the top row moves left, the bottom row right.
  * Reduced motion is handled entirely in CSS (`prefers-reduced-motion` stops the animation).
  */
 export default function HeroBackdrop() {
@@ -40,7 +40,7 @@ function DriftRow({ row, speed, paused }: { row: "top" | "bottom"; speed: number
   }, [speed]);
   return <div ref={trackRef} className={styles.track} data-row={row} data-paused={paused}>
     {[0, 1].map((copy) => <div key={copy} className={styles.trackSet}>
-      {tiles.map((tile, index) => <div key={`${copy}-${index}`} className={styles.tile} data-shape={tile.shape}>{/* Decorative: never compete with the headline (the LCP) or the font for bandwidth. */}<img src={covers[tile.cover].src} alt="" loading={copy === 0 ? "eager" : "lazy"} fetchPriority="low" decoding="async" /></div>)}
+      {tiles.map((tile, index) => <div key={`${copy}-${index}`} className={styles.tile} data-shape={tile.shape}>{/* Decorative: never compete with the headline (the LCP) or the font for bandwidth. */}<img src={tile.src} alt="" loading={copy === 0 ? "eager" : "lazy"} fetchPriority="low" decoding="async" /></div>)}
     </div>)}
   </div>;
 }
