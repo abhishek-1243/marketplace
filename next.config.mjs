@@ -36,6 +36,10 @@ const nextConfig = {
     }, {
       source: '/api/:path*',
       headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    }, {
+      // Hero images carry a content hash in their names (scripts/optimize-hero-images.cjs), so they never change in place.
+      source: '/images/hero/:file*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
     }];
   },
   images: {

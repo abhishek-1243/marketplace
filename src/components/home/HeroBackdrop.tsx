@@ -25,6 +25,9 @@ export default function HeroBackdrop() {
   </div>;
 }
 
+/** Tiles visible on first paint even on wide screens; the rest drift in slowly and load just before they appear. */
+const EAGER_TILES = 4;
+
 /** Tiles scale with the viewport, so the loop duration comes from the measured row width (constant px/s). */
 function DriftRow({ row, speed, paused }: { row: "top" | "bottom"; speed: number; paused: boolean }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -40,7 +43,7 @@ function DriftRow({ row, speed, paused }: { row: "top" | "bottom"; speed: number
   }, [speed]);
   return <div ref={trackRef} className={styles.track} data-row={row} data-paused={paused}>
     {[0, 1].map((copy) => <div key={copy} className={styles.trackSet}>
-      {tiles.map((tile, index) => <div key={`${copy}-${index}`} className={styles.tile} data-shape={tile.shape}>{/* Decorative: never compete with the headline (the LCP) or the font for bandwidth. */}<img src={tile.src} alt="" loading={copy === 0 ? "eager" : "lazy"} fetchPriority="low" decoding="async" /></div>)}
+      {tiles.map((tile, index) => <div key={`${copy}-${index}`} className={styles.tile} data-shape={tile.shape}>{/* Decorative: never compete with the headline (the LCP) or the font for bandwidth. */}<picture><source type="image/avif" srcSet={tile.avif} sizes={tile.sizes} /><img src={tile.src} srcSet={tile.webp} sizes={tile.sizes} alt="" loading={copy === 0 && index < EAGER_TILES ? "eager" : "lazy"} fetchPriority="low" decoding="async" /></picture></div>)}
     </div>)}
   </div>;
 }

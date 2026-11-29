@@ -47,6 +47,7 @@
    shadows over a near-black canvas show as bands, and a filter on the moving strip can tear into stripes. */
 .tile { position: relative; flex-shrink: 0; height: var(--tile-h); overflow: hidden; border-radius: .625rem; opacity: .55; }
 .tile:nth-child(even) { margin-top: 1.8vw; }
+.tile picture { display: contents; }
 .tile img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.85); }
 .tile[data-shape="landscape"] { aspect-ratio: 9 / 5; }
 .tile[data-shape="wide"] { aspect-ratio: 49 / 25; }

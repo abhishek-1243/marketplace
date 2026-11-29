@@ -17,6 +17,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "images:hero": "node scripts/optimize-hero-images.cjs",
     "setup": "prisma generate && prisma migrate dev && tsx prisma/seed.ts"
   },
   "dependencies": {

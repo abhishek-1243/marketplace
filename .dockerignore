@@ -6,3 +6,5 @@ node_modules
 npm-debug.log*
 coverage
 README.md
+# Hero originals are only the input to `npm run images:hero`; the site serves the generated files in public/images/hero.
+public/images/background-animation

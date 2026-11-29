@@ -4,11 +4,13 @@
 //   1. Put the new image in /public (for example /public/images/covers/my-cover.jpg).
 //      JPG, PNG, WebP, AVIF and SVG all work. Use at least 800×800 px; images are cropped to fill.
 //   2. Change the `src` of the matching entry below (paths start at /public, so drop the "public" part).
-//   3. To change the images floating behind the hero, or their shape and order, edit `heroBackground`. Its sources
-//      are the originals in /public/images/background-animation, served as WebP copies (longest side 800 px)
-//      from /public/images/hero.
+//   3. The images floating behind the hero come from /public/images/background-animation. After adding or removing
+//      files there, run `npm run images:hero`: it writes small AVIF/WebP copies to /public/images/hero and the
+//      tile list (shape, row, sizes) to src/lib/hero-images.json, which `heroBackground` reads.
 // Listings always show their own cover art; these images are only used for the hero, section art and as a
 // fallback when a listing has no cover.
+
+import heroImages from "./hero-images.json";
 
 export const covers = {
   monsoon: { src: "/images/soundfuel-editorial-hero.webp", label: "Percussion under warm studio light" },
@@ -40,15 +42,22 @@ export function fallbackCover(key: string) {
  * number of tiles works; give each row at least four. `shape` sets the proportions (landscape 9:5, wide ~2:1,
  * square, portrait 3:4); tile height scales with the screen width.
  */
-export const heroBackground: { src: string; shape: "landscape" | "portrait" | "square" | "wide"; row: "top" | "bottom" }[] = [
-  { src: "/images/hero/class-sikh-maut-sez.webp", shape: "landscape", row: "top" },
-  { src: "/images/hero/khayek-yahan-pe.webp", shape: "square", row: "bottom" },
-  { src: "/images/hero/ghaziabad-vasudev.webp", shape: "square", row: "top" },
-  { src: "/images/hero/illmind-hopsin.webp", shape: "landscape", row: "bottom" },
-  { src: "/images/hero/ginza-alf4zi-1.webp", shape: "wide", row: "top" },
-  { src: "/images/hero/yakeen-kritgya-arrnik.webp", shape: "square", row: "bottom" },
-  { src: "/images/hero/tabia-prabh.webp", shape: "square", row: "top" },
-  { src: "/images/hero/vasudev-yellow-line.webp", shape: "square", row: "bottom" },
-  { src: "/images/hero/the-human-nation.webp", shape: "square", row: "top" },
-  { src: "/images/hero/yezdi-nanku.webp", shape: "square", row: "bottom" },
-];
+type HeroShape = "landscape" | "portrait" | "square" | "wide";
+const tileAspect: Record<HeroShape, number> = { square: 1, landscape: 9 / 5, wide: 49 / 25, portrait: 3 / 4 };
+/** Optional CDN origin for static images (for example https://cdn.soundfuel.in); empty serves them from this app. */
+const mediaBase = (process.env.NEXT_PUBLIC_STATIC_CDN_URL ?? "").replace(/\/$/, "");
+const srcSet = (name: string, widths: number[], format: "avif" | "webp") => widths.map((w) => `${mediaBase}/images/hero/${name}-${w}.${format} ${w}w`).join(", ");
+
+/** Tile heights follow the hero CSS: clamp(7.5rem, 13vw, 21rem). `sizes` lets the browser pick the smallest file. */
+export const heroBackground: { src: string; avif: string; webp: string; sizes: string; shape: HeroShape; row: "top" | "bottom" }[] =
+  (heroImages as { name: string; shape: HeroShape; row: "top" | "bottom"; widths: number[] }[]).map(({ name, shape, row, widths }) => {
+    const a = tileAspect[shape];
+    return {
+      src: `${mediaBase}/images/hero/${name}-${widths[Math.min(1, widths.length - 1)]}.webp`,
+      avif: srcSet(name, widths, "avif"),
+      webp: srcSet(name, widths, "webp"),
+      sizes: `(max-width: 923px) ${Math.round(120 * a)}px, (min-width: 2585px) ${Math.round(336 * a)}px, ${+(13 * a).toFixed(2)}vw`,
+      shape,
+      row,
+    };
+  });
