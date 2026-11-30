@@ -78,8 +78,8 @@ export async function POST(req: NextRequest) {
             soundPack: { create: { sampleCount: input.sampleCount!, licensePlans: { create: { price: input.basicPrice } } } },
           } : { beat: { create: { bpm: input.bpm, musicalKey: input.musicalKey, licensePlans: { create: [
             { type: "BASIC", price: input.basicPrice, termMonths: 120, streamingLimit: 500000, videoLimit: 1 },
-            { type: "PREMIUM", price: input.premiumPrice!, includesWav: hasWav, active: hasWav, termMonths: 120 },
-            { type: "EXCLUSIVE", price: input.exclusivePrice!, includesWav: hasWav, includesStems: hasStems, active: hasWav && hasStems, isExclusive: true, contentIdAllowed: true },
+            ...(hasWav && input.premiumPrice !== undefined ? [{ type: "PREMIUM" as const, price: input.premiumPrice, includesWav: true, active: true, termMonths: 120 }] : []),
+            ...(hasWav && hasStems && input.exclusivePrice !== undefined ? [{ type: "EXCLUSIVE" as const, price: input.exclusivePrice, includesWav: true, includesStems: true, active: true, isExclusive: true, contentIdAllowed: true }] : []),
           ] } } } }),
         },
         select: { id: true, status: true, rightsStatus: true, discoveryTier: true },

@@ -11,3 +11,5 @@ prisma/dev.db
 prisma/dev.db-journal
 coverage/
 uploads/
+push.py
+_push_to_github.py

@@ -23,9 +23,9 @@ export default function EditListingForm({ item }: { item: Listing }) {
   return <details className="mt-4 text-sm text-secondary"><summary className="cursor-pointer text-accent-300">Edit listing details</summary><form onSubmit={save} className="mt-4 space-y-3">
     <p className="text-xs leading-5">Edits keep the listing&apos;s visibility. Contact support to change audio, rights declarations or pricing.</p>
     <label className="block">Title<input required minLength={2} maxLength={120} className={input} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-    <label className="block">Description<textarea required minLength={40} maxLength={2000} className={input} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
-    <div className="grid gap-3 sm:grid-cols-2"><label>Regional influence<input required minLength={2} maxLength={80} className={input} value={form.region} onChange={(event) => setForm({ ...form, region: event.target.value })} /></label><label>Instruments / textures<input required minLength={2} maxLength={160} className={input} value={form.instruments} onChange={(event) => setForm({ ...form, instruments: event.target.value })} /></label></div>
-    <label className="block">Tags, separated by commas<input className={input} value={form.tags} onChange={(event) => setForm({ ...form, tags: event.target.value })} /></label>
+    <label className="block">Description (optional)<textarea maxLength={2000} className={input} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
+    <div className="grid gap-3 sm:grid-cols-2"><label>Regional influence (optional)<input maxLength={80} className={input} value={form.region} onChange={(event) => setForm({ ...form, region: event.target.value })} /></label><label>Instruments / textures<input required maxLength={160} className={input} value={form.instruments} onChange={(event) => setForm({ ...form, instruments: event.target.value })} /></label></div>
+    <label className="block">Tags, separated by commas<input required className={input} value={form.tags} onChange={(event) => setForm({ ...form, tags: event.target.value })} /></label>
     <button disabled={busy} aria-busy={busy} className="soundfuel-button-secondary">{busy ? "Saving…" : "Save changes"}</button><p role="status" className="text-xs">{message}</p>
   </form></details>;
 }

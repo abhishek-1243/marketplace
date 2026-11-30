@@ -5,7 +5,7 @@ import { publicationIssue, scoreReadiness } from "./catalog-policy";
 import { listingSchema, uploadSchema } from "./upload-schema";
 
 const listing = {
-  kind: "BEAT", title: "Dhol at Dusk", genre: "Punjabi", region: "Punjab", instruments: "Dhol and synth",
+  kind: "BEAT", mood: "Dark", coverArt: "https://media.example.com/cover.webp", title: "Dhol at Dusk", genre: "Punjabi", region: "Punjab", instruments: "Dhol and synth",
   description: "Original dhol recordings and spacious synth textures, arranged for a vocal-led independent release.",
   bpm: 100, musicalKey: "Dm", tags: ["dhol", "punjabi", "warm"], basicPrice: 999, premiumPrice: 2999, exclusivePrice: 25000,
   aiDisclosure: "NONE", sampleDisclosure: "NO_SAMPLES", rightsWarranty: true,
@@ -57,4 +57,55 @@ test("file limits and upload slot types are enforced server-side", () => {
   assert.equal(uploadSchema.safeParse({ ...input, contentType: "application/zip" }).success, false);
   assert.equal(uploadSchema.safeParse({ ...input, sizeBytes: 21 * 1024 * 1024 }).success, false);
   assert.equal(uploadSchema.safeParse({ ...input, assetType: "PACK", contentType: "application/zip", sizeBytes: 501 * 1024 * 1024 }).success, false);
+});
+
+const minimalBeat = {
+  title: "Night Drive", genre: "Trap", basicPrice: 999, mood: "Dark", bpm: 140, musicalKey: "Cm",
+  tags: ["dark"], instruments: "Synth", coverArt: "https://media.example.com/cover.webp",
+  aiDisclosure: "NONE", sampleDisclosure: "NO_SAMPLES", rightsWarranty: true,
+  assets: listing.assets,
+};
+
+test("beats and packs publish without a description, region or unused licence prices", () => {
+  const beat = listingSchema.parse(minimalBeat);
+  assert.equal(beat.description, "");
+  assert.equal(beat.region, "");
+  assert.equal(beat.instruments, "Synth");
+  assert.equal(beat.bpm, 140);
+  assert.equal(beat.premiumPrice, undefined);
+  assert.equal(beat.exclusivePrice, undefined);
+  assert.equal(listingSchema.safeParse({ ...minimalBeat, description: "Short description", region: "" }).success, true);
+  const pack = { ...minimalBeat, bpm: undefined, musicalKey: undefined, kind: "SOUND_PACK", sampleCount: 12, assets: [listing.assets[0], { type: "PACK", objectKey: "beats/pack/producer/kit.zip" }] };
+  assert.equal(listingSchema.safeParse(pack).success, true);
+  assert.equal(listingSchema.safeParse({ ...pack, sampleCount: undefined }).success, false);
+});
+
+test("minimal uploads still require identity, core files, price and truthful rights declarations", () => {
+  for (const field of ["title", "genre", "basicPrice", "rightsWarranty", "aiDisclosure", "sampleDisclosure", "coverArt", "bpm", "musicalKey", "mood", "tags", "instruments"]) {
+    assert.equal(listingSchema.safeParse({ ...minimalBeat, [field]: undefined }).success, false, field);
+  }
+  for (const assets of [[], [listing.assets[0]], [listing.assets[1]]]) assert.equal(listingSchema.safeParse({ ...minimalBeat, assets }).success, false);
+  assert.equal(listingSchema.safeParse({ ...minimalBeat, rightsWarranty: false }).success, false);
+  assert.equal(listingSchema.safeParse({ ...minimalBeat, aiDisclosure: "GENERATED" }).success, false);
+  assert.equal(listingSchema.safeParse({ ...minimalBeat, sampleDisclosure: "ROYALTY_FREE_OR_LICENSED" }).success, false);
+  assert.equal(listingSchema.safeParse({ ...minimalBeat, sampleDisclosure: "ROYALTY_FREE_OR_LICENSED", rightsEvidence: "Royalty-free loop from my licensed sample library." }).success, true);
+  assert.equal(listingSchema.safeParse({ ...minimalBeat, description: "x".repeat(2001) }).success, false);
+});
+
+test("additional beat tiers require prices only when their files are supplied", () => {
+  const withWav = { ...minimalBeat, assets: [...listing.assets, { type: "WAV", objectKey: "beats/wav/producer/master.wav" }] };
+  assert.equal(listingSchema.safeParse(withWav).success, false);
+  assert.equal(listingSchema.safeParse({ ...withWav, premiumPrice: 2999 }).success, true);
+  const withStems = { ...withWav, premiumPrice: 2999, assets: [...withWav.assets, { type: "STEMS", objectKey: "beats/stems/producer/stems.zip" }] };
+  assert.equal(listingSchema.safeParse(withStems).success, false);
+  assert.equal(listingSchema.safeParse({ ...withStems, exclusivePrice: 25000 }).success, true);
+  assert.equal(listingSchema.safeParse({ ...withStems, exclusivePrice: 999 }).success, false);
+});
+
+test("required discovery fields cannot be blank or whitespace", () => {
+  for (const field of ["mood", "musicalKey", "instruments"]) {
+    assert.equal(listingSchema.safeParse({ ...minimalBeat, [field]: "   " }).success, false, field);
+  }
+  for (const tags of [[], ["   "]]) assert.equal(listingSchema.safeParse({ ...minimalBeat, tags }).success, false);
+  assert.equal(listingSchema.safeParse({ ...minimalBeat, coverArt: "" }).success, false);
 });

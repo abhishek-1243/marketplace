@@ -17,5 +17,6 @@ test("storefront usernames cannot collide with application routes", () => {
 test("listing edits cannot change ownership, rights, scoring or publication", () => {
   const metadata = { title: "Punjab Nights", description: "An original dhol recording with warm bass and spacious textures for independent vocal releases.", region: "Punjab", instruments: "Dhol", tags: ["dhol"] };
   assert.equal(listingMetadataSchema.safeParse(metadata).success, true);
+  assert.equal(listingMetadataSchema.safeParse({ title: "Minimal beat", tags: ["dhol"], instruments: "Dhol" }).success, true, "Editing an upload does not require description or region");
   for (const field of ["producerId", "rightsStatus", "discoveryTier", "qualityScore", "status", "assets", "startingPrice"]) assert.equal(listingMetadataSchema.safeParse({ ...metadata, [field]: "override" }).success, false);
 });
