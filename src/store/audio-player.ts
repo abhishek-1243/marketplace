@@ -10,6 +10,7 @@ export interface Track {
   price: number;
   listingId: string;
   kind?: "BEAT" | "SOUND_PACK";
+  canSave?: boolean;
 }
 
 interface AudioPlayerState {

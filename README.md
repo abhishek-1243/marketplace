@@ -1,6 +1,6 @@
 # Soundfuel — curated catalog MVP
 
-A simple, graphite-and-rust discovery platform for original Indian beats and sound packs. **This release is a catalog preview, not a transactional marketplace. Razorpay, checkout, payment verification, webhooks and payout configuration remain disabled.**
+A simple, warm-dark and orange discovery platform for original Indian beats and sound packs. **This release is a catalog preview, not a transactional marketplace. Razorpay, checkout, payment verification, webhooks and payout configuration remain disabled.**
 
 See [the final MVP specification](docs/MVP.md) for scope, moderation rules, routes and launch acceptance checks.
 

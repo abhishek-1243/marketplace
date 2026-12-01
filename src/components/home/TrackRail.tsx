@@ -1,5 +1,6 @@
 "use client";
 
+import SaveSoundButton from "@/components/beats/SaveSoundButton";
 import Link from "next/link";
 import { Pause, Play } from "lucide-react";
 import type { CatalogCardItem } from "@/components/beats/BeatCard";
@@ -30,13 +31,13 @@ export default function TrackRail({ id, label, items, ranked, isNew }: { id?: st
       const price = lowestPrice(item);
       return <li key={item.id} className={styles.trackCard}>
         <div className={styles.trackArt}>
-          <img src={item.coverArt || fallbackCover(item.id)} alt="" loading="lazy" width={400} height={400} />
+          <Link href={listingHref(item)} aria-label={`Open ${item.title}`}><img src={item.coverArt || fallbackCover(item.id)} alt="" loading="lazy" width={400} height={400} /></Link>
           {ranked && <span className={styles.rank} aria-label={`Rank ${index + 1}`}>{index + 1}</span>}
           {isNew && <span className={styles.newTag}>New</span>}
           <button type="button" className={`preview-play ${styles.trackPlay}`} onClick={() => listen(item)} aria-pressed={playing} aria-label={`${playing ? "Pause" : "Play"} ${item.title}`} disabled={!item.previewUrl}>{playing ? <Pause size={18} fill="currentColor" aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" style={{ marginLeft: 2 }} />}</button>
         </div>
         <div className={styles.trackTitle}>
-          <Link href={listingHref(item)} className={styles.truncate}><strong>{item.title}</strong></Link>
+          <div className="catalog-title-row"><Link href={listingHref(item)} className={styles.truncate}><strong>{item.title}</strong></Link><SaveSoundButton listingId={item.id} compact className="catalog-save" /></div>
           <span className={styles.truncate}><Link href={`/${item.producer.username}`} className={styles.trackProducer}>{item.producer.displayName}</Link> · {pack ? `Sound pack · ${item.genre}` : [item.genre, item.bpm ? `${item.bpm} BPM` : null].filter(Boolean).join(" · ")}</span>
         </div>
         <p className={styles.trackFoot}>{price ? <strong>From {formatPrice(price)}</strong> : <strong>{pack ? "Sound pack" : "Beat"}</strong>}<span>{item.plays.toLocaleString("en-IN")} plays</span></p>

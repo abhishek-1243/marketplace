@@ -89,7 +89,7 @@ export default async function ProducerStorefront({
             {genres.length > 0 && (
               <div className="flex items-center gap-2 mt-2">
                 {genres.map((g: string) => (
-                  <span key={g} className="px-2.5 py-0.5 bg-white/[0.06] rounded text-[12px] text-secondary">{g}</span>
+                  <span key={g} className="px-2.5 py-0.5 bg-foreground/[0.06] rounded text-[12px] text-secondary">{g}</span>
                 ))}
               </div>
             )}
@@ -98,7 +98,7 @@ export default async function ProducerStorefront({
             )}
             <div className="flex items-center gap-4 mt-3 text-[13px] text-muted">
               <span>{formatNumber(producer._count.followers)} followers</span>
-              <span className="w-1 h-1 rounded-full bg-zinc-700" />
+              <span className="w-1 h-1 rounded-full bg-raised" />
               <span>{producer.listings.length} {kind === "BEAT" ? "beats" : "sound packs"}</span>
             </div>
 
@@ -130,7 +130,7 @@ export default async function ProducerStorefront({
                   href={`https://instagram.com/${encodeURIComponent(producer.instagram)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full text-[13px] text-secondary hover:text-white"
+                  className="px-4 py-2 bg-foreground/[0.06] hover:bg-foreground/[0.1] rounded-full text-[13px] text-secondary hover:text-foreground"
                 >
                   Instagram
                 </a>
@@ -140,7 +140,7 @@ export default async function ProducerStorefront({
                   href={`https://youtube.com/@${encodeURIComponent(producer.youtube)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full text-[13px] text-secondary hover:text-white"
+                  className="px-4 py-2 bg-foreground/[0.06] hover:bg-foreground/[0.1] rounded-full text-[13px] text-secondary hover:text-foreground"
                 >
                   YouTube
                 </a>
@@ -150,7 +150,7 @@ export default async function ProducerStorefront({
                   href={`https://open.spotify.com/artist/${encodeURIComponent(producer.spotify)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full text-[13px] text-secondary hover:text-white"
+                  className="px-4 py-2 bg-foreground/[0.06] hover:bg-foreground/[0.1] rounded-full text-[13px] text-secondary hover:text-foreground"
                 >
                   Spotify
                 </a>

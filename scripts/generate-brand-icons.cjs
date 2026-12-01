@@ -1,23 +1,43 @@
-// Render the approved SVG master into browser/mobile icons. No raster tracing.
+// Render the SVG icon masters into the browser and mobile rasters. No raster tracing.
+//   node scripts/generate-brand-icons.cjs
+// public/icons/soundfuel-favicon.svg  -> soundfuel-16/32/48.png and public/favicon.ico (PNG-encoded entries)
+// public/icons/soundfuel-apple-touch.svg -> soundfuel-apple-touch.png (180 px, opaque)
 const fs = require("node:fs");
 const path = require("node:path");
 const sharp = require("sharp");
 
 const root = path.resolve(__dirname, "..");
-const master = fs.readFileSync(path.join(root, "public/images/soundfuel-mark.svg"), "utf8");
-const mark = master.match(/<path\b[^>]+\/>/)[0];
-const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>Soundfuel</title><rect width="256" height="256" rx="52" fill="#101114"/><svg x="14" y="37" width="228" height="182" viewBox="80 210 1090 760">${mark}</svg></svg>`;
+const icons = path.join(root, "public/icons");
+const render = (svg, size) => sharp(fs.readFileSync(path.join(icons, svg)), { density: 72 * Math.ceil(size / 32) * 4 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
+
+/** An .ico container holding PNG images, which every current browser reads. */
+function ico(images) {
+  const header = Buffer.alloc(6 + images.length * 16);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(images.length, 4);
+  let offset = header.length;
+  images.forEach(({ size, png }, index) => {
+    const entry = 6 + index * 16;
+    header.writeUInt8(size, entry);
+    header.writeUInt8(size, entry + 1);
+    header.writeUInt16LE(1, entry + 4);
+    header.writeUInt16LE(32, entry + 6);
+    header.writeUInt32LE(png.length, entry + 8);
+    header.writeUInt32LE(offset, entry + 12);
+    offset += png.length;
+  });
+  return Buffer.concat([header, ...images.map(({ png }) => png)]);
+}
 
 async function main() {
-  const dir = path.join(root, "public/icons");
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "soundfuel-flame-v1.svg"), icon);
-  for (const size of [32, 180]) {
-    const name = size === 180 ? "soundfuel-apple-180-v1.png" : "soundfuel-flame-32-v1.png";
-    await sharp(Buffer.from(icon)).resize(size, size).png().toFile(path.join(dir, name));
+  const favicons = [];
+  for (const size of [16, 32, 48]) {
+    const png = await render("soundfuel-favicon.svg", size);
+    fs.writeFileSync(path.join(icons, `soundfuel-${size}.png`), png);
+    favicons.push({ size, png });
   }
-  // Next.js file-convention icon: replace the previous brand, not a second logo.
-  await sharp(Buffer.from(icon)).resize(512, 512).png().toFile(path.join(root, "src/app/icon.png"));
-  console.log("Generated matching SVG, 32px, Apple touch and Next.js icons.");
+  fs.writeFileSync(path.join(root, "public/favicon.ico"), ico(favicons));
+  fs.writeFileSync(path.join(icons, "soundfuel-apple-touch.png"), await render("soundfuel-apple-touch.svg", 180));
+  console.log("Generated 16/32/48 px favicons, favicon.ico and the 180 px Apple touch icon.");
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });

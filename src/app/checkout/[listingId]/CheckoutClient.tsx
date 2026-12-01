@@ -63,7 +63,7 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
         description: `${beat.title} — ${selectedPlan.type} licence`,
         order_id: checkout.providerOrderId,
         prefill: checkout.customer,
-        theme: { color: "#FF852E" },
+        theme: { color: "#FF5E1F" },
         handler: async (payment: Record<string, string>) => {
           const verification = await fetch("/api/payments/verify", {
             method: "POST",
@@ -110,11 +110,11 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
             <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold ${
               step === item || ["license", "agreement", "payment", "success"].indexOf(step) > index
                 ? "bg-accent-400 text-black"
-                : "bg-white/[0.07] text-muted"
+                : "bg-foreground/[0.07] text-muted"
             }`}>
               {["license", "agreement", "payment", "success"].indexOf(step) > index ? <Check className="w-3.5 h-3.5" /> : index + 1}
             </div>
-            {index < 3 && <div className="w-8 h-px bg-white/[0.08]" />}
+            {index < 3 && <div className="w-8 h-px bg-foreground/[0.08]" />}
           </div>
         ))}
       </div>}
@@ -140,7 +140,7 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
                 key={plan.id}
                 onClick={() => setSelectedPlan(plan)}
                 className={`w-full p-4 rounded-xl text-left border transition-all ${
-                  selectedPlan?.id === plan.id ? "bg-accent-400/[0.08] border-accent-400/40" : "surface hover:bg-white/[0.06]"
+                  selectedPlan?.id === plan.id ? "bg-accent-400/[0.08] border-accent-400/40" : "surface hover:bg-foreground/[0.06]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-4">
@@ -174,13 +174,13 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
         <div>
           <h3 className="text-base font-semibold mb-3 flex items-center gap-2"><FileText className="w-4 h-4 text-accent-400" /> Rights summary</h3>
           <div className="p-4 surface rounded-xl text-[13px] text-secondary leading-relaxed space-y-2">
-            <p><strong className="text-white">Files:</strong> {[selectedPlan.includesMp3 && "MP3", selectedPlan.includesWav && "WAV", selectedPlan.includesStems && "Stems"].filter(Boolean).join(", ")}</p>
-            <p><strong className="text-white">Territory:</strong> {selectedPlan.territory}</p>
-            <p><strong className="text-white">Term:</strong> {selectedPlan.termMonths ? `${selectedPlan.termMonths / 12} years` : "Perpetual"}</p>
-            <p><strong className="text-white">Master recordings:</strong> {selectedPlan.isExclusive ? "Unlimited" : selectedPlan.masterRecordingLimit}</p>
-            <p><strong className="text-white">YouTube monetization:</strong> {selectedPlan.youtubeMonetization ? "Allowed" : "Not allowed"}</p>
-            <p><strong className="text-white">Content ID:</strong> {selectedPlan.isExclusive || selectedPlan.contentIdAllowed ? "Allowed for the finished recording" : "Not allowed"}</p>
-            <p><strong className="text-white">Producer publishing share:</strong> {selectedPlan.producerPublishingPct}%</p>
+            <p><strong className="text-foreground">Files:</strong> {[selectedPlan.includesMp3 && "MP3", selectedPlan.includesWav && "WAV", selectedPlan.includesStems && "Stems"].filter(Boolean).join(", ")}</p>
+            <p><strong className="text-foreground">Territory:</strong> {selectedPlan.territory}</p>
+            <p><strong className="text-foreground">Term:</strong> {selectedPlan.termMonths ? `${selectedPlan.termMonths / 12} years` : "Perpetual"}</p>
+            <p><strong className="text-foreground">Master recordings:</strong> {selectedPlan.isExclusive ? "Unlimited" : selectedPlan.masterRecordingLimit}</p>
+            <p><strong className="text-foreground">YouTube monetization:</strong> {selectedPlan.youtubeMonetization ? "Allowed" : "Not allowed"}</p>
+            <p><strong className="text-foreground">Content ID:</strong> {selectedPlan.isExclusive || selectedPlan.contentIdAllowed ? "Allowed for the finished recording" : "Not allowed"}</p>
+            <p><strong className="text-foreground">Producer publishing share:</strong> {selectedPlan.producerPublishingPct}%</p>
           </div>
           {paymentsEnabled && <label className="flex items-start gap-3 mt-4 cursor-pointer">
             <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="w-4 h-4 mt-0.5 accent-accent-400" />
@@ -189,7 +189,7 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
           <button onClick={() => paymentsEnabled && agreed && setStep("payment")} disabled={!paymentsEnabled || !agreed} className="soundfuel-button w-full mt-5 disabled:opacity-40">
             {paymentsEnabled ? "Accept and continue" : "Payments coming soon"}
           </button>
-          {!paymentsEnabled && <button onClick={() => setStep("license")} className="mt-4 w-full text-sm text-secondary hover:text-white">Back to licences</button>}
+          {!paymentsEnabled && <button onClick={() => setStep("license")} className="mt-4 w-full text-sm text-secondary hover:text-foreground">Back to licences</button>}
         </div>
       )}
 

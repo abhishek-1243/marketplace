@@ -15,24 +15,26 @@
 @layer base {
   :root {
     color-scheme: dark;
-    /* Soundfuel palette (matches the homepage): Envato-measured neutrals and the Soundfuel orange. */
-    --canvas: 25 25 25;         /* #191919 */
-    --panel: 36 36 36;          /* #242424 */
-    --raised: 56 56 56;         /* #383838 */
-    --field: 46 46 46;          /* #2E2E2E */
-    --foreground: 255 255 255;
-    --secondary: 217 217 217;   /* #D9D9D9, 12.5:1 on canvas */
-    --muted: 166 166 166;       /* #A6A6A6, 7.2:1 on canvas, 4.8:1 on raised */
-    --line: 64 64 64;           /* #404040 */
-    --accent: 255 133 46;       /* #FF852E */
-    --accent-light: 255 133 46; /* orange text on dark: 7.2:1 */
-    --accent-hover: 232 102 0;  /* #E86600 "ember": ΔEok 0.081 from the base, clearly visible */
-    --accent-pressed: 232 102 0;
-    --on-accent: 25 25 25;      /* labels on orange: 7.2:1 (5.3:1 on hover) */
-    --cream: 255 245 237;       /* #FFF5ED light sections */
-    --ink: 25 25 25;            /* text on cream */
-    --slate: 102 102 102;       /* secondary text on cream, 5.3:1 */
-    --accent-ink: 155 72 0;     /* orange text on cream, 5.9:1 */
+    /* Soundfuel palette from /ui-preview (docs/COLOR_GUIDE.md): warm dark neutrals and the Cloudflare orange. */
+    --canvas: 21 20 20;         /* #151414 */
+    --panel: 25 24 23;          /* #191817 */
+    --raised: 42 41 39;         /* #2A2927 */
+    --field: 25 24 23;          /* #191817, inputs use the panel colour */
+    --foreground: 240 227 222;  /* #F0E3DE, 14.7:1 on canvas */
+    --secondary: 154 147 144;   /* #9A9390, 6.1:1 on canvas */
+    --muted: 154 147 144;
+    --line: 48 46 45;           /* #302E2D, opaque match of #F0E3DE20 over the canvas */
+    --accent: 255 94 31;        /* #FF5E1F */
+    --accent-light: 255 94 31;  /* orange text on dark */
+    --accent-hover: 255 112 56; /* #FF7038 */
+    --accent-pressed: 255 72 1; /* #FF4801 */
+    --on-accent: 0 0 0;         /* black labels on orange: 6.9:1 (7.6:1 on hover, 6.2:1 pressed) */
+    --focus: 212 212 212;       /* #D4D4D4 keyboard focus on dark */
+    --cream: 255 245 237;       /* #FFF5ED FAQ and footer */
+    --warm-white: 255 251 245;  /* #FFFBF5 light cards */
+    --ink: 21 20 20;            /* text on light surfaces */
+    --slate: 42 41 39;          /* secondary text on light surfaces */
+    --accent-ink: 214 60 1;     /* #D63C01 small orange text on warm white, 4.5:1 */
     --control-radius: .5rem;
     --control-size: 2.75rem;
     /* Same column as the homepage: 1440px of content plus the gutters, on every page. */
@@ -64,7 +66,7 @@
   button { -webkit-user-select: none; user-select: none; }
   summary { min-height: var(--control-size); align-content: center; border-radius: var(--control-radius); }
   button:not(:disabled):active, a.soundfuel-button:active, a.soundfuel-button-secondary:active { transform: scale(0.98); }
-  :focus-visible { outline: 3px solid rgb(var(--accent-light)); outline-offset: 4px; }
+  :focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 3px; }
   input, select, textarea { accent-color: rgb(var(--accent)); }
   input[type="checkbox"] { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
   input[type="file"] { max-width: 100%; }
@@ -76,23 +78,24 @@
   select { color-scheme: dark; }
   textarea { line-height: 1.6; }
   audio { max-width: 100%; border-radius: 1rem; }
-  ::selection { background: rgb(var(--accent) / .4); color: white; }
+  ::selection { background: rgb(var(--accent) / .4); color: rgb(var(--foreground)); }
 }
 
 @layer components {
   .surface { @apply border border-line/70 bg-panel; }
   .soundfuel-button {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent-500 px-6 py-3 text-sm font-bold;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent-500 px-6 py-3 text-sm font-medium;
     color: rgb(var(--on-accent));
     transition: transform 120ms var(--ease-out), background-color 160ms ease, box-shadow 160ms ease;
   }
   .soundfuel-button:disabled { @apply bg-field text-muted opacity-70; box-shadow: none; }
-  /* Secondary actions use the same orange as primary ones, matching the homepage. */
+  /* Secondary actions use the preview's quiet outline: transparent fill, off-white label, hairline border. */
   .soundfuel-button-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent-500 px-6 py-3 text-sm font-bold;
-    color: rgb(var(--on-accent));
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-foreground/[.125] bg-transparent px-6 py-3 text-sm font-medium text-foreground;
     transition: transform 120ms var(--ease-out), background-color 160ms ease;
   }
+  /* Button labels stay at weight 500 even when they wrap a <strong>. */
+  :is(.soundfuel-button, .soundfuel-button-secondary) :is(strong, b) { font-weight: inherit; }
   .soundfuel-button-secondary:disabled { @apply opacity-50; }
   .soundfuel-input {
     @apply w-full rounded-lg border border-line bg-field/40 px-4 py-3 text-base text-foreground placeholder:text-muted;
@@ -105,17 +108,14 @@
   /* Same heading scale as the homepage section titles. */
   .page-title { font-size: clamp(2.25rem, 4.5vw, 3.75rem); font-weight: 600; line-height: 1.08; letter-spacing: -.035em; }
   .page-description { @apply mt-3 max-w-2xl text-base leading-7 text-secondary; }
-  .glass-chrome { background: rgb(var(--panel) / .94); backdrop-filter: blur(20px) saturate(120%); -webkit-backdrop-filter: blur(20px) saturate(120%); box-shadow: 0 1px 0 rgb(var(--foreground) / .06), 0 8px 28px rgb(0 0 0 / .12); }
   .icon-button { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-secondary; }
-  .nav-link { @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium text-secondary; }
-  .nav-link[aria-current="page"] { @apply bg-raised text-foreground; }
   /* Chips behave like the homepage tabs: quiet at rest, an 18% white fill on hover, raised grey when selected. */
   .filter-chip { @apply inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-foreground; border: 0; background: transparent; }
   .filter-chip[aria-current="page"] { background: rgb(var(--raised)); color: rgb(var(--foreground)); }
   .catalog-card { @apply min-w-0; }
   .catalog-art { @apply relative mb-4 aspect-square overflow-hidden bg-panel; border-radius: .875rem; }
   .catalog-art::after { content: ""; position: absolute; inset: 0; border: 1px solid rgb(var(--foreground) / .08); border-radius: inherit; pointer-events: none; }
-  .catalog-card:focus-within .catalog-art { outline: 2px solid rgb(var(--accent-light)); outline-offset: 4px; }
+  .catalog-card:has(:focus-visible) .catalog-art { outline: 2px solid rgb(var(--focus)); outline-offset: 4px; }
   .catalog-kind { @apply absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-xs font-bold text-foreground; background: rgb(0 0 0 / .6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .catalog-title { @apply truncate text-base font-semibold leading-6; letter-spacing: -.01em; }
   .catalog-producer { @apply mt-1 block truncate text-xs text-secondary; }
@@ -133,7 +133,6 @@
   .auth-card-cream :focus-visible { outline-color: rgb(var(--ink)); }
   .role-choice { @apply min-h-32 rounded-xl border border-line bg-raised/30 p-4 text-left; }
   .role-choice[aria-pressed="true"] { @apply border-accent-400 bg-accent-500/10; box-shadow: 0 0 0 1px rgb(var(--accent) / .25); }
-  .form-section { @apply surface rounded-xl p-5 sm:p-7; }
   .policy-content { @apply space-y-9 text-base leading-8 text-secondary; }
   .policy-content h2 { @apply mb-3 text-xl font-semibold text-foreground; }
   .policy-content p { @apply mt-3; }
@@ -214,32 +213,34 @@ body:has(.player-chrome) footer { padding-bottom: calc(7rem + env(safe-area-inse
 ::-webkit-scrollbar-thumb { border-radius: 9999px; background: rgb(var(--line)); }
 
 /* One interaction language for primary, secondary and playback controls. */
-.filter-chip, .nav-link { min-height: var(--control-size); border-radius: var(--control-radius); }
+.filter-chip { min-height: var(--control-size); border-radius: var(--control-radius); }
 .soundfuel-button, .soundfuel-button-secondary { min-height: var(--control-size); border-radius: 9999px; }
 .filter-chip { border-radius: 9999px; }
-/* Play buttons over cover art: a frosted white disc with a tangerine glyph. The glyph uses the ember shade (3.3:1 on
-   white, the non-text contrast floor; the lighter base orange is only 2.4:1). */
-.preview-play { display: inline-flex; width: var(--control-size); height: var(--control-size); flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9999px; background: rgb(255 255 255 / .88); color: rgb(var(--accent-hover)); backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6), 0 6px 16px -6px rgb(0 0 0 / .6); transition: transform 150ms var(--ease-out), background-color 150ms ease; }
+/* Play buttons over cover art: a frosted white disc with an orange glyph. The glyph uses the pressed shade (3.4:1 on
+   white, above the 3:1 non-text floor; the base orange is 3.1:1 and the hover shade only 2.75:1). */
+.preview-play { display: inline-flex; width: var(--control-size); height: var(--control-size); flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9999px; background: rgb(255 255 255 / .88); color: rgb(var(--accent-pressed)); backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6), 0 6px 16px -6px rgb(0 0 0 / .6); transition: transform 150ms var(--ease-out), background-color 150ms ease; }
 .preview-play:active:not(:disabled) { transform: scale(.92); background: rgb(255 255 255 / .78); }
 .preview-play:disabled { background: rgb(0 0 0 / .55); color: rgb(255 255 255 / .55); box-shadow: none; }
 /* Player transport controls are bare glyphs, as in Apple Music's mini player. */
 .player-play { display: inline-flex; width: var(--control-size); height: var(--control-size); flex-shrink: 0; align-items: center; justify-content: center; border: 0; border-radius: 9999px; background: none; color: rgb(var(--foreground)); transition: transform 150ms var(--ease-out), opacity 150ms ease; }
 .player-play:active { transform: scale(.88); opacity: .7; }
-:is(.soundfuel-button, .soundfuel-button-secondary):active:not(:disabled) { background: rgb(var(--accent-pressed)); }
-.soundfuel-button-secondary[aria-pressed="true"] { background: rgb(var(--accent-hover)); }
+.soundfuel-button:active:not(:disabled) { background: rgb(var(--accent-pressed)); }
+.soundfuel-button-secondary:active:not(:disabled) { background: rgb(var(--panel)); }
+.soundfuel-button-secondary[aria-pressed="true"] { background: rgb(var(--raised)); }
 :is(.soundfuel-button, .soundfuel-button-secondary, .icon-button, .filter-chip):disabled { background: rgb(var(--field)); color: rgb(var(--secondary)); opacity: 1; box-shadow: none; transform: none; }
 .icon-button:disabled { background: transparent; color: rgb(var(--muted)); opacity: .55; }
 /* Hover states exist only for real pointers; touch gets the instant pressed state instead. */
 @media (hover: hover) and (pointer: fine) {
-  :is(.soundfuel-button, .soundfuel-button-secondary):hover:not(:disabled):not(:active):not([aria-pressed="true"]) { background: rgb(var(--accent-hover)); }
+  .soundfuel-button:hover:not(:disabled):not(:active) { background: rgb(var(--accent-hover)); }
+  .soundfuel-button-secondary:hover:not(:disabled):not(:active):not([aria-pressed="true"]) { background: rgb(var(--raised)); }
   .preview-play:hover:not(:disabled):not(:active) { transform: scale(1.06); }
   .player-play:hover { opacity: .8; }
-  :is(.icon-button, .nav-link, .filter-chip):hover:not(:disabled):not([aria-current="page"]) { background: color-mix(in oklab, rgb(var(--foreground)) 18%, transparent); color: rgb(var(--foreground)); }
-  .catalog-producer:hover, .role-choice:hover { color: rgb(var(--foreground)); border-color: rgb(var(--muted)); }
+  :is(.icon-button, .filter-chip):hover:not(:disabled):not([aria-current="page"]) { background: color-mix(in oklab, rgb(var(--foreground)) 18%, transparent); color: rgb(var(--foreground)); }
+  .role-choice:hover { color: rgb(var(--foreground)); border-color: rgb(var(--muted)); }
 }
 /* Touch: the same pressed fill appears the moment a finger lands, and small text links grow to 44 px targets. */
 @media (hover: none), (pointer: coarse) {
-  :is(.icon-button, .nav-link, .filter-chip):active:not(:disabled) { background: color-mix(in oklab, rgb(var(--foreground)) 18%, transparent); }
+  :is(.icon-button, .filter-chip):active:not(:disabled) { background: color-mix(in oklab, rgb(var(--foreground)) 18%, transparent); }
   .catalog-producer { display: flex; min-height: 2.75rem; align-items: center; margin-top: 0; }
 }
 
@@ -251,10 +252,27 @@ body:has(.player-chrome) footer { padding-bottom: calc(7rem + env(safe-area-inse
   button:active, a:active { transform: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-chrome { background: rgb(var(--panel)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  ::picker(select) { background: rgb(var(--panel)); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
-  :root { --muted: 200 200 200; --secondary: 230 230 230; --line: 128 128 128; }
-  .glass-chrome { background: rgb(var(--canvas)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root { --muted: 200 192 189; --secondary: 228 218 214; --line: 128 122 120; }
   .soundfuel-input, .surface { border-color: rgb(var(--line)); }
+}
+
+/* Shared bookmark actions stay in the same place across the catalog and player. */
+.save-control { position: relative; flex-shrink: 0; }
+.bookmark-button { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: rgb(var(--foreground)); background: rgb(var(--raised)); transition: transform 120ms ease, background-color 120ms ease; }
+.bookmark-button[aria-pressed="true"] { color: rgb(var(--accent-light)); }
+.bookmark-button:active { transform: scale(.94); }
+.bookmark-button:disabled { opacity: .55; }
+.catalog-title-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; }
+.catalog-title-row > :first-child { min-width: 0; flex: 1; }
+.catalog-save .bookmark-button { background: transparent; }
+.save-error { margin-top: .5rem; color: #ffb4a4; font-size: .8125rem; line-height: 1.5; }
+.save-control-compact .save-error { position: absolute; right: 0; bottom: calc(100% + .5rem); width: 14rem; max-width: calc(100vw - 2rem); padding: .75rem; border-radius: .625rem; background: rgb(var(--panel)); box-shadow: 0 8px 32px #0006; z-index: 5; }
+.catalog-save .save-error { top: 100%; bottom: auto; }
+@media (hover: hover) and (pointer: fine) {
+  .catalog-producer:hover { text-decoration: underline; text-underline-offset: .25em; }
+  .bookmark-button:hover { background: rgb(var(--line)); }
+  .catalog-save .bookmark-button:hover { background: rgb(var(--raised)); }
 }

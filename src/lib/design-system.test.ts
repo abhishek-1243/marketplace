@@ -16,7 +16,7 @@ function luminance(rgb: number[]) {
 const ratio = (a: string, b: string) => { const values = [luminance(token(a)), luminance(token(b))].sort((x, y) => y - x); return (values[0] + .05) / (values[1] + .05); };
 
 test("core text and primary action colors meet normal-text contrast", () => {
-  for (const [foreground, background] of [["foreground", "canvas"], ["secondary", "panel"], ["muted", "field"], ["accent-light", "panel"], ["ink", "cream"], ["slate", "cream"], ["accent-ink", "cream"]]) {
+  for (const [foreground, background] of [["foreground", "canvas"], ["secondary", "panel"], ["muted", "field"], ["accent-light", "panel"], ["ink", "cream"], ["slate", "cream"], ["ink", "warm-white"], ["slate", "warm-white"], ["accent-ink", "warm-white"]]) {
     assert.ok(ratio(foreground, background) >= 4.5, `${foreground} on ${background} needs 4.5:1 contrast`);
   }
   for (const state of ["accent", "accent-hover", "accent-pressed"]) assert.ok(ratio("on-accent", state) >= 4.5, `Dark labels on ${state} need 4.5:1 contrast`);
@@ -63,18 +63,27 @@ test("marketplace views share the accent palette", () => {
   inspect("src/app"); inspect("src/components");
 });
 
-test("every page shares the homepage palette: #191919 canvas and the Soundfuel orange", () => {
+test("every page shares the /ui-preview palette: #151414 canvas and the #FF5E1F orange", () => {
   const landing = css.match(/\.landing-page \{([^}]+)\}/)?.[1] || "";
   assert.ok(landing);
   assert.doesNotMatch(landing, /--(?:canvas|panel|foreground|accent):|color-scheme:\s*light/);
   assert.match(landing, /background: rgb\(var\(--canvas\)\)/);
-  assert.deepEqual(token("canvas"), [25, 25, 25]);
-  assert.deepEqual(token("accent"), [255, 133, 46]);
-  assert.deepEqual(token("accent-hover"), [232, 102, 0]);
+  assert.deepEqual(token("canvas"), [21, 20, 20]);
+  assert.deepEqual(token("panel"), [25, 24, 23]);
+  assert.deepEqual(token("raised"), [42, 41, 39]);
+  assert.deepEqual(token("foreground"), [240, 227, 222]);
+  assert.deepEqual(token("accent"), [255, 94, 31]);
+  assert.deepEqual(token("accent-hover"), [255, 112, 56]);
+  assert.deepEqual(token("accent-pressed"), [255, 72, 1]);
+  assert.deepEqual(token("on-accent"), [0, 0, 0]);
+  assert.deepEqual(token("cream"), [255, 245, 237]);
+  assert.deepEqual(token("warm-white"), [255, 251, 245]);
   const theme = readFileSync("tailwind.config.ts", "utf8");
   assert.doesNotMatch(theme, /#(?:d6eaff|a9d3ff|49a3ff|0063c7|0055ad)/i);
   for (const sheet of ["src/components/home/home.module.css", "src/components/layout/chrome.module.css"]) assert.doesNotMatch(readFileSync(sheet, "utf8"), /#[0-9a-f]{3,8}\b/i, `${sheet} takes its colours from the shared tokens`);
-  assert.match(css, /\.soundfuel-button-secondary \{\s*@apply[^;]*bg-accent-500/, "Secondary buttons use the same orange as primary ones");
+  assert.match(css, /\.soundfuel-button-secondary \{\s*@apply[^;]*bg-transparent[^;]*text-foreground/, "Secondary buttons use the preview's quiet outline");
+  assert.doesNotMatch(css, /\.soundfuel-button(?:-secondary)? \{\s*@apply[^;]*font-bold/, "Button labels use weight 500");
+  assert.match(readFileSync("src/components/layout/chrome.module.css", "utf8"), /\.footer \{ --ink: 0 0 0; --slate: 0 0 0;/, "Footer text is pure black");
   assert.match(readFileSync("src/app/page.tsx", "utf8"), /<LandingPage/);
 });
 

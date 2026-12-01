@@ -2,6 +2,17 @@
 
 ## Verification
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` (or `npm run check` for all four).
+- Uploads use sessions: files stage under `beats/staging/{sessionId}/` and are copied to permanent keys on publish.
+  Cleanup runs in-process every 15 min in production (`src/instrumentation.ts`); `npm run uploads:cleanup` is the manual
+  dry run (`-- --apply`, `-- --audit`). Logic and tests: `src/lib/upload-session*.ts`, `src/lib/upload-client.ts`.
+- Live upload test (needs a running server, `_test` DB and a test bucket): `npx tsx --env-file=.env scripts/test-uploads.ts`
+  with `UPLOAD_TEST_CONFIRM_BUCKET` set to the bucket name. See the handbook's testing section.
+- `next build` adds its distDir's types to `tsconfig.json`; revert that if you build into a non-default distDir.
+- Brand icons: edit the SVGs in `public/icons/` (and `public/images/soundfuel-mark.svg`), then run
+  `node scripts/generate-brand-icons.cjs` to regenerate the 16/32/48 px PNGs, `public/favicon.ico` and the Apple touch PNG.
+  The browser-tab favicon deliberately keeps the original tangerine `#FF852E` (clearer at 16/32 px); everything else uses `#FF5E1F`.
+- Hero tiles come from `src/lib/hero-images.json`; `npm run images:hero` rebuilds it from `public/images/background-animation`
+  (seeded shuffle, so adding or removing originals changes the tile order).
 - Tests use `node:test` via tsx (`src/**/*.test.ts`); keep testable helpers free of `server-only` imports.
 
 ## Dependencies on the BNY laptop

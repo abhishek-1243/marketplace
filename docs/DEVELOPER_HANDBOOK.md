@@ -52,7 +52,7 @@ Razorpay and order-related modules remain in the repository, but that does not m
 
 ## 2 Architecture and request flow
 
-The application is a single Next.js project, not a separate frontend and backend deployment. Next.js serves React pages and API route handlers from the same service. PostgreSQL holds structured data; S3 holds media objects. There is no NestJS service, Redis instance, background worker or message queue in the repository.
+The application is a single Next.js project, not a separate frontend and backend deployment. Next.js serves React pages and API route handlers from the same service. PostgreSQL holds structured data; S3 holds media objects. There is no NestJS service, Redis instance, separate background worker or message queue in the repository; the only scheduled task, upload-session cleanup, runs inside the web service.
 
 | Layer | Technology and purpose |
 | --- | --- |
@@ -76,9 +76,9 @@ Browser
   |-- authenticated mutation --> API handler --> validation and authorization
   |                                               |--> Prisma transaction
   |
-  |-- request upload URL --> API --> signed S3 PUT URL
-  |-- PUT audio directly to private S3
-  |-- submit object keys --> API --> S3 HEAD checks --> database listing
+  |-- open upload session --> API --> UploadSession (expires in 23 h)
+  |-- PUT audio/parts directly to private S3 beats/staging/{session}/
+  |-- publish(session) --> API --> claim --> S3 HEAD + copy to permanent keys --> database listing
   |
   |-- play preview --> preview API --> short-lived S3 GET redirect
 ```
@@ -122,7 +122,6 @@ marketplace/
       layout.tsx                Shared application shell and metadata
       globals.css               Design tokens, controls and global styles
       page.tsx                  Home page
-      icon.png                  Application icon
       [username]/               Producer storefront and its client components
       admin/                    Catalog operations and approval controls
       api/                      Backend routes grouped by domain
@@ -163,8 +162,8 @@ Generated directories such as `node_modules/` and `.next/`, generated `next-env.
 ### Root configuration details
 
 - `next.config.mjs` enables standalone deployment, compression and security-related response headers. Image optimization is currently disabled; many components use ordinary `<img>` elements. Configured image domains do not validate every ordinary image URL.
-- `globals.css` defines the active graphite-and-rust appearance, locally served Sora typography, shared `soundfuel-*` controls, focus rings and accessibility preferences. Named RGB tokens in `tailwind.config.ts` keep public pages and private tools consistent. The current redesign follows [Anthropic's frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design): subject-specific art direction, a single clear visual focal point, deliberate typography, plain labels and restrained surfaces. Instant feedback, keyboard access and reduced-motion/transparency alternatives remain in place. Sora's font and required licence live in `public/fonts/`; there are no external font-provider requests. Older purple `brand` tokens remain unused.
-- `components/home/LandingPage.tsx` is the shared split-hero home presentation. The server home supplies real catalog data; development-only `/ui-preview` supplies clearly labelled local samples and tools. Both inherit the same graphite-and-rust tokens. The contained vinyl/percussion hero uses `public/images/soundfuel-editorial-hero.webp`, a marketing image rather than an uploaded audio product. Header navigation and the minimal legal footer are shared across all routes.
+- `globals.css` defines the active warm-dark and orange palette from `/ui-preview` (see `docs/COLOR_GUIDE.md`), locally served Sora typography, shared `soundfuel-*` controls, focus rings and accessibility preferences. Named RGB tokens in `tailwind.config.ts` keep public pages and private tools consistent. The current redesign follows [Anthropic's frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design): subject-specific art direction, a single clear visual focal point, deliberate typography, plain labels and restrained surfaces. Instant feedback, keyboard access and reduced-motion/transparency alternatives remain in place. Sora's font and required licence live in `public/fonts/`; there are no external font-provider requests. Favicons and the Apple touch icon are rendered from the SVGs in `public/icons/` by `node scripts/generate-brand-icons.cjs`.
+- `components/home/LandingPage.tsx` is the shared split-hero home presentation. The server home supplies real catalog data; development-only `/ui-preview` supplies clearly labelled local samples and tools. Both inherit the same colour tokens. The contained vinyl/percussion hero uses `public/images/soundfuel-editorial-hero.webp`, a marketing image rather than an uploaded audio product. Header navigation and the minimal legal footer are shared across all routes.
 - `.dockerignore` excludes local environment files and build output from images. `.gitignore` excludes environment files while retaining `.env.example`.
 - Dependency overrides pin compatible AWS and lint packages. Change related packages and the lockfile together, then run verification. Do not copy corporate registry credentials into this repository.
 
@@ -230,7 +229,9 @@ All paths in this table are under `src/lib/`.
 | `catalog-policy.ts` | Limits, genre choices, completeness scoring and publication eligibility rules |
 | `upload-schema.ts` | Upload slot MIME and size validation, listing declaration and price validation |
 | `listing-metadata.ts` | Strict allowlist for owner-editable metadata |
-| `storage.ts` | AWS client, owner-prefixed keys, signed PUT/GET, object metadata verification and image upload |
+| `storage.ts` | AWS client, signed PUT/GET, multipart parts, object verification, conditional copy, staging clearance and image upload |
+| `upload-session.ts`, `upload-session-cleanup.ts` | Staging/permanent key layout, part plan, session limits and the testable cleanup and audit logic |
+| `upload-session-server.ts`, `upload-client.ts` | Session route guards and locking; browser upload, multipart and publish retries |
 | `request.ts` | Origin checks and request metadata for audit/download records |
 | `usernames.ts` | Reserved route names that must not become storefront usernames |
 | `web-url.ts` | HTTP/HTTPS protocol restriction for portfolio and listing artwork URLs |
@@ -253,6 +254,7 @@ All paths in this table are under `src/lib/`.
 | `Beat` | One-to-one beat details: BPM/key and dormant exclusive-sale state |
 | `SoundPack` | One-to-one pack details: positive sample count |
 | `ListingAsset` | S3 key, type, declared MIME, verified size and optional checksum; unique `(listingId, type)` |
+| `UploadSession`, `UploadSessionFile` | One publish attempt: status (`OPEN`, `FINALIZING`, `PUBLISHED`, `EXPIRED`), expiry, resulting listing, and one staged file per slot with its multipart ID, ETag and checksum |
 | `BeatLicensePlan` | Indicative price and stored beat rights/file flags; unique `(listingId, type)` |
 | `SoundPackLicensePlan` | Pack pricing and independent commercial-use/redistribution rights |
 | `OrderItem` | Purchased listing, price and immutable licence snapshot; exactly one matching licence |
@@ -319,17 +321,45 @@ Suspension changes public eligibility without deleting files or resetting all li
 
 ### Upload sequence
 
-1. `dashboard/upload/layout.tsx` checks producer approval before showing the form. API checks remain mandatory even if the form is protected.
-2. The browser asks `POST /api/assets/upload-url` for each file, including `assetType`, `fileName`, `contentType` and `sizeBytes`.
-3. The handler checks session role, current database approval, catalog count, storage configuration and slot rules. It generates a random owner-prefixed key and a signed PUT URL valid for ten minutes.
-4. The browser uploads directly to S3 with the declared content type, `x-amz-server-side-encryption: AES256` and `if-none-match: *`. Conditional PUT prevents overwriting an existing object through that URL.
-5. Optional artwork goes through `POST /api/upload` as multipart form data. The server accepts JPEG, PNG or WebP up to 5 MiB and stores it under `profile/`. This route needs both S3 and the artwork CDN URL.
-6. The form submits metadata, declarations, prices and the returned object keys to `POST /api/listings`.
-7. The handler checks legal name and approval, validates the complete listing, verifies ownership prefixes and performs S3 HEAD requests for stored MIME, size and encryption.
-8. A database transaction rechecks approval, locks the producer row through an update, checks the 100-listing limit and creates the listing, assets and plans together.
-9. The response contains the new ID and status fields. The browser returns to the producer dashboard.
+Uploads go into a short-lived upload session. Files are staged under `beats/staging/{sessionId}/` and copied to permanent keys only when publishing succeeds, so a listing never references a staging file.
 
-The S3 upload and database transaction are not one atomic operation. Failed or abandoned submissions can leave unused objects. Add an operational cleanup policy; the repository has no orphan-reconciliation worker. File limits are enforced on the submitted metadata and again after upload; a signed PUT is not itself a complete bandwidth/storage quota system.
+1. `dashboard/upload/layout.tsx` checks producer approval before showing the form. API checks remain mandatory even if the form is protected.
+2. When the producer picks the first file, the browser calls `POST /api/upload-sessions`. The server checks role, approval, storage, the artwork CDN and the catalog limit, then creates an `UploadSession` (status `OPEN`) that expires after 23 hours. A producer may hold 10 open sessions; creating an 11th retires the oldest.
+3. Each audio file uploads as soon as it is selected. `POST /api/upload-sessions/{id}/files` validates the slot, MIME and size, records an `UploadSessionFile` and returns either:
+   - **single** (files up to 32 MiB): a ten-minute signed PUT bound to the size, the browser-computed SHA-256 (`x-amz-checksum-sha256`), `AES256` encryption and `if-none-match: *`;
+   - **multipart** (larger files): an S3 multipart upload with SHA-256 checksums. The browser sends 16 MiB parts, four at a time; each part gets its own signed URL from `…/files/{slot}/parts`, bound to that part's length and checksum, and is retried on its own if it fails.
+4. `…/files/{slot}/complete` checks with S3 that every part arrived at the expected size, completes the multipart upload, then HEAD-checks size, MIME, encryption and checksum before marking the file complete and recording its ETag.
+5. Artwork goes to `POST /api/upload-sessions/{id}/cover`. The server checks the image bytes (JPEG, PNG or WebP up to 5 MiB) and stores it in the session's staging prefix. Profile images still use `POST /api/upload`.
+6. Selecting a replacement file starts a new staged object and discards the previous one. Every write to a session locks the session row and requires it to be `OPEN`, so nothing changes once publishing has claimed it.
+7. On Publish the browser validates the form, waits for unfinished uploads (retrying failed ones) and sends the metadata, `sessionId` and chosen `slots` to `POST /api/listings`.
+8. The handler checks legal name and approval, then claims the session (`OPEN` → `FINALIZING`) with a conditional update. It re-validates the full listing, HEAD-checks every staged file against its recorded ETag, size, MIME and encryption, and copies each into its permanent key with `CopySourceIfMatch`: `beats/{type}/{producerId}/{sessionId}.{ext}` for audio and `profile/{producerId}/{sessionId}-cover.{ext}` for artwork.
+9. One transaction rechecks approval, locks the producer row, checks the 100-listing limit, creates the listing, assets and plans, and marks the session `PUBLISHED` with its listing. Only then does the browser see success. Staging files are deleted after the response.
+
+**Retries are safe.** A repeated publish request for a `PUBLISHED` session returns the existing listing. A request that finds the session `FINALIZING` gets `409` with `retry: true`, and the browser retries with backoff. If finalising fails (S3, database or validation), the session returns to `OPEN`; a crashed attempt's claim lapses after five minutes. Permanent keys are derived from the session, so a retried copy overwrites the same key instead of creating another file.
+
+**Abandoned uploads are removed automatically.** The web service runs a cleanup every 15 minutes (`src/instrumentation.ts`; `UPLOAD_CLEANUP_INTERVAL_MINUTES`, `0` disables it, and development is off unless set). Each run:
+- marks `OPEN` sessions past their expiry, and `FINALIZING` sessions stuck for over an hour after expiry, as `EXPIRED`;
+- deletes every object under `beats/staging/{sessionId}/` and aborts unfinished multipart uploads there, for expired and published sessions;
+- for expired sessions only, deletes the permanent copies an unfinished publish may have made. These keys are derived from the session ID, and an expired session can never be published, so they can never be referenced. The job still confirms no listing file or cover uses them first;
+- deletes expired session records 30 days after their files were cleared.
+
+So an abandoned upload's files are gone within about 23 hours 15 minutes. Cleanup only accepts a `beats/staging/<uuid>/` prefix, never touches permanent keys, and runs safely on several replicas at once. The S3 lifecycle rule in `infra/s3-lifecycle.json` is the backup: it expires anything under `beats/staging/` after 2 days and aborts unfinished multipart uploads after 1 day, even if the job stops.
+
+| Object state | How it is recognised | Cleanup |
+| --- | --- | --- |
+| Uploading or waiting to publish | Under `beats/staging/{id}/`, session `OPEN` and not expired | None |
+| Abandoned | Under `beats/staging/{id}/`, session expired | Scheduled job, then lifecycle backup |
+| Published | Permanent key referenced by a `ListingAsset` | Never automatic, including unpublished or restricted listings |
+| Unpublished permanent copy | `beats/{type}/{producer}/{sessionId}.{ext}` or `profile/{producer}/{sessionId}-cover.{ext}` of an expired session | Scheduled job, with the session's staging files |
+| Other unreferenced permanent file | Older key formats, or files of listings removed when an account was deleted | Reported by `npm run uploads:cleanup -- --audit`; deleted manually |
+
+**Reloading the page keeps the work.** The form draft and session ID are kept in the tab's `sessionStorage`. They survive a reload or tab restore, and are cleared on publish or when the tab closes. On load, `GET /api/upload-sessions/{id}` reports the session's files:
+- finished files reappear as uploaded, without being chosen again, and the preview player and artwork use five-minute signed links to the staged copies;
+- an interrupted large file asks for the same file again. The browser then skips every part S3 already holds whose SHA-256 matches, and re-sends the rest.
+
+While any upload or publish is in progress, the browser shows its "Leave site?" warning. Cleanup never depends on that warning or on the page closing.
+
+`npm run uploads:cleanup` runs the same cleanup on demand: a dry run by default, `-- --apply` to clean, `-- --audit` for the orphan report. It needs `DATABASE_URL`, `AWS_REGION` and `AWS_S3_MEDIA_BUCKET`. The application's S3 credentials need `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, `s3:ListBucket`, `s3:ListBucketMultipartUploads`, `s3:ListMultipartUploadParts` and `s3:AbortMultipartUpload` on the media bucket. Bucket CORS must allow `PUT` from the site with the headers in `infra/s3-cors.json`. File limits are enforced on the submitted metadata and again after upload; a signed PUT is not itself a complete bandwidth/storage quota system.
 
 ### File rules
 
@@ -425,10 +455,15 @@ Handlers live beneath `src/app/api/`. Bodies are JSON unless stated otherwise. N
 | POST `/api/onboarding` | Signed-in user with incomplete onboarding; identity, role and terms |
 | POST `/api/producer-application` | Onboarded artist; applies to become a producer |
 | GET `/api/listings` | Public curated discovery; `q`, `kind`, `genre`, `sort`, `page` |
-| POST `/api/listings` | Approved producer with legal name; verifies files and creates listing |
+| POST `/api/listings` | Approved producer with legal name; publishes an upload session idempotently (`sessionId`, `slots` and listing fields) |
 | PATCH `/api/listings/[listingId]` | Approved owner; strict metadata update and discovery reset |
 | GET `/api/listings/[listingId]/preview` | Public eligibility or private owner/admin permission; signed preview redirect |
-| POST `/api/assets/upload-url` | Approved producer; returns private audio/ZIP PUT URL and key |
+| POST `/api/upload-sessions` | Approved producer; opens a 23-hour upload session |
+| GET `/api/upload-sessions/[id]` | Session owner; staged files, finished parts for resuming, and signed preview links |
+| POST `/api/upload-sessions/[id]/files` | Session owner; registers an audio/ZIP slot and returns a signed PUT or a multipart plan |
+| POST `/api/upload-sessions/[id]/files/[slot]/parts` | Session owner; signed URL for one checksummed part |
+| POST `/api/upload-sessions/[id]/files/[slot]/complete` | Session owner; completes and verifies the staged file |
+| POST `/api/upload-sessions/[id]/cover` | Session owner; multipart field `file`, staged listing artwork |
 | POST `/api/upload` | Authenticated user; multipart field `file` for artwork/profile image |
 | POST `/api/favorites` | Authenticated user; `{ listingId }` toggles a public eligible listing save |
 | POST `/api/follow` | Authenticated user; `{ userId }` toggles following an approved producer; self-follow blocked |
@@ -540,7 +575,7 @@ To bootstrap an admin, supply `ADMIN_EMAIL` in the local environment and run the
 
 ## 16 Railway deployment
 
-The intended arrangement is one Next.js service and one PostgreSQL service in the same Railway project, with S3 for media. The repository has a Dockerfile but no committed `railway.json` defining all project settings; the Railway project configuration remains part of the operator handover.
+The intended arrangement is one Next.js service and one PostgreSQL service in the same Railway project, with S3 for media. `railway.json` sets the pre-deploy migration command and the `/api/ready` health check; other Railway project settings (variables, region, domains) remain part of the operator handover.
 
 ### Build and runtime
 
@@ -554,7 +589,7 @@ Set `NEXT_PUBLIC_SUPPORT_EMAIL` before building; the Dockerfile declares its `AR
 2. Reference PostgreSQL's private `DATABASE_URL` in the application service. Choose the available nearby region for both services together, subject to Railway availability.
 3. Set Google credentials, session secret, support address, AWS region and the two false payment flags. Set `NEXTAUTH_URL` and `APP_URL` to the actual HTTPS domain.
 4. Add that domain's `/api/auth/callback/google` to the Google web client. When switching to a custom domain, update both application URLs and the callback configuration.
-5. Apply migrations before serving the new application. **The final Docker image does not include the Prisma CLI, migration directory and seed toolchain.** Run migration/seed commands from a source checkout on the developer machine or a separately configured source-based release job. A Railway pre-deploy command is not a fix unless its image actually includes those tools.
+5. Apply migrations before serving the new application. The final image includes the Prisma CLI, its engines and `prisma/migrations`, and `railway.json` runs `node node_modules/prisma/build/index.js migrate deploy` as the pre-deploy command; a failed migration stops the deploy. The seed toolchain (`tsx`) is not in the image, so run seeding from a source checkout.
 6. If running commands from another computer, use the database's public connection URL for that local process, not the internal hostname. Keep the application on the private URL. Do not commit either URL.
 7. Deploy the existing Dockerfile; normally leave custom build/start commands unset. Use `/api/health` for liveness and `/api/ready` for database readiness.
 8. Seed the admin if needed. Verify login, permissions, uploads, review, search and the disabled-commerce smoke paths. Configure backups, monitoring and managed rate limits before inviting creators.
@@ -584,8 +619,19 @@ Provide the required environment before validation/build. `npm run check` combin
 | `payment-config.test.ts` | Default-off commerce, two-switch requirement, key matching and invalid settings |
 | `utils.test.ts` | Dormant commission calculation and slug generation |
 | `scripts/smoke-preview.mjs` | Built-server health, four disabled payment endpoints, selected public pages, checkout redirect and origin rejection |
+| `upload-session.test.ts`, `upload-client.test.ts`, `upload-draft.test.ts` | Key layout, part plans, cleanup safety, multipart/resume/retry behaviour in the browser client, and draft parsing |
+| `scripts/test-uploads.ts` (`npm run test:uploads`) | Live upload flow against a running server, a `_test` database and a real test bucket |
 
 The smoke script starts its own server on port 3101 and shuts it down afterward. It needs a completed build and valid environment; keep that port free. It forces both commerce switches off. It does not log into Google, upload to S3, exercise admin reviews or test financial settlement.
+
+`npm run test:uploads` signs in as a temporary approved producer by minting a session token with `NEXTAUTH_SECRET`, so it needs no Google login. It needs the server already running with the same environment, and checks:
+- S3 CORS for `UPLOAD_TEST_CORS_ORIGIN` (default `APP_URL`);
+- checksum rejection and conditional-write protection;
+- a single and a multipart upload, including resume state;
+- artwork, publishing and an idempotent repeat publish;
+- staging cleanup after publishing, and cleanup of an expired session's staging files and unpublished copies.
+
+It refuses to run unless the database name ends in `_test` and `UPLOAD_TEST_CONFIRM_BUCKET` equals `AWS_S3_MEDIA_BUCKET`. It deletes its own user, listing and S3 keys at the end.
 
 CI runs on pull requests and pushes to `main`. It starts disposable PostgreSQL 16, installs dependencies, generates/validates Prisma, applies migrations, typechecks, lints, tests, builds and runs HTTP smoke checks. CI OAuth/AWS values are placeholders, not live integration tests. There is no browser end-to-end suite or measured coverage gate in this repository.
 
@@ -627,14 +673,15 @@ There is no scheduled reservation-expiry/financial-reconciliation worker. New so
 - Recheck session, ownership and current database producer approval on mutations. Client roles and hidden buttons are not authorization.
 - Keep the public catalog allowlist. Private scores, evidence, legal names, payout identifiers and master keys must not become public props or JSON.
 - Use private S3 buckets with public access blocked. Give the application only required prefix-scoped `PutObject`/`GetObject` permissions; HEAD uses object read permission. Prefer short-lived/default-chain credentials where supported, otherwise restrict and rotate explicit keys.
-- Configure CORS for the actual website origin, PUT and the content-type, encryption and conditional-write headers. Localhost is a separate development origin.
+- Configure CORS for the actual website origin, PUT and the content-type, encryption, conditional-write and `x-amz-checksum-sha256` headers (`infra/s3-cors.json`). Localhost is a separate development origin.
+- Apply `infra/s3-lifecycle.json` so staging uploads expire even if the scheduled cleanup stops. `put-bucket-lifecycle-configuration` replaces all existing rules, so merge it with any rules already on the bucket.
 - If CloudFront is configured, expose `profile/*` through controlled origin access and deny `beats/*`. Audio previews are signed; production files must not become alternate public CDN URLs.
 - Treat signed URLs as secrets until expiry. A public listening preview can still be downloaded/captured; it is not DRM.
 - Put authentication, uploads, previews and mutations behind host/WAF rate limits. Keep backups and test restoration. Never log provider secrets or raw connection strings.
 
 ### Current operating gaps
 
-There is no distributed rate limiter, malware scanner, audio decoder verification, ZIP content inspection, per-user byte quota, orphan cleanup worker, automated infringement detection or generative-audio detector. Size and MIME checks operate on metadata and do not establish the file's true contents. Declarations and editorial review do not certify legal clearance. Contact/copyright pages provide a support process, not a built-in support ticketing or dispute-management system.
+There is no distributed rate limiter, malware scanner, audio decoder verification, ZIP content inspection, per-user byte quota beyond the open-session limit, S3 cleanup when an account is deleted (`npm run uploads:cleanup -- --audit` reports those files), automated infringement detection or generative-audio detector. Size and MIME checks operate on metadata and do not establish the file's true contents. Declarations and editorial review do not certify legal clearance. Contact/copyright pages provide a support process, not a built-in support ticketing or dispute-management system.
 
 Dynamic catalog pages query PostgreSQL per request; there is no explicit Redis catalog cache or specialist search index. Search uses contains filters and offset pagination. Start performance investigations with query plans, database connections, image size, preview delivery and client bundle/network behavior; do not add services before identifying the bottleneck. Ordinary image elements and disabled Next.js image optimization are deliberate current facts, not an optimized-media guarantee.
 
@@ -649,8 +696,9 @@ The Google callback treats the returned email as the account identity and record
 | Listing disappeared after an edit | Edit reset discovery/review; check storefront and rights/publication state |
 | Old catalog disappears after migration | Existing producer and rights defaults need admin review; data was not necessarily deleted |
 | Upload access denied | Current database producer role/status, legal name and 100-listing limit; form access alone is insufficient |
-| S3 PUT fails | Correct bucket/region/credentials, CORS origin/headers, encryption and conditional header; existing-key reuse should fail |
-| Files uploaded but listing save failed | Check object prefixes, HEAD permission, declared MIME/size/encryption, complete metadata and declarations; orphan files may remain |
+| S3 PUT fails | Correct bucket/region/credentials, CORS origin and headers (including `x-amz-checksum-sha256`), encryption and conditional header; existing-key reuse should fail |
+| Files uploaded but listing save failed | Check HEAD/copy permission, declared MIME/size/encryption, complete metadata and declarations. The session reopens, so publishing again resumes it; any copied permanent files appear in `uploads:cleanup -- --audit` |
+| Staging files are not cleaned up | `AWS_S3_MEDIA_BUCKET` set on the web service, `UPLOAD_CLEANUP_INTERVAL_MINUTES` not `0`, delete/list/abort permissions, and the "Upload cleanup" log lines; the lifecycle rule removes them after 2 days regardless |
 | Artwork reports 503 | Both bucket and CloudFront URL required for the artwork route |
 | Preview reports 404 or 503 | Public/owner/admin permission, PREVIEW asset, bucket configuration and S3 object existence |
 | Save or follow fails | Active session, correct CUID and public target eligibility; self-follow is invalid |

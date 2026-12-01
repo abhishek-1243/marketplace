@@ -1,0 +1,17 @@
+{
+  "Rules": [
+    {
+      "ID": "soundfuel-expire-upload-staging",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "beats/staging/" },
+      "Expiration": { "Days": 2 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
+    },
+    {
+      "ID": "soundfuel-abort-incomplete-multipart",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "beats/" },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    }
+  ]
+}

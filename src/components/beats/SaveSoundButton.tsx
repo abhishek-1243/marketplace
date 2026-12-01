@@ -1,21 +1,32 @@
 "use client";
-import { Heart } from "lucide-react";
-import { useState } from "react";
+
+import { Bookmark } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { currentPath, useSignIn } from "@/store/sign-in";
+import { useSavedSounds } from "@/store/saved-sounds";
 
-export default function SaveSoundButton({ listingId, initialSaved = false }: { listingId: string; initialSaved?: boolean }) {
-  const { data: session } = useSession(); const router = useRouter(); const showSignIn = useSignIn((state) => state.show);
-  const [saved, setSaved] = useState(initialSaved); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
-  return <div><button type="button" aria-pressed={saved} aria-busy={busy} disabled={busy} className="soundfuel-button-secondary" onClick={async () => {
-    if (!session) { showSignIn(currentPath()); return; }
-    setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      setSaved(result.favorited); router.refresh();
-    } catch (err) { setError(err instanceof Error ? err.message : "Could not save"); } finally { setBusy(false); }
-  }}><Heart aria-hidden="true" className={`h-4 w-4 ${saved ? "fill-accent-300 text-accent-300" : ""}`} />{busy ? "Saving…" : saved ? "Saved" : "Save sound"}</button>{error && <p role="alert" className="mt-2 text-sm text-red-300">{error}</p>}</div>;
+export default function SaveSoundButton({ listingId, initialSaved = false, compact = false, className = "" }: { listingId: string; initialSaved?: boolean; compact?: boolean; className?: string }) {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const showSignIn = useSignIn((state) => state.show);
+  const state = useSavedSounds();
+  const load = state.load;
+  const [error, setError] = useState("");
+  const errorId = useId();
+  const userId = session?.user.id;
+  const saved = Boolean(userId && (state.userId === userId && state.loaded ? state.ids[listingId] : initialSaved));
+  const busy = state.userId === userId && Boolean(state.busy[listingId]);
+  useEffect(() => { if (userId) void load(userId).catch(() => {}); }, [userId, load]);
+
+  return <div className={`save-control ${compact ? "save-control-compact" : ""} ${className}`}>
+    <button type="button" aria-label={compact ? `${saved ? "Unsave" : "Save"} sound` : undefined} title={saved ? "Remove from saved sounds" : "Save to your library"} aria-pressed={saved} aria-busy={busy} aria-describedby={error ? errorId : undefined} disabled={busy || status === "loading"} className={compact ? "bookmark-button" : "soundfuel-button-secondary"} onClick={async () => {
+      setError("");
+      if (!userId) { showSignIn(currentPath()); return; }
+      try { await state.toggle(userId, listingId); router.refresh(); }
+      catch (err) { setError(err instanceof Error ? err.message : "Could not save sound. Try again."); }
+    }}><Bookmark aria-hidden="true" className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />{!compact && (busy ? "Saving…" : saved ? "Saved" : "Save sound")}</button>
+    {error && <p id={errorId} role="alert" className="save-error">{error}</p>}
+  </div>;
 }

@@ -7,7 +7,14 @@ import { rateLimited } from "@/lib/rate-limit";
 import { z } from "zod";
 import { publicCatalogWhere } from "@/lib/catalog";
 
-const schema = z.object({ listingId: z.string().cuid() }).strict();
+const schema = z.object({ listingId: z.string().cuid(), saved: z.boolean() }).strict();
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const favorites = await prisma.favorite.findMany({ where: { userId: session.user.id }, select: { listingId: true } });
+  return NextResponse.json({ listingIds: favorites.map((item) => item.listingId) }, { headers: { "Cache-Control": "private, no-store" } });
+}
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
@@ -20,21 +27,17 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return NextResponse.json({ error: "Invalid listing" }, { status: 400 });
-  const { listingId } = parsed.data;
+  const { listingId, saved } = parsed.data;
   const userId = session.user.id;
+
+  if (!saved) {
+    await prisma.favorite.deleteMany({ where: { userId, listingId } });
+    return NextResponse.json({ favorited: false });
+  }
 
   const beat = await prisma.listing.findFirst({ where: { id: listingId, ...publicCatalogWhere }, select: { id: true } });
   if (!beat) return NextResponse.json({ error: "Listing not found" }, { status: 404 });
 
-  const existing = await prisma.favorite.findUnique({
-    where: { userId_listingId: { userId, listingId } },
-  });
-
-  if (existing) {
-    await prisma.favorite.delete({ where: { id: existing.id } });
-    return NextResponse.json({ favorited: false });
-  }
-
-  await prisma.favorite.create({ data: { userId, listingId } });
+  await prisma.favorite.upsert({ where: { userId_listingId: { userId, listingId } }, create: { userId, listingId }, update: {} });
   return NextResponse.json({ favorited: true });
 }

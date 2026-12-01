@@ -40,7 +40,7 @@ export default function RegisterPage() {
         <p className="mt-6 text-center text-xs leading-5 text-muted">
           By continuing, you agree to our <Link href="/terms" className="text-secondary hover:text-accent-300">Terms</Link> and <Link href="/privacy" className="text-secondary hover:text-accent-300">Privacy Policy</Link>.
         </p>
-        <p className="mt-5 text-center text-sm text-muted">Already registered? <Link href={withNext("/login", next)} className="text-white hover:text-accent-300">Log in</Link></p>
+        <p className="mt-5 text-center text-sm text-muted">Already registered? <Link href={withNext("/login", next)} className="text-foreground hover:text-accent-300">Log in</Link></p>
       </section>
     </div>
   );

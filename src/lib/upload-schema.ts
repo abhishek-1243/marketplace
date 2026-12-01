@@ -11,6 +11,7 @@ export const contentTypes: Record<string, string[]> = {
 export const uploadSchema = z.object({
   fileName: z.string().min(1).max(180), contentType: z.string(),
   assetType: z.enum(assetTypes), sizeBytes: z.number().int().positive().max(MAX_ASSET_BYTES),
+  checksum: z.string().regex(/^[A-Za-z0-9+/]{43}=$/).optional(),
 }).strict().superRefine((input, ctx) => {
   if (!contentTypes[input.assetType].includes(input.contentType)) ctx.addIssue({ code: "custom", path: ["contentType"], message: "File type does not match the upload slot" });
   if (input.assetType === "PREVIEW" && input.sizeBytes > MAX_PREVIEW_BYTES) ctx.addIssue({ code: "custom", path: ["sizeBytes"], message: "Preview must be 20 MB or smaller" });

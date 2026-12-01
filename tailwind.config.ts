@@ -23,11 +23,12 @@ const config: Config = {
         line: "rgb(var(--line) / <alpha-value>)",
         "on-accent": "rgb(var(--on-accent) / <alpha-value>)",
         cream: "rgb(var(--cream) / <alpha-value>)",
+        "warm-white": "rgb(var(--warm-white) / <alpha-value>)",
         ink: "rgb(var(--ink) / <alpha-value>)",
         "ink-muted": "rgb(var(--slate) / <alpha-value>)",
         accent: {
-          100: "#ffe6d2", 200: "#ffc79e", 300: "rgb(var(--accent-light) / <alpha-value>)",
-          400: "#ff9b5d", 500: "rgb(var(--accent) / <alpha-value>)", 600: "rgb(var(--accent-hover) / <alpha-value>)", 700: "rgb(var(--accent-pressed) / <alpha-value>)",
+          100: "#ffe3d6", 200: "#ffbfa3", 300: "rgb(var(--accent-light) / <alpha-value>)",
+          400: "rgb(var(--accent-hover) / <alpha-value>)", 500: "rgb(var(--accent) / <alpha-value>)", 600: "rgb(var(--accent-hover) / <alpha-value>)", 700: "rgb(var(--accent-pressed) / <alpha-value>)",
         },
       },
       fontFamily: {

@@ -57,6 +57,22 @@ enum AssetType {
   PACK
 }
 
+enum UploadSlot {
+  PREVIEW
+  MP3
+  WAV
+  STEMS
+  PACK
+  COVER
+}
+
+enum UploadSessionStatus {
+  OPEN
+  FINALIZING
+  PUBLISHED
+  EXPIRED
+}
+
 enum BeatLicenseType {
   BASIC
   PREMIUM
@@ -134,6 +150,7 @@ model User {
   followers          Follow[]   @relation("Following")
   downloads          Download[]
   auditLogs          AuditLog[] @relation("AuditActor")
+  uploadSessions     UploadSession[]
 }
 
 model Listing {
@@ -168,6 +185,7 @@ model Listing {
   soundPack              SoundPack?
   favorites              Favorite[]
   orderItems             OrderItem[]
+  uploadSession          UploadSession?
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
 
@@ -189,6 +207,43 @@ model ListingAsset {
   createdAt   DateTime  @default(now())
 
   @@unique([listingId, type])
+  @@index([objectKey])
+}
+
+model UploadSession {
+  id               String              @id
+  producerId       String
+  producer         User                @relation(fields: [producerId], references: [id], onDelete: Cascade)
+  status           UploadSessionStatus @default(OPEN)
+  expiresAt        DateTime
+  finalizingAt     DateTime?
+  listingId        String?             @unique
+  listing          Listing?            @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  stagingClearedAt DateTime?
+  files            UploadSessionFile[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([producerId, status])
+}
+
+model UploadSessionFile {
+  sessionId         String
+  session           UploadSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  slot              UploadSlot
+  objectKey         String        @unique
+  fileName          String
+  contentType       String
+  sizeBytes         Int
+  multipartUploadId String?
+  etag              String?
+  checksum          String?
+  completedAt       DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@id([sessionId, slot])
 }
 
 model Beat {

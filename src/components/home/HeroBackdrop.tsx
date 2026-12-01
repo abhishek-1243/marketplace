@@ -11,6 +11,7 @@ import styles from "./home.module.css";
 export default function HeroBackdrop() {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  const loadAll = useAfterPageLoad();
   // Pause the drift while the hero is off screen (no work the user cannot see).
   useEffect(() => {
     const node = ref.current;
@@ -20,16 +21,29 @@ export default function HeroBackdrop() {
     return () => observer.disconnect();
   }, []);
   return <div ref={ref} className={styles.backdrop} aria-hidden="true">
-    <DriftRow row="top" speed={34} paused={!visible} />
-    <DriftRow row="bottom" speed={27} paused={!visible} />
+    <DriftRow row="top" speed={34} paused={!visible} loadAll={loadAll} />
+    <DriftRow row="bottom" speed={27} paused={!visible} loadAll={loadAll} />
   </div>;
 }
 
-/** Tiles visible on first paint even on wide screens; the rest drift in slowly and load just before they appear. */
+/** Tiles visible on first paint even on wide screens; the rest start loading once the page has finished loading. */
 const EAGER_TILES = 4;
 
+/** True after the window `load` event. Native lazy loading cannot be used for the rest: the drift is a compositor
+ *  animation, so the browser does not re-check off-screen tiles until scrolling or pointer movement forces a frame. */
+function useAfterPageLoad() {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (document.readyState === "complete") return setLoaded(true);
+    const done = () => setLoaded(true);
+    window.addEventListener("load", done, { once: true });
+    return () => window.removeEventListener("load", done);
+  }, []);
+  return loaded;
+}
+
 /** Tiles scale with the viewport, so the loop duration comes from the measured row width (constant px/s). */
-function DriftRow({ row, speed, paused }: { row: "top" | "bottom"; speed: number; paused: boolean }) {
+function DriftRow({ row, speed, paused, loadAll }: { row: "top" | "bottom"; speed: number; paused: boolean; loadAll: boolean }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const tiles = heroBackground.filter((tile) => tile.row === row);
   useEffect(() => {
@@ -43,7 +57,7 @@ function DriftRow({ row, speed, paused }: { row: "top" | "bottom"; speed: number
   }, [speed]);
   return <div ref={trackRef} className={styles.track} data-row={row} data-paused={paused}>
     {[0, 1].map((copy) => <div key={copy} className={styles.trackSet}>
-      {tiles.map((tile, index) => <div key={`${copy}-${index}`} className={styles.tile} data-shape={tile.shape}>{/* Decorative: never compete with the headline (the LCP) or the font for bandwidth. */}<picture><source type="image/avif" srcSet={tile.avif} sizes={tile.sizes} /><img src={tile.src} srcSet={tile.webp} sizes={tile.sizes} alt="" loading={copy === 0 && index < EAGER_TILES ? "eager" : "lazy"} fetchPriority="low" decoding="async" /></picture></div>)}
+      {tiles.map((tile, index) => <div key={`${copy}-${index}`} className={styles.tile} data-shape={tile.shape}>{/* Decorative tiles load at the browser's normal priority. */}<picture><source type="image/avif" srcSet={tile.avif} sizes={tile.sizes} /><img src={tile.src} srcSet={tile.webp} sizes={tile.sizes} alt="" loading={loadAll || (copy === 0 && index < EAGER_TILES) ? "eager" : "lazy"} decoding="async" /></picture></div>)}
     </div>)}
   </div>;
 }

@@ -55,8 +55,8 @@
 .signOut { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: none; color: rgb(var(--secondary)); transition: color 150ms ease, opacity 150ms ease; }
 .cta { min-height: 2.5rem !important; padding-inline: 1rem !important; font-size: .9375rem !important; }
 
-/* ---------- Footer: cream, angled top edge (Envato) ---------- */
-.footer { position: relative; z-index: 1; margin-top: auto; padding: calc(clamp(2.75rem, 4.5vw, 4.5rem) + 2.5rem) 0 calc(clamp(3rem, 6vw, 5rem) + env(safe-area-inset-bottom, 0px)); background: rgb(var(--cream)); color: rgb(var(--ink)); clip-path: polygon(0 3.6rem, 24.6% 4.85rem, 100% 0, 100% 100%, 0 100%); }
+/* ---------- Footer: cream, angled top edge (Envato); all footer text is pure black, as in /ui-preview ---------- */
+.footer { --ink: 0 0 0; --slate: 0 0 0; position: relative; z-index: 1; margin-top: auto; padding: calc(clamp(2.75rem, 4.5vw, 4.5rem) + 2.5rem) 0 calc(clamp(3rem, 6vw, 5rem) + env(safe-area-inset-bottom, 0px)); background: rgb(var(--cream)); color: rgb(var(--ink)); clip-path: polygon(0 3.6rem, 24.6% 4.85rem, 100% 0, 100% 100%, 0 100%); }
 .footer :focus-visible { outline-color: rgb(var(--ink)); }
 .footerTop { display: grid; gap: 2.5rem; padding-bottom: 3rem; }
 @media (min-width: 1000px) { .footerTop { grid-template-columns: 1.15fr repeat(3, minmax(0, 1fr)); gap: 2rem; } }

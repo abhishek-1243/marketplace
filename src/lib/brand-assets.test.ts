@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const TANGERINE = "#FF852E";
+const TANGERINE = "#FF5E1F";
+// Browser-tab icons keep the original, lighter tangerine: it reads more clearly at 16 and 32 px.
+const FAVICON_TANGERINE = "#FF852E";
 
 test("header, favicon and touch icon use the burning-bars master in the Soundfuel tangerine", () => {
   const master = readFileSync("public/images/soundfuel-mark.svg", "utf8");
@@ -10,9 +12,10 @@ test("header, favicon and touch icon use the burning-bars master in the Soundfue
   assert.ok(flame, "Master mark has the flame bar");
   assert.doesNotMatch(master, /<image|<filter|<linearGradient/);
   assert.ok(master.includes(`fill="${TANGERINE}"`), "Master mark is tangerine");
-  assert.match(readFileSync("src/components/layout/Brand.tsx", "utf8"), /\/images\/soundfuel-mark.svg/);
+  const markPath = master.match(/ d="([^"]+)"/)?.[1];
+  assert.ok(markPath && readFileSync("src/components/layout/Brand.tsx", "utf8").includes(markPath), "The header logo draws the master mark inline");
   const favicon = readFileSync("public/icons/soundfuel-favicon.svg", "utf8");
-  assert.ok(favicon.includes(TANGERINE) && favicon.includes(flame), "Favicon keeps the original flame in tangerine");
+  assert.ok(favicon.includes(FAVICON_TANGERINE) && favicon.includes(flame), "Favicon keeps the original flame in tangerine");
   // Crisp at 16 and 32 px: every bar edge lands on an even unit of the 32-unit grid.
   for (const [, x, y, width, height] of favicon.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)) {
     for (const value of [x, y, width, height]) assert.equal(Number(value) % 2, 0, "Favicon bars sit on whole pixels at 16 px");

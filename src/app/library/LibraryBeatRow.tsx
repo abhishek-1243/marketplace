@@ -59,19 +59,19 @@ export default function LibraryBeatRow({ order }: LibraryBeatRowProps) {
           aria-label={`${isCurrentTrack && isPlaying ? "Pause" : "Play"} ${order.beat.title}`}
           aria-pressed={isCurrentTrack && isPlaying}
           disabled={!order.beat.previewUrl}
-          className="absolute inset-0 flex items-center justify-center bg-canvas/60 text-white disabled:opacity-40"
+          className="absolute inset-0 flex items-center justify-center bg-canvas/60 text-foreground disabled:opacity-40"
         >
           {isCurrentTrack && isPlaying ? (
-            <Pause className="w-4 h-4 text-white" />
+            <Pause className="w-4 h-4 text-foreground" />
           ) : (
-            <Play className="w-4 h-4 text-white ml-0.5" />
+            <Play className="w-4 h-4 text-foreground ml-0.5" />
           )}
         </button>
         {isCurrentTrack && isPlaying && (
           <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 flex items-end gap-[2px] h-2">
-            <div className="w-[2px] bg-white rounded-full animate-pulse" style={{ height: "60%" }} />
-            <div className="w-[2px] bg-white rounded-full animate-pulse" style={{ height: "100%", animationDelay: "0.15s" }} />
-            <div className="w-[2px] bg-white rounded-full animate-pulse" style={{ height: "40%", animationDelay: "0.3s" }} />
+            <div className="w-[2px] bg-foreground rounded-full animate-pulse" style={{ height: "60%" }} />
+            <div className="w-[2px] bg-foreground rounded-full animate-pulse" style={{ height: "100%", animationDelay: "0.15s" }} />
+            <div className="w-[2px] bg-foreground rounded-full animate-pulse" style={{ height: "40%", animationDelay: "0.3s" }} />
           </div>
         )}
       </div>
@@ -80,7 +80,7 @@ export default function LibraryBeatRow({ order }: LibraryBeatRowProps) {
         <h3 className="text-[13px] font-medium truncate">{order.beat.title}</h3>
         <p className="text-[12px] text-muted">{order.beat.producer.displayName}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-muted">
-          <span className="px-2 py-0.5 bg-white/[0.06] rounded text-secondary">
+          <span className="px-2 py-0.5 bg-foreground/[0.06] rounded text-secondary">
             {order.licensePlan.type}
           </span>
           <span>{formatPrice(order.licensePlan.price)}</span>

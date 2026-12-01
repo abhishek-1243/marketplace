@@ -45,15 +45,6 @@
     ]
   },
   {
-    "name": "ghaziabad-vasudev-cb4a1519",
-    "shape": "square",
-    "row": "bottom",
-    "widths": [
-      240,
-      480
-    ]
-  },
-  {
     "name": "sk-monarchy-c1b366d4",
     "shape": "square",
     "row": "top",
@@ -105,15 +96,6 @@
     "widths": [
       240,
       480
-    ]
-  },
-  {
-    "name": "dhanji-ruab-39abbbca",
-    "shape": "landscape",
-    "row": "top",
-    "widths": [
-      432,
-      750
     ]
   },
   {

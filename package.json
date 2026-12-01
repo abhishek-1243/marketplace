@@ -11,6 +11,7 @@
     "test": "tsx --test src/**/*.test.ts",
     "test:smoke": "node scripts/smoke-preview.mjs",
     "test:db": "tsx scripts/test-listing-model.ts",
+    "test:uploads": "tsx scripts/test-uploads.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
@@ -18,6 +19,7 @@
     "db:studio": "prisma studio",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "images:hero": "node scripts/optimize-hero-images.cjs",
+    "uploads:cleanup": "tsx scripts/cleanup-upload-sessions.ts",
     "setup": "prisma generate && prisma migrate dev && tsx prisma/seed.ts"
   },
   "dependencies": {

@@ -286,7 +286,7 @@ export default function SettingsForm({ user, hasStorefront }: { user: UserData; 
             type="text"
             value={user.username}
             disabled
-            className="w-full px-4 py-2.5 bg-white/[0.04] rounded-md text-sm text-muted cursor-not-allowed border-0"
+            className="w-full px-4 py-2.5 bg-foreground/[0.04] rounded-md text-sm text-muted cursor-not-allowed border-0"
           />
           <p className="text-[11px] text-muted mt-1">Cannot be changed</p>
         </div>
@@ -316,7 +316,7 @@ export default function SettingsForm({ user, hasStorefront }: { user: UserData; 
                 className={`filter-chip ${
                   form.genres.includes(genre)
                     ? "!border-accent-400 !bg-accent-500/15 !text-accent-300"
-                    : "bg-white/[0.06] text-secondary hover:bg-white/[0.1] hover:text-white"
+                    : "bg-foreground/[0.06] text-secondary hover:bg-foreground/[0.1] hover:text-foreground"
                 }`}
               >
                 {genre}
