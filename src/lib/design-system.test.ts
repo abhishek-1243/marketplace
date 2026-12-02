@@ -129,3 +129,34 @@ test("home sections come from live marketplace data and share the site-wide play
   assert.match(readFileSync("src/components/home/LandingPage.tsx", "utf8"), /role="status"/, "An empty catalog shows a status message instead of blank rails");
   assert.match(readFileSync("src/components/home/home.module.css", "utf8"), /prefers-reduced-motion: reduce\) \{ \.track \{ animation: none; \}/);
 });
+
+test("section headings share one size per context", () => {
+  const scale = (sheet: string, name: string) => readFileSync(sheet, "utf8").match(new RegExp(`\\.${name} \\{ font-size: ([^;]+);`))?.[1];
+  for (const [page, sheet] of [["src/components/home/LandingPage.tsx", "src/components/home/home.module.css"], ["src/app/ui-preview/PreviewCatalog.tsx", "src/app/ui-preview/preview.module.css"]]) {
+    const headings = [...readFileSync(page, "utf8").matchAll(/<h2 id="(?!sheet-)[\w-]+" className=\{styles\.(\w+)\}/g)].map((match) => match[1]);
+    assert.ok(headings.length >= 6, `${page} has its section headings`);
+    assert.deepEqual([...new Set(headings)], ["h2"], `${page} sizes every section heading the same`);
+    assert.equal(scale(sheet, "h2"), "clamp(2rem, 3.4vw, 3rem)", `${sheet} section headings use the 48px scale`);
+  }
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? files(join(dir, entry.name)) : entry.name.endsWith(".tsx") ? [join(dir, entry.name)] : []);
+  for (const path of [...files("src/app"), ...files("src/components")]) {
+    for (const [, classes] of readFileSync(path, "utf8").matchAll(/<h2 [^>]*className="([^"]*)"/g)) {
+      if (/\btext-(base|lg|xl|2xl)\b/.test(classes)) assert.fail(`${path} sizes a section heading with "${classes}"; use section-title`);
+    }
+  }
+});
+
+test("catalog pages stay uncluttered: one search, single-row genres, hover-only play on pointers", () => {
+  const view = readFileSync("src/components/beats/CatalogView.tsx", "utf8");
+  assert.doesNotMatch(view, /role="search"|<form/, "The header search is the only search on catalog pages");
+  assert.match(view, /aria-label="Product type" className=\{styles\.segmented\}/);
+  assert.match(view, /aria-label="Genre" className=\{styles\.genres\}/);
+  const catalogCss = readFileSync("src/components/beats/catalog.module.css", "utf8");
+  assert.match(catalogCss, /\.genres \{[^}]*overflow-x: auto/, "Genres scroll in one row instead of wrapping");
+  assert.doesNotMatch(catalogCss.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, ""), /:hover/, "Catalog hover styles are pointer-only");
+  const card = readFileSync("src/components/beats/BeatCard.tsx", "utf8");
+  assert.doesNotMatch(card, /Details<|catalog-card-footer|catalog-meta/, "Cards drop the duplicate Details link and footer rule");
+  const hoverOnly = css.match(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g)?.join("\n") ?? "";
+  assert.match(hoverOnly, /\.catalog-play \{ opacity: 0;/, "Play buttons hide until hover only where hover exists");
+  assert.doesNotMatch(css.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, ""), /\.catalog-play \{ opacity: 0/, "Touch screens always show the play button");
+});

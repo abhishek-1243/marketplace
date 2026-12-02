@@ -48,9 +48,8 @@
 .searchInput { min-width: 0; min-height: 2.5rem !important; padding: 0 1rem; border: 0; background: transparent; color: rgb(var(--foreground)); font-size: .9375rem; }
 .searchInput::placeholder { color: rgb(var(--secondary)); }
 .searchInput:focus { outline: none; }
-.searchGo { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; margin-right: .25rem; border: 0; border-radius: 999px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); transition: transform 100ms ease-out, background-color 150ms ease; }
+.searchGo { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; margin-right: .25rem; border: 0; border-radius: 999px; background: transparent; color: rgb(var(--foreground)); transition: transform 100ms ease-out, opacity 150ms ease; }
 .searchGo::after { content: ""; position: absolute; inset: -.25rem; border-radius: inherit; }
-.searchGo:active { background: rgb(var(--accent-pressed)); }
 .searchGo:active { transform: scale(.92); }
 .signOut { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: none; color: rgb(var(--secondary)); transition: color 150ms ease, opacity 150ms ease; }
 .cta { min-height: 2.5rem !important; padding-inline: 1rem !important; font-size: .9375rem !important; }
@@ -69,7 +68,7 @@
   .navLink:hover, .menuButton:hover { opacity: .72; }
   .popover a:hover, .popover button:hover { background: color-mix(in oklab, rgb(var(--foreground)) 10%, transparent); }
   .popover a:hover svg, .popover button:hover svg { color: rgb(var(--foreground)); }
-  .searchGo:hover { background: rgb(var(--accent-hover)); }
+  .searchGo:hover { opacity: .72; }
   .signOut:hover { color: rgb(var(--foreground)); }
   .col a:hover { text-decoration: underline; text-underline-offset: .2em; }
 }

@@ -153,7 +153,7 @@ export default function SettingsForm({ user, hasStorefront }: { user: UserData; 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       <div className="space-y-4">
-        <h2 className="text-base font-semibold">Appearance</h2>
+        <h2 className="section-title">Appearance</h2>
 
         <input
           ref={profileInputRef}
@@ -267,7 +267,7 @@ export default function SettingsForm({ user, hasStorefront }: { user: UserData; 
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-base font-semibold">Basic Info</h2>
+        <h2 className="section-title">Basic Info</h2>
 
         <div>
           <label className={labelClass}>Display Name</label>
@@ -327,7 +327,7 @@ export default function SettingsForm({ user, hasStorefront }: { user: UserData; 
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-base font-semibold">Social Links</h2>
+        <h2 className="section-title">Social Links</h2>
 
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
@@ -380,7 +380,7 @@ export default function SettingsForm({ user, hasStorefront }: { user: UserData; 
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-base font-semibold">Legal</h2>
+        <h2 className="section-title">Legal</h2>
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
             <label className={labelClass}>Legal Name</label>

@@ -26,7 +26,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     <nav className="mb-6 flex gap-3" aria-label="Library product type"><Link href="/library?kind=BEAT" className="filter-chip" aria-current={kind === "BEAT" ? "page" : undefined}>Beats</Link><Link href="/library?kind=SOUND_PACK" className="filter-chip" aria-current={kind === "SOUND_PACK" ? "page" : undefined}>Sound packs</Link></nav>
     <h1 className="mb-2 text-2xl font-semibold">Saved {label}</h1>
     <HomeBeats beats={favorites.map(({ listing }) => serializeCatalogItem(listing))} />
-    <h2 className="mt-10 text-lg font-semibold">Licensed {label}</h2>
+    <h2 className="mt-10 section-title">Licensed {label}</h2>
     {!orders.length && <p className="py-12 text-sm text-muted">No licensed {label} yet. Purchases open in a later release.</p>}
     {orders.map((order) => {
       if (!order.item) return null;

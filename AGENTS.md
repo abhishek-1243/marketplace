@@ -7,6 +7,8 @@
   dry run (`-- --apply`, `-- --audit`). Logic and tests: `src/lib/upload-session*.ts`, `src/lib/upload-client.ts`.
 - Live upload test (needs a running server, `_test` DB and a test bucket): `npx tsx --env-file=.env scripts/test-uploads.ts`
   with `UPLOAD_TEST_CONFIRM_BUCKET` set to the bucket name. See the handbook's testing section.
+- Legal markdown must render the same with any line endings: `.gitattributes` forces LF for `legal-documents/*.md`, and
+  `src/lib/legal-documents.ts` normalises CRLF/CR/BOM first. A CRLF regression previously hung the build (heap OOM).
 - `next build` adds its distDir's types to `tsconfig.json`; revert that if you build into a non-default distDir.
 - Brand icons: edit the SVGs in `public/icons/` (and `public/images/soundfuel-mark.svg`), then run
   `node scripts/generate-brand-icons.cjs` to regenerate the 16/32/48 px PNGs, `public/favicon.ico` and the Apple touch PNG.

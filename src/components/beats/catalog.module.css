@@ -1,0 +1,34 @@
+.page { padding-block: clamp(2rem, 4vw, 3.5rem) clamp(3rem, 6vw, 5rem); }
+.header { display: grid; gap: .625rem; }
+.intro { max-width: 40rem; color: rgb(var(--secondary)); font-size: clamp(1rem, 1.2vw, 1.0625rem); line-height: 1.5; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-top: clamp(1.5rem, 3vw, 2.25rem); }
+.segmented { display: inline-flex; padding: .1875rem; border-radius: 999px; background: color-mix(in oklab, rgb(var(--foreground)) 8%, transparent); }
+.segment { display: inline-flex; align-items: center; min-height: 2.25rem; padding-inline: 1.125rem; border-radius: 999px; color: rgb(var(--secondary)); font-size: .875rem; font-weight: 600; transition: background-color 150ms ease, color 150ms ease; }
+.segment[aria-current="page"] { background: rgb(var(--raised)); color: rgb(var(--foreground)); box-shadow: 0 1px 3px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(var(--foreground) / .14); }
+.toolbarEnd { display: flex; align-items: center; gap: .75rem; }
+.count { color: rgb(var(--secondary)); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sortSelect { min-height: 2.25rem; padding: 0 .75rem 0 1rem; border: 0; border-radius: 999px; background: color-mix(in oklab, rgb(var(--foreground)) 8%, transparent); color: rgb(var(--foreground)); font-size: .875rem; font-weight: 500; }
+
+.genres { display: flex; gap: .5rem; margin: 1.25rem calc(var(--site-gutter) * -1) 0; padding: .25rem var(--site-gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: var(--site-gutter); scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--site-gutter), #000 calc(100% - var(--site-gutter)), transparent); }
+.genres::-webkit-scrollbar { display: none; }
+.genre { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 2.25rem; padding-inline: .9375rem; border-radius: 999px; background: color-mix(in oklab, rgb(var(--foreground)) 8%, transparent); color: rgb(var(--foreground)); font-size: .875rem; font-weight: 500; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
+.genre[aria-current="page"] { background: rgb(var(--foreground)); color: rgb(var(--canvas)); font-weight: 600; }
+
+.query { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1.75rem; font-size: 1.0625rem; color: rgb(var(--secondary)); }
+.query strong { color: rgb(var(--foreground)); font-weight: 600; }
+.clear { display: inline-flex; align-items: center; gap: .375rem; min-height: 2rem; padding-inline: .75rem; border-radius: 999px; background: color-mix(in oklab, rgb(var(--foreground)) 8%, transparent); color: rgb(var(--foreground)); font-size: .8125rem; font-weight: 500; }
+
+.results { margin-top: clamp(1.75rem, 3vw, 2.5rem); }
+.pagination { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin-top: clamp(2.5rem, 5vw, 4rem); }
+.pagination > :first-child { justify-self: start; }
+.pagination > :last-child { justify-self: end; }
+.pageLabel { color: rgb(var(--secondary)); font-size: .875rem; font-variant-numeric: tabular-nums; }
+
+@media (pointer: coarse) { .segment, .genre, .clear, .sortSelect { min-height: 2.75rem; } }
+@media (hover: hover) and (pointer: fine) {
+  .segment:not([aria-current="page"]):hover { color: rgb(var(--foreground)); }
+  :is(.genre:not([aria-current="page"]), .clear, .sortSelect):hover { background: color-mix(in oklab, rgb(var(--foreground)) 15%, transparent); }
+}
+@media (prefers-contrast: more) { :is(.segmented, .genre, .clear, .sortSelect) { box-shadow: inset 0 0 0 1px rgb(var(--foreground) / .55); } }

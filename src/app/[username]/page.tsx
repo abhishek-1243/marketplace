@@ -114,7 +114,7 @@ export default async function ProducerStorefront({
 
         <div className="mt-10">
           <nav aria-label="Storefront product type" className="mb-5 flex gap-3"><Link href={`/${producer.username}?kind=BEAT`} className="filter-chip" aria-current={kind === "BEAT" ? "page" : undefined}>Beats</Link><Link href={`/${producer.username}?kind=SOUND_PACK`} className="filter-chip" aria-current={kind === "SOUND_PACK" ? "page" : undefined}>Sound packs</Link></nav>
-          <h2 className="text-base font-semibold mb-2">{kind === "BEAT" ? "Beats" : "Sound packs"}</h2>
+          <h2 className="section-title mb-2">{kind === "BEAT" ? "Beats" : "Sound packs"}</h2>
           <p className="mb-4 text-xs text-muted">Creator storefront · Catalog preview · Purchases opening later</p>
           <StorefrontBeats
             beats={producer.listings.map(serializeCatalogItem)}
@@ -123,7 +123,7 @@ export default async function ProducerStorefront({
 
         {(producer.instagram || producer.youtube || producer.spotify) && (
           <div className="mt-10 pb-8">
-            <h2 className="text-base font-semibold mb-3">Links</h2>
+            <h2 className="section-title mb-3">Links</h2>
             <div className="flex flex-wrap gap-2">
               {producer.instagram && (
                 <a

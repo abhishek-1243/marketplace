@@ -500,7 +500,7 @@ Copy variable names from [`.env.example`](../.env.example). Values belong in an 
 | `AWS_REGION` | Required; typically `ap-south-1` for the configured AWS resources |
 | `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` | Optional explicit credentials; if omitted, SDK uses its default credential provider chain, requiring a configured role/environment |
 | `AWS_S3_MEDIA_BUCKET` | Needed for media operations; blank means uploads/previews are unavailable |
-| `AWS_CLOUDFRONT_URL` | Optional overall, required for the current artwork upload path; public `profile/` behavior only |
+| `AWS_CLOUDFRONT_URL` | Required for producer uploads and profile images; serves public `profile/` objects only |
 | `AWS_SES_FROM_EMAIL` | Not needed for preview; purchase email also requires payments enabled |
 | `PAYMENTS_ENABLED` | Keep literal `false` |
 | `COMMERCE_LAUNCH_APPROVED` | Keep literal `false`; independent safety gate |

@@ -22,7 +22,7 @@ export default function LegalIndexPage() {
       <div className="mt-8"><ReviewNotice /></div>
       {groups.map((group) => (
         <section key={group.title} className="mt-12" aria-labelledby={`legal-${group.title}`}>
-          <h2 id={`legal-${group.title}`} className="text-xl font-semibold">{group.title}</h2>
+          <h2 id={`legal-${group.title}`} className="section-title">{group.title}</h2>
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {group.slugs.map((slug) => {
               const doc = docs.get(slug)!;

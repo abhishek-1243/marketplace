@@ -17,8 +17,7 @@
 
 /* ---------- Type (Envato scale: 125 / 80 / 48 / 24 / 18 / 16) ---------- */
 .display { font-size: clamp(3.25rem, 8.7vw, 7.8rem); font-weight: 700; line-height: 1.02; letter-spacing: -.045em; text-wrap: initial; }
-.h2xl { font-size: clamp(2.5rem, 5.6vw, 5rem); font-weight: 600; line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; }
-.h2 { font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 600; line-height: 1.1; letter-spacing: -.03em; }
+.h2 { font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 600; line-height: 1.1; letter-spacing: -.03em; text-wrap: balance; }
 .h3 { font-size: clamp(1.25rem, 1.7vw, 1.5rem); font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
 .lead { font-size: clamp(1.0625rem, 1.3vw, 1.125rem); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
 .cta { min-height: 3rem !important; font-size: 1rem !important; }
@@ -65,7 +64,9 @@
 .band { position: relative; padding-block: var(--section-space); }
 .band:has(+ .light) { padding-bottom: calc(var(--section-space) + 5rem); }
 .band + .light { margin-top: -5rem; }
-.sectionHead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.railBand:has(+ .railBand) { padding-bottom: 0; }
+.railBand + .railBand { padding-top: clamp(.75rem, 2vw, 1.75rem); }
+.sectionHead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: clamp(1.25rem, 2vw, 1.75rem); }
 .sectionHead > div:first-child { display: grid; gap: .75rem; }
 .empty { display: grid; gap: 1rem; justify-items: start; padding: clamp(1.5rem, 3vw, 2.5rem); border: 1px dashed rgb(var(--line)); border-radius: 1rem; color: rgb(var(--secondary)); }
 .empty strong { color: var(--fg); font-size: 1.125rem; }
@@ -154,7 +155,6 @@
 .light :focus-visible { outline-color: rgb(var(--ink)); }
 .faq { display: grid; gap: 2rem; padding-bottom: calc(var(--section-space) + 6rem); }
 @media (min-width: 900px) { .faq { grid-template-columns: 1fr 1.8fr; } }
-.faqTitle { font-size: clamp(3rem, 5vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -.045em; }
 .faqItem { border-top: 1px solid color-mix(in oklab, rgb(var(--ink)) 14%, transparent); }
 .faqItem:last-child { border-bottom: 1px solid color-mix(in oklab, rgb(var(--ink)) 14%, transparent); }
 .faqItem summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 7rem; list-style: none; font-size: clamp(1.25rem, 1.7vw, 1.5rem); font-weight: 600; letter-spacing: -.02em; }

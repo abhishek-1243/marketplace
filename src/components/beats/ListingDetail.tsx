@@ -51,7 +51,7 @@ export default async function ListingDetail({ listingId, kind }: { listingId: st
       </section>
     </div>
     <section className="surface mt-10 rounded-2xl p-6">
-      <h2 className="text-lg font-semibold">{pack ? "Pack pricing preview" : "Licence pricing preview"}</h2>
+      <h2 className="section-title">{pack ? "Pack pricing preview" : "Licence pricing preview"}</h2>
       <p className="mt-2 text-sm text-secondary">Indicative producer prices. No payment, licence acceptance or download is available during preview. Final terms and applicable taxes will be shown before purchases open.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">{sound.licensePlans.map((plan) => <div key={plan.type} className="rounded-xl border border-foreground/[.125] p-4"><p className="text-sm text-secondary">{plan.type === "SOUND_PACK" ? "Sound pack" : `${plan.type.toLowerCase()} licence`}</p><p className="mt-2 text-xl font-semibold">{formatPrice(plan.price)}</p></div>)}</div>
       <p className="mt-5 text-xs text-muted">Producers declare their rights and sources. A listing is not a guarantee of copyright ownership. <Link className="text-accent-300" href="/copyright">Report a rights concern</Link>.</p>

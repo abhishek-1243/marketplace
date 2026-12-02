@@ -38,9 +38,11 @@ const crossReferences: [RegExp, string][] = [
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+export const normalizeNewlines = (text: string) => text.replace(/^\uFEFF/, "").replace(/\r\n?|[\u2028\u2029]/g, "\n");
+
 /** Removes notes meant only for the reviewing lawyer or developers. */
 export function stripDraftingNotes(markdown: string) {
-  return markdown
+  return normalizeNewlines(markdown)
     .replace(/^#[^\n]*\n+(?:>[^\n]*\n)+/, (block) => block.split("\n")[0] + "\n") // header blockquote under the title
     .replace(/\n## Notes for review[\s\S]*$/, "\n")
     .replace(/^---\s*$/gm, "")
@@ -85,7 +87,7 @@ function describeField(field: string) {
 
 /** Minimal Markdown → HTML for the subset used in legal-documents (headings, paragraphs, lists, tables, quotes). */
 export function markdownToHtml(markdown: string, selfSlug = "") {
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const lines = normalizeNewlines(markdown).split("\n");
   const out: string[] = [];
   let i = 0;
   const isBlockStart = (line: string) => /^(#{1,6}\s|>\s?|\s*[-*]\s|\s*\d+\.\s|\|)/.test(line);
@@ -128,8 +130,13 @@ export function markdownToHtml(markdown: string, selfSlug = "") {
           items[items.length - 1] += `\n${nested.join("\n")}`;
           continue;
         }
-        if (!item && /^\s+\S/.test(lines[i])) { items[items.length - 1] += ` ${lines[i].trim()}`; i++; continue; }
+        if (!item && items.length && /^\s+\S/.test(lines[i])) { items[items.length - 1] += ` ${lines[i].trim()}`; i++; continue; }
         break;
+      }
+      if (!items.length) {
+        out.push(`<p>${inline(line.trim(), selfSlug)}</p>`);
+        i++;
+        continue;
       }
       const tag = ordered ? "ol" : "ul";
       out.push(`<${tag}>${items.map((item) => {

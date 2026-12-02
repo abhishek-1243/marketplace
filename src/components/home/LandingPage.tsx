@@ -60,7 +60,7 @@ export default function LandingPage({ trending, fresh, categories, collections, 
       </div>
     </section>
 
-    <section className={styles.band} aria-labelledby="trending-title"><div className={styles.shell}>
+    <section className={`${styles.band} ${styles.railBand}`} aria-labelledby="trending-title"><div className={styles.shell}>
       <div className={styles.sectionHead}>
         <div><h2 id="trending-title" className={styles.h2}>Trending sounds</h2></div>
         {trending.length > 0 && <RailArrows target="trending-rail" label="trending sounds" />}
@@ -68,7 +68,7 @@ export default function LandingPage({ trending, fresh, categories, collections, 
       {trending.length ? <TrackRail id="trending-rail" label="Trending sounds" items={trending} ranked /> : <div className={styles.empty} role="status"><strong>No sounds published yet.</strong><p>The most played beats and sound packs will appear here as soon as producers publish.</p><Link href="/apply" className={`soundfuel-button ${styles.cta}`}>Sell your sound</Link></div>}
     </div></section>
 
-    {fresh.length > 0 && <section className={styles.band} aria-labelledby="new-title"><div className={styles.shell}>
+    {fresh.length > 0 && <section className={`${styles.band} ${styles.railBand}`} aria-labelledby="new-title"><div className={styles.shell}>
       <div className={styles.sectionHead}>
         <div><h2 id="new-title" className={styles.h2}>New on Soundfuel</h2></div>
         <RailArrows target="new-rail" label="new sounds" />
@@ -83,7 +83,7 @@ export default function LandingPage({ trending, fresh, categories, collections, 
 
     <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "55rem" } as React.CSSProperties} aria-labelledby="ways-title"><div className={styles.shell}>
       <div className={styles.sectionHead}>
-        <div><h2 id="ways-title" className={styles.h2xl}>More ways to find your sound</h2><p className={styles.lead}>The latest features worth knowing about.</p></div>
+        <div><h2 id="ways-title" className={styles.h2}>More ways to find your sound</h2><p className={styles.lead}>The latest features worth knowing about.</p></div>
         <Link href="/beats?sort=newest" className={`soundfuel-button ${styles.cta}`}>Explore what&apos;s new</Link>
       </div>
       <ul className={styles.ways}>
@@ -97,13 +97,13 @@ export default function LandingPage({ trending, fresh, categories, collections, 
     </div></section>
 
     {collections.length >= 2 && <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "30rem" } as React.CSSProperties} aria-labelledby="collections-title"><div className={styles.shell}>
-      <div className={styles.sectionHead}><div><h2 id="collections-title" className={styles.h2xl}>Collections to get you started</h2></div></div>
+      <div className={styles.sectionHead}><div><h2 id="collections-title" className={styles.h2}>Collections to get you started</h2></div></div>
       <CollectionsRail collections={collections} />
     </div></section>}
 
     <section className={styles.light} aria-labelledby="faq-title">
       <div className={`${styles.shell} ${styles.faq}`}>
-        <h2 id="faq-title" className={styles.faqTitle}>FAQs</h2>
+        <h2 id="faq-title" className={styles.h2}>FAQs</h2>
         <div>{faqs.map(([question, answer]) => <details key={question} className={styles.faqItem}><summary>{question}<ChevronDown size={22} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>
       </div>
     </section>
@@ -112,7 +112,7 @@ export default function LandingPage({ trending, fresh, categories, collections, 
       <span className={`${styles.shard} ${styles.shardLeft}`} aria-hidden="true"><img src={covers.sunset.src} alt="" loading="lazy" /></span>
       <span className={`${styles.shard} ${styles.shardRight}`} aria-hidden="true"><img src={covers.monsoon.src} alt="" loading="lazy" /></span>
       <div className={styles.shell}>
-        <div className={styles.sectionHead}><div><h2 id="closing-title" className={styles.h2xl}>Your next track starts here</h2><p className={styles.lead}>Everything you need for your next release.</p></div></div>
+        <div className={styles.sectionHead}><div><h2 id="closing-title" className={styles.h2}>Your next track starts here</h2><p className={styles.lead}>Everything you need for your next release.</p></div></div>
         <Link href="/beats" className={`soundfuel-button ${styles.cta} ${styles.wide}`}>Explore now</Link>
       </div>
     </section>
