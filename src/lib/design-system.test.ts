@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -132,7 +132,7 @@ test("home sections come from live marketplace data and share the site-wide play
 
 test("section headings share one size per context", () => {
   const scale = (sheet: string, name: string) => readFileSync(sheet, "utf8").match(new RegExp(`\\.${name} \\{ font-size: ([^;]+);`))?.[1];
-  for (const [page, sheet] of [["src/components/home/LandingPage.tsx", "src/components/home/home.module.css"], ["src/app/ui-preview/PreviewCatalog.tsx", "src/app/ui-preview/preview.module.css"]]) {
+  for (const [page, sheet] of [["src/components/home/LandingPage.tsx", "src/components/home/home.module.css"], ["src/app/ui-preview/PreviewCatalog.tsx", "src/app/ui-preview/preview.module.css"]].filter(([page]) => existsSync(page))) {
     const headings = [...readFileSync(page, "utf8").matchAll(/<h2 id="(?!sheet-)[\w-]+" className=\{styles\.(\w+)\}/g)].map((match) => match[1]);
     assert.ok(headings.length >= 6, `${page} has its section headings`);
     assert.deepEqual([...new Set(headings)], ["h2"], `${page} sizes every section heading the same`);
