@@ -32,10 +32,6 @@
   .mosaic:not([data-count="4"]) { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 }
 
-.moods { display: flex; flex-wrap: wrap; align-items: center; margin-top: clamp(1rem, 2vw, 1.5rem); }
-.moods > li { display: flex; align-items: center; }
-.moods > li + li::before { content: "/"; margin-inline: clamp(.625rem, 1.4vw, 1.125rem); color: rgb(var(--accent)); font-size: 1.25rem; font-weight: 500; }
-.mood { display: inline-flex; align-items: center; min-height: 2.75rem; color: rgb(var(--foreground)); font-size: clamp(1.0625rem, 1.5vw, 1.375rem); font-weight: 600; letter-spacing: -.015em; transition: color 150ms ease; }
 
 .rail { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(10.5rem, 15.5vw, 13.75rem); gap: clamp(.875rem, 1.6vw, 1.5rem); margin-inline: calc(var(--site-gutter) * -1); padding: .25rem var(--site-gutter) .5rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--site-gutter); scroll-behavior: smooth; scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
@@ -58,9 +54,9 @@ span.pageArrow { opacity: .35; }
 a.pageArrow { color: rgb(var(--foreground)); }
 
 @media (max-width: 639px) {
-  :is(.filters, .moods) { flex-wrap: nowrap; margin-inline: calc(var(--site-gutter) * -1); padding-inline: var(--site-gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  :is(.filters, .moods)::-webkit-scrollbar { display: none; }
-  :is(.filters, .moods) > * { flex-shrink: 0; }
+   .filters { flex-wrap: nowrap; margin-inline: calc(var(--site-gutter) * -1); padding-inline: var(--site-gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+   .filters::-webkit-scrollbar { display: none; }
+   .filters > * { flex-shrink: 0; }
   .filterBar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .railControls { display: none; }
   .filters { margin-inline: calc(var(--site-gutter) * -1); padding-inline: calc(var(--site-gutter) - .625rem); }
@@ -69,7 +65,6 @@ a.pageArrow { color: rgb(var(--foreground)); }
 @media (pointer: coarse) { :is(.clear, .select, .pageNumber, .pageArrow) { min-height: 2.75rem; min-width: 2.75rem; } }
 @media (hover: hover) and (pointer: fine) {
   :is(.clear, .filter:not([data-active]) .select):hover { background: var(--fill-hover); }
-  .mood:hover { color: rgb(var(--accent-light)); }
   a.pageNumber:not([aria-current="page"]):hover, a.pageArrow:hover { background: var(--fill-hover); color: rgb(var(--foreground)); }
   .genreTile:hover img { transform: scale(1.04); }
 }

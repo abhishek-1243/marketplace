@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { activeFilterCount, CATALOG_PAGE_SIZE, catalogSearch, pageList, type CatalogQuery } from "@/lib/catalog-filters";
-import { MOODS } from "@/lib/catalog-policy";
 import { catalogHref, type ListingKind } from "@/lib/listing-kind";
 import SearchResults from "@/app/search/SearchResults";
 import RailArrows from "@/components/home/RailArrows";
@@ -42,9 +41,6 @@ export default function CatalogView({ kind, query, items, total, browse, basePat
           <span className={styles.genreLink}>Browse {pack ? "packs" : "beats"}<ArrowRight size={14} aria-hidden="true" /></span>
         </Link></li>)}
       </ul>
-      <nav aria-label="Moods"><ul className={styles.moods}>
-        {MOODS.map((mood) => <li key={mood}><Link href={href({ mood })} className={styles.mood}>{mood}</Link></li>)}
-      </ul></nav>
     </section>}
 
     {browse?.selects && <section className={styles.section} aria-labelledby="selects-title">

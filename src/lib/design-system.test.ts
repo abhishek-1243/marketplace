@@ -149,8 +149,8 @@ test("section headings share one size per context", () => {
 test("catalog pages follow the browse structure and let results lead when filtering", () => {
   const view = readFileSync("src/components/beats/CatalogView.tsx", "utf8");
   assert.doesNotMatch(view, /role="search"|<form|<input/, "The header search is the page's only search box");
-  const order = ['aria-labelledby="creating-title"', 'aria-label="Moods"', 'aria-labelledby="selects-title"', 'aria-labelledby="all-title"'].map((marker) => view.indexOf(marker));
-  assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])), "Genres, moods, Selects, then all results");
+  const order = ['aria-labelledby="creating-title"', 'aria-labelledby="selects-title"', 'aria-labelledby="all-title"'].map((marker) => view.indexOf(marker));
+  assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])), "Genres, Selects, then all results");
   assert.match(view, /\{browse && browse\.genres\.length > 0 &&/, "Editorial sections render only while browsing");
   assert.match(view, /\{browse\?\.selects &&/);
   const bar = readFileSync("src/components/beats/CatalogFilterBar.tsx", "utf8");
