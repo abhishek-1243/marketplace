@@ -28,7 +28,7 @@ export default function SearchResults({ beats, kind = "BEAT", filtered = false }
   return (
     <div className="catalog-grid">
       {beats.map((beat) => (
-        <BeatCard key={beat.id} beat={beat} />
+        <BeatCard key={beat.id} beat={beat} queue={beats} />
       ))}
     </div>
   );

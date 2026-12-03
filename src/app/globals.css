@@ -120,9 +120,9 @@
   .catalog-kind { @apply absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-xs font-bold text-foreground; background: rgb(0 0 0 / .6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .catalog-title { @apply truncate font-semibold leading-6; font-size: .9375rem; letter-spacing: -.01em; }
   .catalog-producer { @apply block truncate text-secondary; margin-top: -.25rem; font-size: .8125rem; line-height: 1.25rem; }
-  .catalog-details { @apply flex flex-wrap items-baseline justify-between gap-x-2; margin-top: .125rem; font-size: .8125rem; line-height: 1.25rem; color: rgb(var(--muted)); }
+  .catalog-details { @apply grid; margin-top: .125rem; font-size: .8125rem; line-height: 1.25rem; color: rgb(var(--muted)); }
   .catalog-details > :first-child { @apply max-w-full truncate; }
-  .catalog-price { flex-shrink: 0; color: rgb(var(--foreground)); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .catalog-price { margin-top: .25rem; color: rgb(var(--foreground)); font-weight: 600; font-variant-numeric: tabular-nums; }
   .preview-play { @apply absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full; }
   .empty-state { @apply flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-line px-6 py-12 text-center; }
   .auth-shell { @apply mx-auto flex min-h-[calc(100svh-12rem)] max-w-lg items-center px-4 py-12; }
@@ -178,7 +178,6 @@ body:has(.landing-page) #main-content { padding-bottom: 0; }
 @media (min-width: 640px) { .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.25rem; } }
 @media (min-width: 900px) { .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 1140px) { .catalog-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.25rem 1.5rem; } }
-@media (min-width: 1380px) { .catalog-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .landing-text-link { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .75rem; border-radius: .5rem; color: rgb(var(--accent-light)); font-size: .875rem; font-weight: 500; }
 .landing-text-link:hover { text-decoration: underline; text-underline-offset: .3em; }
 .landing-text-link:active { transform: scale(.98); }
@@ -239,8 +238,8 @@ body:has(.player-chrome) footer { padding-bottom: calc(7rem + env(safe-area-inse
   .preview-play:hover:not(:disabled):not(:active) { transform: scale(1.06); }
   .catalog-art img { transition: transform 500ms var(--ease-out); }
   .catalog-card:hover .catalog-art img { transform: scale(1.04); }
-  .catalog-play { opacity: 0; transition: opacity 150ms ease, transform 150ms var(--ease-out), background-color 150ms ease; }
-  :is(.catalog-card:hover, .catalog-card:focus-within) .catalog-play, .catalog-play[aria-pressed="true"] { opacity: 1; }
+  .catalog-card .catalog-play:hover:not(:disabled) { background: rgb(0 0 0 / .72); }
+
   .player-play:hover { opacity: .8; }
   :is(.icon-button, .filter-chip):hover:not(:disabled):not([aria-current="page"]) { background: color-mix(in oklab, rgb(var(--foreground)) 18%, transparent); color: rgb(var(--foreground)); }
   .role-choice:hover { color: rgb(var(--foreground)); border-color: rgb(var(--muted)); }
@@ -273,6 +272,9 @@ body:has(.player-chrome) footer { padding-bottom: calc(7rem + env(safe-area-inse
 .bookmark-button[aria-pressed="true"] { color: rgb(var(--accent-light)); }
 .bookmark-button:active { transform: scale(.94); }
 .bookmark-button:disabled { opacity: .55; }
+.catalog-card .catalog-play { left: .625rem; right: auto; bottom: .625rem; width: 2.25rem; height: 2.25rem; background: rgb(0 0 0 / .52); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22), 0 6px 16px -6px rgb(0 0 0 / .6); }
+.catalog-card .catalog-play::after { content: ""; position: absolute; inset: -.25rem; border-radius: inherit; }
+.catalog-card .catalog-play[aria-pressed="true"] { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
 .catalog-title-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; }
 .catalog-title-row > :first-child { min-width: 0; flex: 1; }
 .catalog-save .bookmark-button { background: transparent; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { ChevronDown, ListMusic, Pause, Play, SkipBack, SkipForward, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { listingHref } from "@/lib/listing-kind";
 import { fallbackCover } from "@/lib/cover-art";
@@ -20,7 +20,9 @@ export default function AudioPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const loadedTrackRef = useRef<string | null>(null);
   const [playbackError, setPlaybackError] = useState("");
-  const { currentTrack, isPlaying, progress, duration, volume, queue, queueIndex, toggle, pause, setProgress, setDuration, next, previous, close } = useAudioPlayer();
+  const [expanded, setExpanded] = useState(false);
+  const [volumeControllable, setVolumeControllable] = useState(true);
+  const { currentTrack, isPlaying, progress, duration, volume, queue, queueIndex, toggle, pause, setProgress, setDuration, setVolume, next, previous, playAt, close } = useAudioPlayer();
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -47,6 +49,20 @@ export default function AudioPlayer() {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
+  useEffect(() => {
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    setVolumeControllable(!ios);
+  }, []);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const collapse = (event: KeyboardEvent) => { if (event.key === "Escape") setExpanded(false); };
+    window.addEventListener("keydown", collapse);
+    return () => window.removeEventListener("keydown", collapse);
+  }, [expanded]);
+
+  useEffect(() => { if (!currentTrack) setExpanded(false); }, [currentTrack]);
+
   if (!currentTrack) return null;
   const href = listingHref({ id: currentTrack.listingId, kind: currentTrack.kind });
 
@@ -60,10 +76,13 @@ export default function AudioPlayer() {
       onEnded={next}
       onError={() => { pause(); setPlaybackError("Preview unavailable. Please try again later."); }}
     />
-    <div className={`player-chrome ${styles.player}`} role="region" aria-label="Sound preview player">
+    <div className={`player-chrome ${styles.player}`} role="region" aria-label="Sound preview player" data-expanded={expanded}
+      style={{ "--progress": `${duration > 0 ? Math.min(100, progress / duration * 100) : 0}%` } as CSSProperties}>
       {playbackError && <p role="status" className={styles.error}>{playbackError}</p>}
       <div className={styles.row}>
         <Link href={href} className={styles.art} aria-label={`Open ${currentTrack.title}`}><img src={currentTrack.coverArt || fallbackCover(currentTrack.listingId)} alt="" /></Link>
+        <button type="button" className={styles.expand} onClick={() => setExpanded(true)} aria-expanded={expanded} aria-label={`Show player controls for ${currentTrack.title}`} />
+        <button type="button" className={`player-play ${styles.collapse}`} onClick={() => setExpanded(false)} aria-label="Minimise player"><ChevronDown size={22} aria-hidden="true" /></button>
         <div className={styles.meta}>
           <Link href={href} className={styles.title}>{currentTrack.title}</Link>
           <Link href={`/${currentTrack.producerUsername}`} className={styles.producer}>{currentTrack.producer}</Link>
@@ -82,11 +101,28 @@ export default function AudioPlayer() {
           <button type="button" onClick={next} disabled={queueIndex >= queue.length - 1} aria-label="Next sound" className={`player-play ${styles.skip}`}><SkipForward size={20} fill="currentColor" aria-hidden="true" /></button>
         </div>
         <div className={styles.side}>
+          {volumeControllable && <label className={styles.volume}>
+            <Volume2 size={16} aria-hidden="true" />
+            <span className="sr-only">Volume</span>
+            <input type="range" min={0} max={1} step={0.05} value={volume} aria-valuetext={`${Math.round(volume * 100)}%`} onChange={(event) => setVolume(parseFloat(event.target.value))} style={{ "--played": `${volume * 100}%` } as CSSProperties} />
+          </label>}
+          <button type="button" popoverTarget="player-queue" disabled={queue.length < 2} aria-label={`Up next, ${queue.length} sounds`} className={`player-play ${styles.queueButton}`}><ListMusic size={19} aria-hidden="true" /></button>
           {currentTrack.canSave !== false && <SaveSoundButton key={currentTrack.listingId} listingId={currentTrack.listingId} compact />}
           <Link href={href} className={`soundfuel-button ${styles.buy}`} aria-label={currentTrack.price ? `Buy ${currentTrack.title} from ${formatPrice(currentTrack.price)}` : `View ${currentTrack.title}`}>{currentTrack.price ? <><span className={styles.buyWord}>Buy </span>{formatPrice(currentTrack.price)}</> : "View"}</Link>
           <button type="button" onClick={close} aria-label="Close player" className={`player-play ${styles.close}`}><X size={18} aria-hidden="true" /></button>
         </div>
       </div>
+      <div id="player-queue" popover="auto" className={styles.queue} aria-label="Up next">
+        <p className={styles.queueTitle}>Up next</p>
+        <ol>{queue.map((track, index) => <li key={`${track.listingId}-${index}`}>
+          <button type="button" className={styles.queueItem} aria-current={index === queueIndex ? "true" : undefined} onClick={() => playAt(index)}>
+            <img src={track.coverArt || fallbackCover(track.listingId)} alt="" />
+            <span className={styles.queueMeta}><strong>{track.title}</strong><small>{track.producer}</small></span>
+            {index === queueIndex && <span className={styles.queueNow}>{isPlaying ? "Playing" : "Paused"}</span>}
+          </button>
+        </li>)}</ol>
+      </div>
+      <span className={styles.miniProgress} aria-hidden="true" />
       <div className={styles.scrub}>
         <span>{formatTime(progress)}</span>
         <input

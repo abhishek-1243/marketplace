@@ -1,0 +1,8 @@
+Use case: photorealistic-natural
+Asset type: original square full-bleed music cover for Soundfuel beat catalog, 1024x1024.
+Primary request: dreamlike analog landscape photograph of a single delicate tree beside still water reflecting a soft horizon.
+Scene/backdrop: tranquil lakeside at luminous dawn, pastel lavender sky, muted moss green foreground, subtle peach haze above water, open quiet landscape.
+Style/medium: natural editorial landscape photography on fine-grain analog film, soft light and atmospheric depth, contemplative lo-fi/ambient mood.
+Composition/framing: square full-bleed art, one isolated slender tree with delicate branches as the focal point, balanced generous open sky and its reflection, restrained strong composition readable small.
+Reference intent: Apple Music's diverse confident editorial artwork as broad inspiration only; wholly original photograph-like scene.
+Constraints: no people, text, letters, logos, watermarks, borders, UI, collage or mockup.

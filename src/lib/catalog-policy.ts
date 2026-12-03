@@ -1,4 +1,6 @@
 export const GENRES = ["Desi Hip-Hop", "Punjabi", "Hip-Hop", "Trap", "R&B", "Pop", "Indian Classical", "Folk", "Cinematic", "Lo-fi", "Experimental"];
+export const MOODS = ["Dark", "Chill", "Energetic", "Smooth", "Aggressive", "Upbeat", "Emotional", "Groovy", "Relaxed"];
+export const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "Cm", "C#m", "Dm", "D#m", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "A#m", "Bm"];
 export const MAX_ASSET_BYTES = 500 * 1024 * 1024;
 export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
 export const PRODUCER_CATALOG_LIMIT = 100;

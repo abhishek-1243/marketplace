@@ -5,14 +5,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Check, CheckCircle2, ChevronRight, Disc3, FileArchive, Headphones, ImagePlus, Info, Loader2, LockKeyhole, Music2, Plus, ShieldCheck, Upload, X } from "lucide-react";
-import { GENRES, MAX_ASSET_BYTES, MAX_PREVIEW_BYTES } from "@/lib/catalog-policy";
+import { GENRES, KEYS, MAX_ASSET_BYTES, MAX_PREVIEW_BYTES, MOODS } from "@/lib/catalog-policy";
 import { getUploadErrors, type UploadForm } from "@/lib/upload-form";
 import { createUploadSession, fetchUploadSession, isUploadCancelled, publishListing, resumePoint, uploadAudio, uploadCover, UploadRequestError, type RemoteFile, type ResumePoint } from "@/lib/upload-client";
 import { clearUploadDraft, loadUploadDraft, saveUploadDraft } from "@/lib/upload-draft";
 import styles from "./upload.module.css";
 
-const MOODS = ["Dark", "Chill", "Energetic", "Smooth", "Aggressive", "Upbeat", "Emotional", "Groovy", "Relaxed"];
-const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "Cm", "C#m", "Dm", "D#m", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "A#m", "Bm"];
 const AUDIO_SLOTS = ["PREVIEW", "MP3", "WAV", "STEMS", "PACK"] as const;
 
 type AssetType = (typeof AUDIO_SLOTS)[number];

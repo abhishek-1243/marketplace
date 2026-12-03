@@ -15,16 +15,23 @@ export interface CatalogCardItem {
   licensePlans: { price: number; type: string }[];
 }
 
-export default function BeatCard({ beat, allowSave = true, showKind = false }: { beat: CatalogCardItem; allowSave?: boolean; showKind?: boolean }) {
-  const { currentTrack, isPlaying, setTrack, toggle } = useAudioPlayer();
+const lowestPrice = (item: CatalogCardItem) => item.licensePlans.length ? Math.min(...item.licensePlans.map((plan) => plan.price)) : 0;
+export function cardTrack(item: CatalogCardItem, canSave = true): Track {
+  return { id: item.id, title: item.title, producer: item.producer.displayName, producerUsername: item.producer.username, coverArt: item.coverArt || "", previewUrl: item.previewUrl || "", price: lowestPrice(item), canSave, listingId: item.id, kind: item.kind === "SOUND_PACK" ? "SOUND_PACK" : "BEAT" };
+}
+
+export default function BeatCard({ beat, allowSave = true, showKind = false, queue }: { beat: CatalogCardItem; allowSave?: boolean; showKind?: boolean; queue?: CatalogCardItem[] }) {
+  const { currentTrack, isPlaying, setTrack, setQueue, toggle } = useAudioPlayer();
   const playing = currentTrack?.listingId === beat.id && isPlaying;
   const pack = beat.kind === "SOUND_PACK";
-  const lowestPrice = beat.licensePlans.length ? Math.min(...beat.licensePlans.map((plan) => plan.price)) : 0;
-  const details = [beat.genre, pack ? (beat.sampleCount ? `${beat.sampleCount} sounds` : null) : (beat.bpm ? `${beat.bpm} BPM` : null)].filter(Boolean).join(" · ");
+  const price = lowestPrice(beat);
+  const details = [beat.genre, ...(pack ? [beat.sampleCount ? `${beat.sampleCount} sounds` : null] : [beat.bpm ? `${beat.bpm} BPM` : null, beat.musicalKey])].filter(Boolean).join(" · ");
   function play() {
     if (currentTrack?.listingId === beat.id) { toggle(); return; }
-    const track: Track = { id: beat.id, title: beat.title, producer: beat.producer.displayName, producerUsername: beat.producer.username, coverArt: beat.coverArt || "", previewUrl: beat.previewUrl || "", price: lowestPrice, canSave: allowSave, listingId: beat.id, kind: beat.kind === "SOUND_PACK" ? "SOUND_PACK" : "BEAT" };
-    setTrack(track);
+    const playable = queue?.filter((item) => item.previewUrl) ?? [];
+    const index = playable.findIndex((item) => item.id === beat.id);
+    if (index >= 0) setQueue(playable.map((item) => cardTrack(item, allowSave)), index);
+    else setTrack(cardTrack(beat, allowSave));
   }
   return <article className="catalog-card">
     <div className="catalog-art">
@@ -34,6 +41,6 @@ export default function BeatCard({ beat, allowSave = true, showKind = false }: {
     </div>
     <div className="catalog-title-row"><h3 className="catalog-title"><Link href={listingHref(beat)} className="rounded-sm hover:underline underline-offset-4">{beat.title}</Link></h3>{allowSave && <SaveSoundButton listingId={beat.id} compact className="catalog-save" />}</div>
     <Link href={`/${beat.producer.username}?kind=${pack ? "SOUND_PACK" : "BEAT"}`} className="catalog-producer">{beat.producer.displayName}</Link>
-    <p className="catalog-details"><span>{details}</span>{lowestPrice > 0 && <span className="catalog-price">{beat.licensePlans.length > 1 ? `From ${formatPrice(lowestPrice)}` : formatPrice(lowestPrice)}</span>}</p>
+    <p className="catalog-details"><span>{details}</span>{price > 0 && <span className="catalog-price">{beat.licensePlans.length > 1 ? `From ${formatPrice(price)}` : formatPrice(price)}</span>}</p>
   </article>;
 }

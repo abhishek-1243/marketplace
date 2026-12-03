@@ -146,17 +146,26 @@ test("section headings share one size per context", () => {
   }
 });
 
-test("catalog pages stay uncluttered: one search, single-row genres, hover-only play on pointers", () => {
+test("catalog pages follow the browse structure and let results lead when filtering", () => {
   const view = readFileSync("src/components/beats/CatalogView.tsx", "utf8");
-  assert.doesNotMatch(view, /role="search"|<form/, "The header search is the only search on catalog pages");
-  assert.match(view, /aria-label="Product type" className=\{styles\.segmented\}/);
-  assert.match(view, /aria-label="Genre" className=\{styles\.genres\}/);
+  assert.doesNotMatch(view, /role="search"|<form|<input/, "The header search is the page's only search box");
+  const order = ['aria-labelledby="creating-title"', 'aria-label="Moods"', 'aria-labelledby="selects-title"', 'aria-labelledby="all-title"'].map((marker) => view.indexOf(marker));
+  assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])), "Genres, moods, Selects, then all results");
+  assert.match(view, /\{browse && browse\.genres\.length > 0 &&/, "Editorial sections render only while browsing");
+  assert.match(view, /\{browse\?\.selects &&/);
+  const bar = readFileSync("src/components/beats/CatalogFilterBar.tsx", "utf8");
+  for (const name of ["genre", "bpm", "key", "mood", "price", "sort"]) assert.match(bar, new RegExp(`"${name}"`), `${name} filter`);
   const catalogCss = readFileSync("src/components/beats/catalog.module.css", "utf8");
-  assert.match(catalogCss, /\.genres \{[^}]*overflow-x: auto/, "Genres scroll in one row instead of wrapping");
   assert.doesNotMatch(catalogCss.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, ""), /:hover/, "Catalog hover styles are pointer-only");
   const card = readFileSync("src/components/beats/BeatCard.tsx", "utf8");
   assert.doesNotMatch(card, /Details<|catalog-card-footer|catalog-meta/, "Cards drop the duplicate Details link and footer rule");
-  const hoverOnly = css.match(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g)?.join("\n") ?? "";
-  assert.match(hoverOnly, /\.catalog-play \{ opacity: 0;/, "Play buttons hide until hover only where hover exists");
-  assert.doesNotMatch(css.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, ""), /\.catalog-play \{ opacity: 0/, "Touch screens always show the play button");
+  assert.match(card, /setQueue\(/, "Playing from a list queues the list for the player");
+  assert.doesNotMatch(css, /\.catalog-play \{ opacity: 0/, "Card play buttons stay visible on every device");
+  assert.match(css, /\.catalog-card \.catalog-play::after \{[^}]*inset: -\.25rem/, "The 36 px play button keeps a 44 px hit area");
+  const player = readFileSync("src/components/layout/AudioPlayer.tsx", "utf8");
+  assert.match(player, /popoverTarget="player-queue"/, "The player opens an Up next queue");
+  assert.match(player, /aria-label="Playback position"/);
+  assert.match(player, /data-expanded=\{expanded\}/, "Phones get a mini player that expands into full controls");
+  assert.match(player, /volumeControllable && <label className=\{styles\.volume\}>/, "Volume appears only where the browser can set it (not iOS)");
+  assert.doesNotMatch(readFileSync("src/components/beats/catalog.module.css", "utf8"), /\.filterBar \{[^}]*background/, "Filters sit directly on the page");
 });
