@@ -27,10 +27,7 @@ export default function CatalogView({ kind, query, items, total, browse, basePat
   const heading = query.q ? <>Results for <q className={styles.term}>{query.q}</q></> : !browse && filters ? `${pack ? "Sound packs" : "Beats"} for you` : `All ${noun}`;
 
   return <div className={`site-shell ${styles.page}`}>
-    <header className={styles.header}>
-      <h1 className={styles.title}>{pack ? "Sound packs" : "Beats"}</h1>
-      <p className={styles.tagline}>{pack ? "Original sounds to build your next track." : "Start with a feeling. Find your next beat."}</p>
-    </header>
+    <h1 className="sr-only">{pack ? "Sound packs" : "Beats"}</h1>
 
     {browse && browse.genres.length > 0 && <section className={styles.section} aria-labelledby="creating-title">
       <h2 id="creating-title" className={styles.sectionTitle}>What are you creating?</h2>

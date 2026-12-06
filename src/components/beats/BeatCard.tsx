@@ -1,7 +1,7 @@
 "use client";
 
 import SaveSoundButton from "./SaveSoundButton";
-import { Play, Pause } from "lucide-react";
+import PlayPauseIcon from "./PlayPauseIcon";
 import { fallbackCover } from "@/lib/cover-art";
 import Link from "next/link";
 import { useAudioPlayer, Track } from "@/store/audio-player";
@@ -34,10 +34,10 @@ export default function BeatCard({ beat, allowSave = true, showKind = false, que
     else setTrack(cardTrack(beat, allowSave));
   }
   return <article className="catalog-card">
-    <div className="catalog-art">
+    <div className="catalog-art card-art">
       <Link href={listingHref(beat)} aria-label={`Open ${beat.title}`} className="block h-full w-full"><img src={beat.coverArt || fallbackCover(beat.id)} alt={beat.coverArt ? `${beat.title} artwork` : ""} className="h-full w-full object-cover" loading="lazy" width={400} height={400} /></Link>
       {showKind && <span className="catalog-kind">{pack ? "Sound pack" : "Beat"}</span>}
-      <button type="button" onClick={play} aria-label={`${playing ? "Pause" : "Play"} ${beat.title}`} aria-pressed={playing} disabled={!beat.previewUrl} className="preview-play catalog-play">{playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="ml-0.5 h-4 w-4" fill="currentColor" />}</button>
+      <button type="button" onClick={play} aria-label={`${playing ? "Pause" : "Play"} ${beat.title}`} aria-pressed={playing} disabled={!beat.previewUrl} className="card-play"><PlayPauseIcon playing={playing} /></button>
     </div>
     <div className="catalog-title-row"><h3 className="catalog-title"><Link href={listingHref(beat)} className="rounded-sm hover:underline underline-offset-4">{beat.title}</Link></h3>{allowSave && <SaveSoundButton listingId={beat.id} compact className="catalog-save" />}</div>
     <Link href={`/${beat.producer.username}?kind=${pack ? "SOUND_PACK" : "BEAT"}`} className="catalog-producer">{beat.producer.displayName}</Link>

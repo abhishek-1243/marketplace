@@ -186,6 +186,7 @@ model Listing {
   favorites              Favorite[]
   orderItems             OrderItem[]
   uploadSession          UploadSession?
+  listens                ListenRecord[]
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
 
@@ -195,6 +196,17 @@ model Listing {
   @@index([kind, status, discoveryTier, qualityScore])
 }
 
+/// One counted listen per listener, listing and UTC day. Rows only exist to stop double counting; they are pruned after a few days.
+model ListenRecord {
+  listingId   String
+  listing     Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listenerKey String
+  day         DateTime @db.Date
+  createdAt   DateTime @default(now())
+
+  @@id([listingId, listenerKey, day])
+  @@index([day])
+}
 model ListingAsset {
   id          String    @id @default(cuid())
   type        AssetType

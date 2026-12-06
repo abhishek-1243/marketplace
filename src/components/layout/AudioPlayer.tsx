@@ -6,6 +6,7 @@ import Link from "next/link";
 import { listingHref } from "@/lib/listing-kind";
 import { fallbackCover } from "@/lib/cover-art";
 import { formatPrice } from "@/lib/utils";
+import { addListened, qualifiesAsListen } from "@/lib/listen-policy";
 import { useAudioPlayer } from "@/store/audio-player";
 import SaveSoundButton from "@/components/beats/SaveSoundButton";
 import styles from "./player.module.css";
@@ -19,10 +20,11 @@ const formatTime = (seconds: number) => {
 export default function AudioPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const loadedTrackRef = useRef<string | null>(null);
+  const listenRef = useRef({ listingId: "", last: 0, listened: 0, reported: false });
   const [playbackError, setPlaybackError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [volumeControllable, setVolumeControllable] = useState(true);
-  const { currentTrack, isPlaying, progress, duration, volume, queue, queueIndex, toggle, pause, setProgress, setDuration, setVolume, next, previous, playAt, close } = useAudioPlayer();
+  const { currentTrack, isPlaying, progress, duration, volume, queue, queueIndex, toggle, pause, setProgress, setDuration, setVolume, setPlays, next, previous, playAt, close } = useAudioPlayer();
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -32,6 +34,7 @@ export default function AudioPlayer() {
       if (audio.src !== nextSource || loadedTrackRef.current !== currentTrack.listingId) {
         setPlaybackError("");
         loadedTrackRef.current = currentTrack.listingId;
+        listenRef.current = { listingId: currentTrack.listingId, last: 0, listened: 0, reported: false };
         audio.src = nextSource;
         audio.load();
       }
@@ -70,7 +73,21 @@ export default function AudioPlayer() {
     <audio
       ref={audioRef}
       preload="none"
-      onTimeUpdate={() => setProgress(audioRef.current?.currentTime || 0)}
+      onTimeUpdate={() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        setProgress(audio.currentTime || 0);
+        const listen = listenRef.current;
+        listen.listened = addListened(listen.listened, listen.last, audio.currentTime);
+        listen.last = audio.currentTime;
+        if (listen.reported || !listen.listingId || !qualifiesAsListen(listen.listened, Number.isFinite(audio.duration) ? audio.duration : 0)) return;
+        listen.reported = true;
+        const listingId = listen.listingId;
+        fetch(`/api/listings/${encodeURIComponent(listingId)}/listens`, { method: "POST", keepalive: true })
+          .then((response) => (response.ok ? response.json() : null))
+          .then((result: { plays?: number } | null) => { if (typeof result?.plays === "number") setPlays(listingId, result.plays); })
+          .catch(() => undefined);
+      }}
       onLoadedMetadata={() => setDuration(Number.isFinite(audioRef.current?.duration) ? audioRef.current!.duration : 0)}
       onDurationChange={() => setDuration(Number.isFinite(audioRef.current?.duration) ? audioRef.current!.duration : 0)}
       onEnded={next}

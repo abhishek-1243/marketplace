@@ -83,7 +83,6 @@
 .rank, .newTag { position: absolute; left: .625rem; top: .625rem; display: grid; place-items: center; min-width: 2rem; height: 2rem; padding-inline: .625rem; border-radius: 999px; font-size: .875rem; font-weight: 700; }
 .rank { background: rgb(0 0 0 / .6); color: var(--fg); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .newTag { background: rgb(255 255 255); color: rgb(0 0 0); font-size: .75rem; letter-spacing: .02em; box-shadow: 0 4px 12px -4px rgb(0 0 0 / .5); }
-.trackPlay { position: absolute; right: .625rem; bottom: .625rem; }
 .trackTitle { display: grid; gap: .125rem; width: 100%; margin-top: .75rem; }
 .trackTitle strong { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
 .trackTitle span, .trackProducer { font-size: .8125rem; color: rgb(var(--secondary)); }
@@ -170,7 +169,25 @@
 .shardLeft { left: 0; bottom: 3rem; width: clamp(5rem, 9vw, 9rem); height: clamp(10rem, 22vw, 22rem); clip-path: polygon(0 0, 100% 55%, 0 100%); }
 .shardRight { right: 0; top: 7rem; width: clamp(6rem, 11vw, 11rem); height: clamp(14rem, 30vw, 30rem); clip-path: polygon(100% 0, 100% 100%, 28% 82%, 0 34%); }
 
-@media (prefers-reduced-motion: reduce) { .track { animation: none; } }
+@media (max-width: 699px) {
+  .cards { padding-bottom: 2.5rem; }
+  .cards > li:nth-child(even) { translate: 0 2.5rem; }
+  .cards > li:nth-child(n+6):not(:last-child) { display: none; }
+  .category { gap: .75rem; padding: .75rem; border-radius: 1rem; }
+  .categoryName { font-size: 1.125rem; }
+  .categoryCount { font-size: .8125rem; }
+  .features { margin-top: 2rem; }
+}
+@media (max-width: 639px) {
+  .home { --section-space: 2rem; }
+  .band:has(+ .light) { padding-bottom: calc(var(--section-space) + 3rem); }
+  .band + .light { margin-top: -3rem; }
+  .light { padding-top: calc(var(--section-space) + 1.25rem); clip-path: polygon(0 2.25rem, 24.6% 3rem, 100% 0, 100% 100%, 0 100%); }
+  .faq { padding-bottom: calc(var(--section-space) + 4.5rem); }
+  .closing { margin-top: -4.5rem; padding-block: calc(var(--section-space) + 3rem) calc(var(--section-space) + .5rem); clip-path: polygon(0 3rem, 75.7% 0, 100% 1rem, 100% 100%, 0 100%); }
+  .closing .sectionHead { margin-bottom: 1.5rem; }
+  .shard { display: none; }
+}@media (prefers-reduced-motion: reduce) { .track { animation: none; } }
 /* Below-the-fold sections skip layout and paint until they approach the viewport. The size is a placeholder until the
    browser has rendered the section once; `auto` then remembers its real height, so the scrollbar stays stable. */
 /* --defer-size is the content height without the section padding (contain-intrinsic-size sizes the content box). */

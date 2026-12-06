@@ -1,11 +1,9 @@
 .page { --fill: color-mix(in oklab, rgb(var(--foreground)) 7%, transparent); --fill-hover: color-mix(in oklab, rgb(var(--foreground)) 13%, transparent);
   padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(3rem, 6vw, 5rem); }
 
-.header { display: grid; gap: .375rem; }
-.title { font-size: clamp(2.5rem, 4.6vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -.04em; }
-.tagline { color: rgb(var(--secondary)); font-size: clamp(1rem, 1.3vw, 1.125rem); line-height: 1.4; letter-spacing: -.005em; }
 
 .section { margin-top: clamp(2.25rem, 4.5vw, 3.75rem); }
+.page > h1 + .section { margin-top: 0; }
 .sectionHead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: clamp(.875rem, 1.6vw, 1.25rem); }
 .sectionTitle { font-size: clamp(1.375rem, 2.1vw, 1.875rem); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
 .section > .sectionTitle { margin-bottom: clamp(.875rem, 1.6vw, 1.25rem); }

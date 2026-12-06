@@ -160,8 +160,12 @@ test("catalog pages follow the browse structure and let results lead when filter
   const card = readFileSync("src/components/beats/BeatCard.tsx", "utf8");
   assert.doesNotMatch(card, /Details<|catalog-card-footer|catalog-meta/, "Cards drop the duplicate Details link and footer rule");
   assert.match(card, /setQueue\(/, "Playing from a list queues the list for the player");
-  assert.doesNotMatch(css, /\.catalog-play \{ opacity: 0/, "Card play buttons stay visible on every device");
-  assert.match(css, /\.catalog-card \.catalog-play::after \{[^}]*inset: -\.25rem/, "The 36 px play button keeps a 44 px hit area");
+  const pointerOnly = css.match(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g)?.join("\n") ?? "";
+  assert.match(pointerOnly, /\.card-play \{ opacity: 0;/, "Card play buttons appear on hover where hover exists (YouTube Music)");
+  assert.doesNotMatch(css.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, ""), /\.card-play \{[^}]*opacity: 0/, "Touch screens always show the play button");
+  assert.match(css, /\.card-play::after \{[^}]*inset: -\.25rem/, "The 40 px play button keeps a 48 px hit area");
+  for (const path of ["src/components/beats/BeatCard.tsx", "src/components/home/TrackRail.tsx"]) assert.match(readFileSync(path, "utf8"), /className="card-play"[^\n]*?><PlayPauseIcon playing=\{playing\} \/>/, `${path} uses the shared play/pause button`);
+  assert.doesNotMatch(view, /className=\{styles\.title\}|styles\.tagline/, "No oversized page title above the discovery sections");
   const player = readFileSync("src/components/layout/AudioPlayer.tsx", "utf8");
   assert.match(player, /popoverTarget="player-queue"/, "The player opens an Up next queue");
   assert.match(player, /aria-label="Playback position"/);

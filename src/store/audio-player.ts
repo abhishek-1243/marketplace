@@ -21,6 +21,7 @@ interface AudioPlayerState {
   volume: number;
   queue: Track[];
   queueIndex: number;
+  plays: Record<string, number>;
 
   setTrack: (track: Track) => void;
   play: () => void;
@@ -33,6 +34,7 @@ interface AudioPlayerState {
   previous: () => void;
   setQueue: (tracks: Track[], startIndex?: number) => void;
   playAt: (index: number) => void;
+  setPlays: (listingId: string, plays: number) => void;
   close: () => void;
 }
 
@@ -44,6 +46,7 @@ export const useAudioPlayer = create<AudioPlayerState>((set, get) => ({
   volume: 0.8,
   queue: [],
   queueIndex: 0,
+  plays: {},
 
   setTrack: (track) =>
     set({ currentTrack: track, queue: [track], queueIndex: 0, isPlaying: true, progress: 0, duration: 0 }),
@@ -99,6 +102,8 @@ export const useAudioPlayer = create<AudioPlayerState>((set, get) => ({
     const { queue } = get();
     if (index >= 0 && index < queue.length) set({ currentTrack: queue[index], queueIndex: index, isPlaying: true, progress: 0, duration: 0 });
   },
+
+  setPlays: (listingId, plays) => set((state) => ({ plays: { ...state.plays, [listingId]: plays } })),
 
   close: () => set({ currentTrack: null, queue: [], queueIndex: 0, isPlaying: false, progress: 0, duration: 0 }),
 }));
