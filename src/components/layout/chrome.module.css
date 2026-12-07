@@ -72,8 +72,15 @@
   .signOut:hover { color: rgb(var(--foreground)); }
   .col a:hover { text-decoration: underline; text-underline-offset: .2em; }
 }
-/* Footer links are 44 px tall on touch screens. */
-@media (pointer: coarse) { .col a { min-height: 2.75rem; } .col ul { gap: 0; } }
+/* Footer links are 32 px tall on touch screens: compact lists as on Envato, still above the 24 px minimum target size. */
+@media (pointer: coarse) { .col a { min-height: 2rem; } .col ul { gap: 0; } }
+@media (max-width: 999px) {
+  .footerTop { gap: 2.25rem; padding-bottom: 2.5rem; }
+  .about { font-size: .9375rem; line-height: 1.5; }
+  .col h2 { margin-bottom: .375rem; font-size: .9375rem; font-weight: 700; }
+  .col a { min-height: 2rem; font-size: .9375rem; }
+  .bottom { gap: 1.5rem; padding-top: 1.5rem; }
+}
 .bottom { display: grid; gap: 2rem; align-items: center; padding-top: 2rem; border-top: 1px solid color-mix(in oklab, rgb(var(--ink)) 14%, transparent); }
 @media (min-width: 900px) { .bottom { grid-template-columns: minmax(0, 28rem) 1fr; } }
 .legal { font-size: .875rem; color: rgb(var(--slate)); }

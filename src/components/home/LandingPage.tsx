@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, AudioWaveform, ChevronDown, FileCheck2, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { CatalogCardItem } from "@/components/beats/BeatCard";
 import { covers } from "@/lib/cover-art";
 import { formatPrice } from "@/lib/utils";
@@ -21,17 +21,16 @@ export interface LandingData {
   lowestPrice: number | null;
 }
 
-const features: [string, string][] = [
-  ["Original Indian sound", "Beats and recordings built on regional instruments, from independent producers across India. Every genre, every region."],
-  ["Clear licence tiers", "Basic, Premium and Exclusive terms are shown on every beat before you reach checkout, so you know exactly what you can release."],
-  ["Approved producers", "Every producer is reviewed once before they can sell. After approval their uploads go live, and you can follow them."],
+const features: [LucideIcon, string, string][] = [
+  [AudioWaveform, "Original Indian sound", "Beats and recordings built on regional instruments, from independent producers across India. Every genre, every region."],
+  [FileCheck2, "Clear licence tiers", "Basic, Premium and Exclusive terms are shown on every beat before you reach checkout, so you know exactly what you can release."],
+  [ShieldCheck, "Approved producers", "Every producer is reviewed once before they can sell. After approval their uploads go live, and you can follow them."],
 ];
+const spotlight = { cover: covers.tabla.src, eyebrow: "Instrument spotlight", title: "One sound, many directions", text: "Find beats and sound packs built around tabla, dhol, sitar and bansuri.", cta: "Start with tabla", href: "/beats?q=tabla" };
 const ways = [
-  { cover: covers.equalizer.src, badge: true, title: "Most played", heading: "Charts ranked by plays", text: "See the beats with the most plays on Soundfuel, across every genre.", href: "/beats?sort=popular" },
-  { cover: covers.tabla.src, badge: false, title: "Try this on tabla", heading: "One sound, many directions", text: "Start from an instrument instead of a genre. Find every beat that features tabla, dhol, sitar or bansuri.", href: "/beats?q=tabla" },
-  { cover: covers.studio.src, badge: true, title: "Publish instantly", heading: "Approved once, live always", text: "Producers apply once with a portfolio. After approval, every upload goes live on their storefront and in the marketplace.", href: "/apply" },
-];
-const faqs: [string, string][] = [
+  { cover: covers.city.src, eyebrow: "Charts", title: "Hear what's moving", text: "Discover the most played beats on Soundfuel, across every genre.", cta: "Explore charts", href: "/beats?sort=popular" },
+  { cover: covers.studio.src, eyebrow: "For creators", title: "Your sound belongs here", text: "Apply once with a portfolio. Approved producers upload beats and sound packs straight to their storefront.", cta: "Become a creator", href: "/apply" },
+];const faqs: [string, string][] = [
   ["What is Soundfuel?", "Soundfuel is a marketplace for original beats and sound packs from independent Indian producers, with clear licence terms on every listing."],
   ["Who uses Soundfuel?", "Independent artists, songwriters and content creators looking for beats with regional character, and producers who want a storefront for their work."],
   ["What can I find on Soundfuel?", "Beats across hip-hop, trap, R&B, lo-fi, Punjabi, cinematic and Indian classical styles, plus sound packs of original one-shots, loops and textures recorded on Indian instruments."],
@@ -78,22 +77,31 @@ export default function LandingPage({ trending, fresh, categories, collections, 
 
     <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "48rem" } as React.CSSProperties} aria-labelledby="why-title"><div className={styles.shell}>
       <CategoryShowcase categories={categories} heading={<div><h2 id="why-title" className={styles.h2}>Why artists start with Soundfuel</h2><p className={styles.lead}>{lowestPrice ? `Licences from ${formatPrice(lowestPrice)}. ` : ""}Clear terms on every listing.</p></div>} />
-      <ul className={styles.features}>{features.map(([title, text]) => <li key={title}><h3 className={styles.h3}>{title}</h3><p>{text}</p></li>)}</ul>
+      <ul className={styles.features}>{features.map(([Icon, title, text]) => <li key={title}><span className={styles.featureIcon} aria-hidden="true"><Icon size={18} strokeWidth={2.25} /></span><h3 className={styles.h3}>{title}</h3><p>{text}</p></li>)}</ul>
     </div></section>
 
     <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "55rem" } as React.CSSProperties} aria-labelledby="ways-title"><div className={styles.shell}>
-      <div className={styles.sectionHead}>
-        <div><h2 id="ways-title" className={styles.h2}>More ways to find your sound</h2><p className={styles.lead}>The latest features worth knowing about.</p></div>
-        <Link href="/beats?sort=newest" className={`soundfuel-button ${styles.cta}`}>Explore what&apos;s new</Link>
+      <div className={styles.sectionHead}><div><h2 id="ways-title" className={styles.h2}>More ways to find your sound</h2><p className={`${styles.lead} ${styles.waysLead}`}>Follow the charts. Start with an instrument. Share your own.</p></div></div>
+      <div className={styles.ways}>
+        <Link href={spotlight.href} className={styles.spotlight}>
+          <img src={spotlight.cover} alt="" loading="lazy" decoding="async" />
+          <span className={styles.spotlightText}>
+            <span className={styles.eyebrow}>{spotlight.eyebrow}</span>
+            <h3 className={styles.spotlightTitle}>{spotlight.title}</h3>
+            <span className={styles.wayText}>{spotlight.text}</span>
+            <span className={`soundfuel-button ${styles.wayCta}`}>{spotlight.cta}<ArrowRight size={16} aria-hidden="true" /></span>
+          </span>
+        </Link>
+        <ul className={styles.waysSide}>
+          {ways.map((way) => <li key={way.title}><Link href={way.href} className={styles.way}>
+            <span className={styles.wayArt}><img src={way.cover} alt="" loading="lazy" decoding="async" /></span>
+            <span className={styles.eyebrow}>{way.eyebrow}</span>
+            <h3 className={styles.wayTitle}>{way.title}</h3>
+            <span className={styles.wayText}>{way.text}</span>
+            <span className={`soundfuel-button ${styles.wayCta}`}>{way.cta}<ArrowRight size={16} aria-hidden="true" /></span>
+          </Link></li>)}
+        </ul>
       </div>
-      <ul className={styles.ways}>
-        {ways.map((way) => <li key={way.heading} className={styles.way}>
-          <div className={styles.wayArt}><img src={way.cover} alt="" loading="lazy" decoding="async" />{way.badge && <span className={styles.newBadge}>New</span>}<span className={styles.wayTitle}>{way.title}</span></div>
-          <h3 className={styles.h3}>{way.heading}</h3>
-          <p>{way.text}</p>
-          <Link href={way.href} className={`soundfuel-button ${styles.cta}`}>Learn more</Link>
-        </li>)}
-      </ul>
     </div></section>
 
     {collections.length >= 2 && <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "30rem" } as React.CSSProperties} aria-labelledby="collections-title"><div className={styles.shell}>
