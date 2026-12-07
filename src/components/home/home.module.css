@@ -127,7 +127,7 @@
 @media (min-width: 900px) { .ways { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
 .spotlight, .way { transition: transform 150ms var(--ease-out); }
 .spotlight:active, .way:active { transform: scale(.985); }
-.spotlight { position: relative; display: flex; align-items: flex-end; min-height: clamp(26rem, 44vw, 40rem); overflow: hidden; border-radius: 1.25rem; isolation: isolate; background: rgb(var(--panel)); color: rgb(255 255 255); }
+.spotlight { position: relative; display: flex; align-items: flex-end; min-height: 30rem; overflow: hidden; border-radius: 1.25rem; isolation: isolate; background: rgb(var(--panel)); color: rgb(255 255 255); }
 .spotlight img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
 .spotlight::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / .85), rgb(0 0 0 / .5) 38%, transparent 68%); }
 .spotlightText { display: grid; gap: .625rem; justify-items: start; padding: clamp(1.25rem, 3vw, 2.25rem); }
@@ -138,15 +138,15 @@
 .wayText { max-width: 34rem; color: rgb(var(--secondary)); font-size: clamp(.9375rem, 1.1vw, 1.0625rem); line-height: 1.5; }
 .spotlight .wayText { color: rgb(255 255 255 / .82); }
 .wayCta { gap: .375rem; margin-top: .5rem; min-height: 2.5rem !important; padding-inline: 1.125rem !important; font-size: .9375rem !important; }
-.waysSide { display: grid; }
-@media (min-width: 900px) { .waysSide { grid-auto-rows: 1fr; } }
+.waysSide { display: grid; align-content: start; }
 .waysSide > li + li { margin-top: clamp(1.25rem, 2.4vw, 1.75rem); padding-top: clamp(1.25rem, 2.4vw, 1.75rem); border-top: 1px solid var(--hairline); }
 .way { display: grid; align-content: start; justify-items: start; gap: .5rem; height: 100%; }
 .wayArt { width: 100%; aspect-ratio: 16 / 7; margin-bottom: .5rem; overflow: hidden; border-radius: .875rem; background: rgb(var(--panel)); }
 .wayArt img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
 .wayTitle { font-size: clamp(1.375rem, 2vw, 1.875rem); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
 @media (hover: hover) and (pointer: fine) { .spotlight:hover img, .way:hover .wayArt img { transform: scale(1.04); } }
-@media (max-width: 639px) { .spotlight { min-height: 30rem; border-radius: 1rem; } .wayArt { aspect-ratio: 16 / 9; } }
+@media (min-width: 900px) { .spotlight { min-height: 26rem; } .wayArt { aspect-ratio: 16 / 5; } .waysSide .wayText { font-size: .9375rem; } }
+@media (max-width: 639px) { .spotlight { min-height: 30rem; border-radius: 1rem; } .spotlight img { object-position: 68% center; } .wayArt { aspect-ratio: 16 / 9; } }
 @media (prefers-reduced-motion: reduce) { .spotlight img, .wayArt img { transition: none; } }
 
 /* ---------- Collections ---------- */
