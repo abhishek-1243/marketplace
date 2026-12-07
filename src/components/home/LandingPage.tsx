@@ -93,12 +93,14 @@ export default function LandingPage({ trending, fresh, categories, collections, 
           </span>
         </Link>
         <ul className={styles.waysSide}>
-          {ways.map((way) => <li key={way.title}><Link href={way.href} className={styles.way}>
-            <span className={styles.wayArt}><img src={way.cover} alt="" loading="lazy" decoding="async" /></span>
-            <span className={styles.eyebrow}>{way.eyebrow}</span>
-            <h3 className={styles.wayTitle}>{way.title}</h3>
-            <span className={styles.wayText}>{way.text}</span>
-            <span className={`soundfuel-button ${styles.wayCta}`}>{way.cta}<ArrowRight size={16} aria-hidden="true" /></span>
+          {ways.map((way) => <li key={way.title}><Link href={way.href} className={`${styles.spotlight} ${styles.compact}`}>
+            <img src={way.cover} alt="" loading="lazy" decoding="async" />
+            <span className={styles.spotlightText}>
+              <span className={styles.eyebrow}>{way.eyebrow}</span>
+              <h3 className={styles.wayTitle}>{way.title}</h3>
+              <span className={styles.wayText}>{way.text}</span>
+              <span className={`soundfuel-button ${styles.wayCta}`}>{way.cta}<ArrowRight size={16} aria-hidden="true" /></span>
+            </span>
           </Link></li>)}
         </ul>
       </div>

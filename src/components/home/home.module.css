@@ -123,44 +123,32 @@
 .featureIcon { display: inline-flex; align-items: center; justify-content: center; width: 3.25rem; height: 2.25rem; margin-bottom: 1rem; border-radius: 999px; background: rgb(var(--warm-white)); color: rgb(var(--ink)); }
 
 /* ---------- More ways ---------- */
-.ways { display: grid; gap: clamp(1.25rem, 2.4vw, 2rem); }
-@media (min-width: 900px) { .ways { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
-.spotlight, .way { transition: transform 150ms var(--ease-out); }
-.spotlight:active, .way:active { transform: scale(.985); }
-.spotlight { position: relative; display: flex; align-items: flex-end; min-height: 30rem; overflow: hidden; border-radius: 1.25rem; isolation: isolate; background: rgb(var(--panel)); color: rgb(255 255 255); }
+.ways { display: grid; gap: clamp(.875rem, 1.6vw, 1.25rem); }
+.spotlight { position: relative; display: flex; align-items: flex-end; width: 100%; min-height: 25rem; overflow: hidden; border-radius: 1.25rem; isolation: isolate; background: rgb(var(--panel)); color: rgb(255 255 255); transition: transform 150ms var(--ease-out); }
+.spotlight:active { transform: scale(.985); }
 .spotlight img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
-.spotlight::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / .85), rgb(0 0 0 / .5) 38%, transparent 68%); }
+.spotlight::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / .85), rgb(0 0 0 / .5) 42%, transparent 75%); }
 .spotlightText { display: grid; gap: .625rem; justify-items: start; padding: clamp(1.25rem, 3vw, 2.25rem); }
 .waysLead { color: rgb(var(--secondary)); font-weight: 400 !important; }
-.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--secondary)); }
-.spotlight .eyebrow { color: rgb(255 255 255 / .75); }
+.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .75); }
 .spotlightTitle { font-size: clamp(1.875rem, 3.4vw, 3rem); font-weight: 600; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
-.wayText { max-width: 34rem; color: rgb(var(--secondary)); font-size: clamp(.9375rem, 1.1vw, 1.0625rem); line-height: 1.5; }
-.spotlight .wayText { color: rgb(255 255 255 / .82); }
+.wayTitle { font-size: clamp(1.375rem, 1.8vw, 1.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -.03em; }
+.wayText { max-width: 34rem; color: rgb(255 255 255 / .82); font-size: clamp(.9375rem, 1.1vw, 1.0625rem); line-height: 1.5; }
 .wayCta { gap: .375rem; margin-top: .5rem; min-height: 2.5rem !important; padding-inline: 1.125rem !important; font-size: .9375rem !important; }
-.waysSide { display: grid; align-content: start; }
-.waysSide > li + li { margin-top: clamp(1.25rem, 2.4vw, 1.75rem); padding-top: clamp(1.25rem, 2.4vw, 1.75rem); border-top: 1px solid var(--hairline); }
-.way { display: grid; align-content: start; justify-items: start; gap: .5rem; height: 100%; }
-.wayArt { width: 100%; aspect-ratio: 16 / 7; margin-bottom: .5rem; overflow: hidden; border-radius: .875rem; background: rgb(var(--panel)); }
-.wayArt img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
-.wayTitle { font-size: clamp(1.375rem, 2vw, 1.875rem); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
-@media (hover: hover) and (pointer: fine) { .spotlight:hover img, .way:hover .wayArt img { transform: scale(1.04); } }
+.waysSide { display: grid; gap: clamp(.875rem, 1.6vw, 1.25rem); }
+.waysSide > li { display: flex; }
+.compact { min-height: 17rem; }
+.compact .spotlightText { gap: .5rem; padding: clamp(1.125rem, 2vw, 1.5rem); }
+@media (hover: hover) and (pointer: fine) { .spotlight:hover img { transform: scale(1.04); } }
 @media (min-width: 900px) {
-  .ways { min-height: clamp(30rem, 41vw, 38rem); }
+  .ways { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: clamp(30rem, 41vw, 38rem); }
   .spotlight { min-height: 0; }
-  .waysSide { grid-template-rows: repeat(2, minmax(min-content, 1fr)); gap: 2.5rem; }
-  .waysSide > li + li { position: relative; margin-top: 0; padding-top: 0; border-top: 0; }
-  .waysSide > li + li::before { content: ""; position: absolute; inset: -1.25rem 0 auto; border-top: 1px solid var(--hairline); }
-  .waysSide > li { display: flex; }
-  .way { display: flex; flex-direction: column; align-items: flex-start; gap: .375rem; width: 100%; min-height: 0; }
-  .wayArt { position: relative; flex: 1 1 auto; min-height: 5rem; aspect-ratio: auto; }
-  .wayArt img { position: absolute; inset: 0; }
-  .wayTitle { font-size: clamp(1.25rem, 1.6vw, 1.5rem); }
-  .waysSide .wayText { font-size: .875rem; }
-  .waysSide .wayCta { margin-top: .25rem; min-height: 2.25rem !important; }
+  .waysSide { grid-template-rows: repeat(2, minmax(min-content, 1fr)); }
+  .compact .wayText { font-size: .875rem; }
+  .compact .wayCta { margin-top: .25rem; min-height: 2.25rem !important; }
 }
-@media (max-width: 639px) { .spotlight { min-height: 25rem; border-radius: 1rem; } .spotlight img { object-position: 68% center; } .wayArt { aspect-ratio: 16 / 9; } }
-@media (prefers-reduced-motion: reduce) { .spotlight img, .wayArt img { transition: none; } }
+@media (max-width: 639px) { .spotlight { border-radius: 1rem; } .spotlight:not(.compact) { min-height: 25rem; } .spotlight:not(.compact) img { object-position: 68% center; } }
+@media (prefers-reduced-motion: reduce) { .spotlight img { transition: none; } }
 
 /* ---------- Collections ---------- */
 .collection { display: grid; gap: .25rem; }
@@ -224,5 +212,5 @@
    browser has rendered the section once; `auto` then remembers its real height, so the scrollbar stays stable. */
 /* --defer-size is the content height without the section padding (contain-intrinsic-size sizes the content box). */
 .deferred { content-visibility: auto; contain-intrinsic-block-size: auto var(--defer-size, 40rem); }
-@media (prefers-reduced-transparency: reduce) { .rank, .wayTitle, .railNext { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(var(--canvas)); } }
+@media (prefers-reduced-transparency: reduce) { .rank, .railNext { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(var(--canvas)); } }
 @media (prefers-contrast: more) { .headline { text-shadow: 0 0 2px black, 0 0 12px black; } .tile { opacity: .35; } }
