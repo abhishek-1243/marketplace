@@ -145,8 +145,21 @@
 .wayArt img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
 .wayTitle { font-size: clamp(1.375rem, 2vw, 1.875rem); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
 @media (hover: hover) and (pointer: fine) { .spotlight:hover img, .way:hover .wayArt img { transform: scale(1.04); } }
-@media (min-width: 900px) { .spotlight { min-height: 26rem; } .wayArt { aspect-ratio: 16 / 5; } .waysSide .wayText { font-size: .9375rem; } }
-@media (max-width: 639px) { .spotlight { min-height: 30rem; border-radius: 1rem; } .spotlight img { object-position: 68% center; } .wayArt { aspect-ratio: 16 / 9; } }
+@media (min-width: 900px) {
+  .ways { min-height: clamp(30rem, 41vw, 38rem); }
+  .spotlight { min-height: 0; }
+  .waysSide { grid-template-rows: repeat(2, minmax(min-content, 1fr)); gap: 2.5rem; }
+  .waysSide > li + li { position: relative; margin-top: 0; padding-top: 0; border-top: 0; }
+  .waysSide > li + li::before { content: ""; position: absolute; inset: -1.25rem 0 auto; border-top: 1px solid var(--hairline); }
+  .waysSide > li { display: flex; }
+  .way { display: flex; flex-direction: column; align-items: flex-start; gap: .375rem; width: 100%; min-height: 0; }
+  .wayArt { position: relative; flex: 1 1 auto; min-height: 5rem; aspect-ratio: auto; }
+  .wayArt img { position: absolute; inset: 0; }
+  .wayTitle { font-size: clamp(1.25rem, 1.6vw, 1.5rem); }
+  .waysSide .wayText { font-size: .875rem; }
+  .waysSide .wayCta { margin-top: .25rem; min-height: 2.25rem !important; }
+}
+@media (max-width: 639px) { .spotlight { min-height: 25rem; border-radius: 1rem; } .spotlight img { object-position: 68% center; } .wayArt { aspect-ratio: 16 / 9; } }
 @media (prefers-reduced-motion: reduce) { .spotlight img, .wayArt img { transition: none; } }
 
 /* ---------- Collections ---------- */

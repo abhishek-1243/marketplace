@@ -29,7 +29,7 @@ const features: [LucideIcon, string, string][] = [
 const spotlight = { cover: covers.tabla.src, eyebrow: "Instrument spotlight", title: "One sound, many directions", text: "Find beats and sound packs built around tabla, dhol, sitar and bansuri.", cta: "Start with tabla", href: "/beats?q=tabla" };
 const ways = [
   { cover: covers.city.src, eyebrow: "Charts", title: "Hear what's moving", text: "Discover the most played beats on Soundfuel, across every genre.", cta: "Explore charts", href: "/beats?sort=popular" },
-  { cover: covers.studio.src, eyebrow: "For creators", title: "Your sound belongs here", text: "Apply once with a portfolio. Approved producers upload beats and sound packs straight to their storefront.", cta: "Become a creator", href: "/apply" },
+  { cover: covers.studio.src, eyebrow: "For creators", title: "Your sound belongs here", text: "Apply once, then publish beats and sound packs to your storefront.", cta: "Become a creator", href: "/apply" },
 ];const faqs: [string, string][] = [
   ["What is Soundfuel?", "Soundfuel is a marketplace for original beats and sound packs from independent Indian producers, with clear licence terms on every listing."],
   ["Who uses Soundfuel?", "Independent artists, songwriters and content creators looking for beats with regional character, and producers who want a storefront for their work."],
