@@ -127,10 +127,11 @@
 .spotlight { position: relative; display: flex; align-items: flex-end; width: 100%; min-height: 25rem; overflow: hidden; border-radius: 1.25rem; isolation: isolate; background: rgb(var(--panel)); color: rgb(255 255 255); transition: transform 150ms var(--ease-out); }
 .spotlight:active { transform: scale(.985); }
 .spotlight img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
-.spotlight::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / .85), rgb(0 0 0 / .5) 42%, transparent 75%); }
+.spotlight::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / .55), rgb(0 0 0 / .18) 40%, transparent 62%); }
 .spotlightText { display: grid; gap: .625rem; justify-items: start; padding: clamp(1.25rem, 3vw, 2.25rem); }
-.waysLead { color: rgb(var(--secondary)); font-weight: 400 !important; }
-.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .75); }
+.eyebrow { position: absolute; top: clamp(1.25rem, 3vw, 2.25rem); left: clamp(1.25rem, 3vw, 2.25rem); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .78); }
+.compact .eyebrow { top: clamp(1.125rem, 2vw, 1.5rem); left: clamp(1.125rem, 2vw, 1.5rem); }
+.spotlight img { object-position: right center; }
 .spotlightTitle { font-size: clamp(1.875rem, 3.4vw, 3rem); font-weight: 600; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
 .wayTitle { font-size: clamp(1.375rem, 1.8vw, 1.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -.03em; }
 .wayText { max-width: 34rem; color: rgb(255 255 255 / .82); font-size: clamp(.9375rem, 1.1vw, 1.0625rem); line-height: 1.5; }
@@ -147,7 +148,7 @@
   .compact .wayText { font-size: .875rem; }
   .compact .wayCta { margin-top: .25rem; min-height: 2.25rem !important; }
 }
-@media (max-width: 639px) { .spotlight { border-radius: 1rem; } .spotlight:not(.compact) { min-height: 25rem; } .spotlight:not(.compact) img { object-position: 68% center; } }
+@media (max-width: 639px) { .spotlight { border-radius: 1rem; } .spotlight:not(.compact) { min-height: 25rem; } }
 @media (prefers-reduced-motion: reduce) { .spotlight img { transition: none; } }
 
 /* ---------- Collections ---------- */

@@ -27,6 +27,13 @@ export const covers = {
   contour: { src: "/images/covers/contour-forest.svg", label: "Abstract contour lines" },
 } as const;
 
+/** "More ways to find your sound" artwork. Kept out of `covers` so it is never used as a listing fallback. */
+export const sectionArt = {
+  spotlight: { src: "/images/ways/instrument-spotlight.webp", label: "Tabla on a dark background" },
+  charts: { src: "/images/ways/charts.svg", label: "Vinyl record in an orange sleeve" },
+  creators: { src: "/images/ways/for-creators.webp", label: "Studio condenser microphone in warm light" },
+} as const;
+
 export type CoverId = keyof typeof covers;
 export const coverIds = Object.keys(covers) as CoverId[];
 

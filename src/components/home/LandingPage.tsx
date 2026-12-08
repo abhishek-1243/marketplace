@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, AudioWaveform, ChevronDown, FileCheck2, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { CatalogCardItem } from "@/components/beats/BeatCard";
-import { covers } from "@/lib/cover-art";
+import { covers, sectionArt } from "@/lib/cover-art";
 import { formatPrice } from "@/lib/utils";
 import CategoryShowcase, { type CategoryTabs } from "./CategoryShowcase";
 import CollectionsRail, { type Collection } from "./CollectionsRail";
@@ -26,11 +26,12 @@ const features: [LucideIcon, string, string][] = [
   [FileCheck2, "Clear licence tiers", "Basic, Premium and Exclusive terms are shown on every beat before you reach checkout, so you know exactly what you can release."],
   [ShieldCheck, "Approved producers", "Every producer is reviewed once before they can sell. After approval their uploads go live, and you can follow them."],
 ];
-const spotlight = { cover: covers.tabla.src, eyebrow: "Instrument spotlight", title: "One sound, many directions", text: "Find beats and sound packs built around tabla, dhol, sitar and bansuri.", cta: "Start with tabla", href: "/beats?q=tabla" };
+const spotlight = { cover: sectionArt.spotlight.src, eyebrow: "Instrument spotlight", title: "One sound, many directions", text: "Find beats and sound packs built around tabla, dhol, sitar and bansuri.", cta: "Start with tabla", href: "/beats?q=tabla" };
 const ways = [
-  { cover: covers.city.src, eyebrow: "Charts", title: "Hear what's moving", text: "Discover the most played beats on Soundfuel, across every genre.", cta: "Explore charts", href: "/beats?sort=popular" },
-  { cover: covers.studio.src, eyebrow: "For creators", title: "Your sound belongs here", text: "Apply once, then publish beats and sound packs to your storefront.", cta: "Become a creator", href: "/apply" },
-];const faqs: [string, string][] = [
+  { cover: sectionArt.charts.src, eyebrow: "Charts", title: "Hear what's moving", text: "Discover the most played beats on Soundfuel, across every genre.", cta: "Explore charts", href: "/beats?sort=popular" },
+  { cover: sectionArt.creators.src, eyebrow: "For creators", title: "Your sound belongs here", text: "Apply once, then publish beats and sound packs to your storefront.", cta: "Become a creator", href: "/apply" },
+];
+const faqs: [string, string][] = [
   ["What is Soundfuel?", "Soundfuel is a marketplace for original beats and sound packs from independent Indian producers, with clear licence terms on every listing."],
   ["Who uses Soundfuel?", "Independent artists, songwriters and content creators looking for beats with regional character, and producers who want a storefront for their work."],
   ["What can I find on Soundfuel?", "Beats across hip-hop, trap, R&B, lo-fi, Punjabi, cinematic and Indian classical styles, plus sound packs of original one-shots, loops and textures recorded on Indian instruments."],
@@ -81,12 +82,12 @@ export default function LandingPage({ trending, fresh, categories, collections, 
     </div></section>
 
     <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "55rem" } as React.CSSProperties} aria-labelledby="ways-title"><div className={styles.shell}>
-      <div className={styles.sectionHead}><div><h2 id="ways-title" className={styles.h2}>More ways to find your sound</h2><p className={`${styles.lead} ${styles.waysLead}`}>Follow the charts. Start with an instrument. Share your own.</p></div></div>
+      <div className={styles.sectionHead}><div><h2 id="ways-title" className={styles.h2}>More ways to find your sound</h2></div></div>
       <div className={styles.ways}>
         <Link href={spotlight.href} className={styles.spotlight}>
           <img src={spotlight.cover} alt="" loading="lazy" decoding="async" />
+          <span className={styles.eyebrow}>{spotlight.eyebrow}</span>
           <span className={styles.spotlightText}>
-            <span className={styles.eyebrow}>{spotlight.eyebrow}</span>
             <h3 className={styles.spotlightTitle}>{spotlight.title}</h3>
             <span className={styles.wayText}>{spotlight.text}</span>
             <span className={`soundfuel-button ${styles.wayCta}`}>{spotlight.cta}<ArrowRight size={16} aria-hidden="true" /></span>
@@ -95,8 +96,8 @@ export default function LandingPage({ trending, fresh, categories, collections, 
         <ul className={styles.waysSide}>
           {ways.map((way) => <li key={way.title}><Link href={way.href} className={`${styles.spotlight} ${styles.compact}`}>
             <img src={way.cover} alt="" loading="lazy" decoding="async" />
+            <span className={styles.eyebrow}>{way.eyebrow}</span>
             <span className={styles.spotlightText}>
-              <span className={styles.eyebrow}>{way.eyebrow}</span>
               <h3 className={styles.wayTitle}>{way.title}</h3>
               <span className={styles.wayText}>{way.text}</span>
               <span className={`soundfuel-button ${styles.wayCta}`}>{way.cta}<ArrowRight size={16} aria-hidden="true" /></span>
