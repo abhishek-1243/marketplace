@@ -182,14 +182,14 @@
 .faqItem summary svg { flex-shrink: 0; transition: transform 250ms var(--ease-out); }
 .faqItem[open] summary svg { transform: rotate(180deg); }
 .faqItem p { max-width: 46rem; padding-bottom: 2rem; color: rgb(var(--slate)); line-height: 1.65; }
-.closing { position: relative; z-index: 2; margin-top: -6rem; padding-block: calc(var(--section-space) + 2.5rem) var(--section-space); background: rgb(var(--canvas)); clip-path: polygon(0 5rem, 75.7% 0, 100% 1.35rem, 100% 100%, 0 100%); text-align: center; overflow: hidden; }
+.closing { position: relative; z-index: 2; margin-top: -6rem; margin-bottom: -6rem; padding-block: calc(var(--section-space) + 2.5rem) calc(var(--section-space) + 6rem); background: rgb(var(--canvas)); clip-path: polygon(0 5rem, 75.7% 0, 100% 1.35rem, 100% 100%, 0 100%); text-align: center; overflow: hidden; }
 .closing .sectionHead { justify-content: center; margin-bottom: 2.25rem; }
 .closing .sectionHead > div:first-child { justify-items: center; }
 .shard { position: absolute; overflow: hidden; pointer-events: none; }
 .shard img { width: 100%; height: 100%; object-fit: cover; }
 .shardRight img { transform: scale(-1, -1); }
 .shardLeft { left: 0; bottom: 3rem; width: clamp(5rem, 9vw, 9rem); height: clamp(10rem, 22vw, 22rem); clip-path: polygon(0 0, 100% 55%, 0 100%); }
-.shardRight { right: 0; top: 7rem; bottom: calc((100% - 7rem) * -.25 - 7.5rem); width: clamp(6rem, 11vw, 11rem); clip-path: polygon(100% 0, 100% 100%, 28% 82%, 0 34%); }
+.shardRight { right: 0; top: 7rem; bottom: calc((100% - 7rem) * -.25); width: clamp(6rem, 11vw, 11rem); clip-path: polygon(100% 0, 100% 100%, 28% 82%, 0 34%); }
 
 @media (max-width: 699px) {
   .cards { padding-bottom: 2.5rem; }
@@ -208,7 +208,7 @@
   .band + .light { margin-top: -3rem; }
   .light { padding-top: calc(var(--section-space) + 1.25rem); clip-path: polygon(0 2.25rem, 24.6% 3rem, 100% 0, 100% 100%, 0 100%); }
   .faq { padding-bottom: calc(var(--section-space) + 4.5rem); }
-  .closing { margin-top: -4.5rem; padding-block: calc(var(--section-space) + 3rem) calc(var(--section-space) + .5rem); clip-path: polygon(0 3rem, 75.7% 0, 100% 1rem, 100% 100%, 0 100%); }
+  .closing { margin-top: -4.5rem; padding-block: calc(var(--section-space) + 3rem) calc(var(--section-space) + 6.5rem); clip-path: polygon(0 3rem, 75.7% 0, 100% 1rem, 100% 100%, 0 100%); }
   .closing .sectionHead { margin-bottom: 1.5rem; }
   .shard { display: none; }
 }@media (prefers-reduced-motion: reduce) { .track { animation: none; } }
