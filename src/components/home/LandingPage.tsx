@@ -28,8 +28,8 @@ const features: [LucideIcon, string, string][] = [
 ];
 const spotlight = { cover: sectionArt.spotlight.src, eyebrow: "Instrument spotlight", title: "One sound, many directions", text: "Find beats and sound packs built around tabla, dhol, sitar and bansuri.", cta: "Start with tabla", href: "/beats?q=tabla" };
 const ways = [
-  { cover: sectionArt.charts.src, eyebrow: "Charts", title: "Hear what's moving", text: "Discover the most played beats on Soundfuel, across every genre.", cta: "Explore charts", href: "/beats?sort=popular" },
-  { cover: sectionArt.creators.src, eyebrow: "For creators", title: "Your sound belongs here", text: "Apply once, then publish beats and sound packs to your storefront.", cta: "Become a creator", href: "/apply" },
+  { cover: sectionArt.charts.src, eyebrow: "Charts", title: "Hear what's moving", text: ["Discover the most played beats", "on Soundfuel, across every genre."], cta: "Explore charts", href: "/beats?sort=popular" },
+  { cover: sectionArt.creators.src, eyebrow: "For creators", title: "Your sound belongs here", text: ["Apply once, then publish beats", "and sound packs to your storefront."], cta: "Become a creator", href: "/apply" },
 ];
 const faqs: [string, string][] = [
   ["What is Soundfuel?", "Soundfuel is a marketplace for original beats and sound packs from independent Indian producers, with clear licence terms on every listing."],
@@ -82,7 +82,7 @@ export default function LandingPage({ trending, fresh, categories, collections, 
     </div></section>
 
     <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "55rem" } as React.CSSProperties} aria-labelledby="ways-title"><div className={styles.shell}>
-      <div className={styles.sectionHead}><div><h2 id="ways-title" className={styles.h2}>More ways to find your sound</h2></div></div>
+      <div className={styles.sectionHead}><div><h2 id="ways-title" className={styles.h2}>More ways to find your sound</h2><p className={`${styles.lead} ${styles.waysLead}`}>Follow the charts. Start with an instrument. Share your own.</p></div></div>
       <div className={styles.ways}>
         <Link href={spotlight.href} className={styles.spotlight}>
           <img src={spotlight.cover} alt="" loading="lazy" decoding="async" />
@@ -99,7 +99,7 @@ export default function LandingPage({ trending, fresh, categories, collections, 
             <span className={styles.eyebrow}>{way.eyebrow}</span>
             <span className={styles.spotlightText}>
               <h3 className={styles.wayTitle}>{way.title}</h3>
-              <span className={styles.wayText}>{way.text}</span>
+              <span className={styles.wayText}>{way.text.map((line, index) => <span key={line} className={styles.wayLine}>{index ? " " : ""}{line}</span>)}</span>
               <span className={`soundfuel-button ${styles.wayCta}`}>{way.cta}<ArrowRight size={16} aria-hidden="true" /></span>
             </span>
           </Link></li>)}
