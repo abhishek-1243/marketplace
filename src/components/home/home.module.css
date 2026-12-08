@@ -189,7 +189,7 @@
 .shard img { width: 100%; height: 100%; object-fit: cover; }
 .shardRight img { transform: scale(-1, -1); }
 .shardLeft { left: 0; bottom: 3rem; width: clamp(5rem, 9vw, 9rem); height: clamp(10rem, 22vw, 22rem); clip-path: polygon(0 0, 100% 55%, 0 100%); }
-.shardRight { right: 0; top: 7rem; bottom: calc((100% - 7rem) * -.25); width: clamp(6rem, 11vw, 11rem); clip-path: polygon(100% 0, 100% 100%, 28% 82%, 0 34%); }
+.shardRight { right: 0; top: 7rem; bottom: calc((100% - 7rem) * -.25 - 7.5rem); width: clamp(6rem, 11vw, 11rem); clip-path: polygon(100% 0, 100% 100%, 28% 82%, 0 34%); }
 
 @media (max-width: 699px) {
   .cards { padding-bottom: 2.5rem; }
