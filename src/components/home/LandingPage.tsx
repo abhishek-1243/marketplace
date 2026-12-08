@@ -121,7 +121,7 @@ export default function LandingPage({ trending, fresh, categories, collections, 
 
     <section className={styles.closing} aria-labelledby="closing-title">
       <span className={`${styles.shard} ${styles.shardLeft}`} aria-hidden="true"><img src={covers.sunset.src} alt="" loading="lazy" /></span>
-      <span className={`${styles.shard} ${styles.shardRight}`} aria-hidden="true"><img src={covers.monsoon.src} alt="" loading="lazy" /></span>
+      <span className={`${styles.shard} ${styles.shardRight}`} aria-hidden="true"><img src={covers.sunset.src} alt="" loading="lazy" /></span>
       <div className={styles.shell}>
         <div className={styles.sectionHead}><div><h2 id="closing-title" className={styles.h2}>Your next track starts here</h2><p className={styles.lead}>Everything you need for your next release.</p></div></div>
         <Link href="/beats" className={`soundfuel-button ${styles.cta} ${styles.wide}`}>Explore now</Link>
