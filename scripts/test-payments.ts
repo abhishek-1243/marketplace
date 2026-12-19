@@ -52,7 +52,9 @@ async function cashfree<T>(path: string, body?: unknown): Promise<T> {
 /** Starts a UPI QR payment for the session server-side and drives it to the given status with the sandbox simulator. */
 async function payInSandbox(paymentSessionId: string, status: "SUCCESS" | "FAILED" | "PENDING" | "USER_DROPPED") {
   const payment = await cashfree<{ cf_payment_id: string | number }>("/orders/sessions", { payment_session_id: paymentSessionId, payment_method: { upi: { channel: "qrcode" } } });
-  await cashfree("/simulate", { entity: "PAYMENTS", entity_id: String(payment.cf_payment_id), entity_simulation: { payment_status: status } });
+  // Cashfree requires an error code for unsuccessful outcomes; ISSUER_NOT_AVAILABLE is the one its API reference uses.
+  const errorCode = status === "FAILED" || status === "USER_DROPPED" ? { payment_error_code: "ISSUER_NOT_AVAILABLE" } : {};
+  await cashfree("/simulate", { entity: "PAYMENTS", entity_id: String(payment.cf_payment_id), entity_simulation: { payment_status: status, ...errorCode } });
   return String(payment.cf_payment_id);
 }
 
@@ -101,7 +103,7 @@ async function main() {
   const outsider = await upsertUser(`payments-outsider-${run}@soundfuel.test`, { username: `payments-outsider-${run}`, displayName: "Not A Tester", role: "ARTIST" });
   const [c1, c2, cAdmin, cOutsider] = await Promise.all([buyer1, buyer2, admin, outsider].map(cookieFor));
   const listing = await db.listing.create({
-    data: { producerId: producer.id, kind: "BEAT", title: `Sandbox beat ${run}`, slug: `sandbox-beat-${run}`, genre: "Test", status: "PUBLISHED", beat: { create: { bpm: 90, licensePlans: { create: [{ type: "BASIC", price: 499 }, { type: "EXCLUSIVE", price: 4999, isExclusive: true, masterRecordingLimit: 0 }] } } } },
+    data: { producerId: producer.id, kind: "BEAT", title: `Sandbox beat ${run}`, slug: `sandbox-beat-${run}`, genre: "Test", status: "PUBLISHED", rightsStatus: "DECLARED", aiDisclosure: "NONE", beat: { create: { bpm: 90, licensePlans: { create: [{ type: "BASIC", price: 499 }, { type: "EXCLUSIVE", price: 4999, isExclusive: true, masterRecordingLimit: 0 }] } } } },
     include: { beat: { include: { licensePlans: true } } },
   });
   created.listings.push(listing.id);
@@ -211,8 +213,11 @@ async function main() {
     const refund = await call(`/api/admin/orders/${paidOrderId}/refund`, cAdmin, { reason: "SUCCESS" });
     assert.equal(refund.status, 200, JSON.stringify(refund.data));
     assert.equal((await orderState(paidOrderId)).entitlement?.active, false, "Access is suspended as soon as the refund is requested");
+    // The refund webhook (re-checked against Cashfree) and the admin status check both finalise the refund.
+    await sendWebhook(signedWebhook({ type: "REFUND_STATUS_WEBHOOK", event_time: new Date().toISOString(), data: { refund: { refund_id: refund.data.refundId, order_id: paidOrderId, refund_status: "SUCCESS" } } }));
     const order = await waitFor("refund success", async () => {
-      await sendWebhook(signedWebhook({ type: "REFUND_STATUS_WEBHOOK", event_time: new Date().toISOString(), data: { refund: { refund_id: refund.data.refundId, order_id: paidOrderId, refund_status: "SUCCESS" } } }));
+      const check = await call(`/api/admin/orders/${paidOrderId}/refund`, cAdmin, { check: true });
+      assert.equal(check.status, 200, JSON.stringify(check.data));
       return orderState(paidOrderId);
     }, (value) => value.status === "REFUNDED", 120_000);
     assert.equal(order.payment?.status, "REFUNDED");
@@ -226,8 +231,13 @@ async function main() {
   await step("exclusive beat → simultaneous buyers cannot both purchase it", async () => {
     const [first, second] = await Promise.all([checkout(c1, exclusive.id), checkout(c2, exclusive.id)]);
     const statuses = [first.status, second.status].sort();
-    assert.deepEqual(statuses, [200, 409], "Only one buyer can hold the reservation");
-    const [winner, winnerCookie, loserCookie] = first.status === 200 ? [first, c1, c2] : [second, c2, c1];
+    assert.deepEqual(statuses, [200, 409], `Only one buyer can hold the reservation; got ${JSON.stringify([first, second])}`);
+    const [abandoned, winnerCookie, loserCookie] = first.status === 200 ? [first, c1, c2] : [second, c2, c1];
+    // The reservation holder abandons Cashfree's page and checks out again: they take over their own reservation.
+    const winner = await checkout(winnerCookie, exclusive.id);
+    assert.equal(winner.status, 200, JSON.stringify(winner.data));
+    assert.equal((await orderState(abandoned.data.orderId as string)).status, "CANCELLED", "The abandoned order is closed");
+    assert.equal((await checkout(loserCookie, exclusive.id)).status, 409, "Other buyers are still locked out");
     // The winner's reservation lapses and the other buyer reserves before the winner's payment lands.
     await db.beat.update({ where: { listingId: listing.id }, data: { exclusiveReservedUntil: new Date(Date.now() - 1000) } });
     const late = await checkout(loserCookie, exclusive.id);
@@ -238,6 +248,12 @@ async function main() {
     const lostOrder = await orderState(winner.data.orderId as string);
     assert.equal(lostOrder.entitlement, null, "The late payer gets no licence");
     assert.ok(lostOrder.payment?.refundStatus, "The late payment is refunded automatically");
+    // Paying the abandoned session later is also refunded, never fulfilled.
+    await payInSandbox(abandoned.data.paymentSessionId as string, "SUCCESS");
+    await waitFor("closed-order refund", () => verify(winnerCookie, abandoned.data.orderId as string), (value) => value.data.status === "CANCELLED");
+    const closed = await orderState(abandoned.data.orderId as string);
+    assert.equal(closed.entitlement, null);
+    assert.ok(closed.payment?.refundStatus, "A payment for a closed order is refunded automatically");
     await payInSandbox(late.data.paymentSessionId as string, "SUCCESS");
     await waitFor("exclusive sale", () => verify(loserCookie, late.data.orderId as string), (value) => value.data.status === "PAID");
     assert.equal(await db.order.count({ where: { item: { beatLicensePlanId: exclusive.id }, status: "PAID" } }), 1);

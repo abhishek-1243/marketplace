@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   attemptState, buildCreateOrderRequest, buildRefundRequest, canMovePayout, findVerifiedPayment, isFreshWebhook,
-  normaliseIndianMobile, payoutStateForSettlement, refundIdFor, refundOutcome, settlementWindow, webhookEventKey,
+  normaliseIndianMobile, payoutStateForSettlement, refundDefinitelyRejected, refundIdFor, refundOutcome, settlementWindow, webhookEventKey,
 } from "./cashfree-logic";
 
 const expected = { providerOrderId: "order123", amountInr: 1499, currency: "INR" };
@@ -41,12 +41,24 @@ test("orders are created from stored whole-rupee prices with the producer's exac
   assert.throws(() => buildCreateOrderRequest({ ...base, amountInr: 0, producerAmountInr: 0 }));
 });
 
-test("full refunds take the producer's share back from their vendor balance, with a stable refund ID", () => {
-  assert.deepEqual(buildRefundRequest({ orderId: "order123", amountInr: 1499, producerAmountInr: 1349, vendorId: "producer_1", note: "Exclusive already sold" }), {
-    refund_id: "rforder123", refund_amount: 1499, refund_note: "Exclusive already sold", refund_splits: [{ vendor_id: "producer_1", amount: 1349 }],
+test("full refunds take the vendor shares recorded on the Cashfree order back from their balances", () => {
+  assert.deepEqual(buildRefundRequest({ refundId: "rf1", amountInr: 1499, splits: [{ vendor_id: "producer_1", amount: 1349 }], note: "Exclusive already sold" }), {
+    refund_id: "rf1", refund_amount: 1499, refund_note: "Exclusive already sold", refund_splits: [{ vendor_id: "producer_1", amount: 1349 }],
   });
-  assert.equal(buildRefundRequest({ orderId: "o", amountInr: 10, producerAmountInr: 9, vendorId: null, note: "x" }).refund_note, "x..");
-  assert.equal(refundIdFor("c".repeat(60)).length, 40);
+  const noSplit = buildRefundRequest({ refundId: "rf2", amountInr: 10, splits: [{ vendor_id: "", amount: 5 }, { vendor_id: "v", amount: 0 }], note: "x" });
+  assert.equal(noSplit.refund_note, "x..");
+  assert.equal("refund_splits" in noSplit, false, "Empty or zero shares are not sent");
+  assert.throws(() => buildRefundRequest({ refundId: "rf3", amountInr: 10, splits: [{ vendor_id: "v", amount: 11 }], note: "too much" }));
+});
+
+test("each refund attempt gets a new alphanumeric ID of at most 40 characters", () => {
+  const order = "cm4x7k2p90000abcd1234efgh";
+  const first = refundIdFor(order, Date.parse("2026-12-19T10:00:00Z"));
+  const retry = refundIdFor(order, Date.parse("2026-12-19T10:05:00Z"));
+  assert.notEqual(first, retry);
+  for (const id of [first, retry, refundIdFor("c".repeat(60))]) assert.match(id, /^[A-Za-z0-9]{3,40}$/);
+  assert.equal(refundDefinitelyRejected(400), true);
+  for (const status of [408, 409, 429, 500, 502, 503]) assert.equal(refundDefinitelyRejected(status), false, String(status));
 });
 
 test("Indian mobile numbers are normalised to the 10 digits Cashfree requires", () => {

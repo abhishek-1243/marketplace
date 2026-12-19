@@ -3,12 +3,15 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendPurchaseEmail } from "@/lib/email";
 import {
-  attemptState, buildRefundRequest, canMovePayout, findVerifiedPayment, payoutStateForSettlement, refundOutcome,
-  settlementWindow, type PayoutState,
+  attemptState, buildRefundRequest, canMovePayout, findVerifiedPayment, payoutStateForSettlement, refundDefinitelyRejected,
+  refundIdFor, refundOutcome, settlementWindow, type PayoutState,
 } from "@/lib/cashfree-logic";
-import { createCashfreeRefund, fetchCashfreePayments, fetchCashfreeRefund, type CashfreeRefund } from "@/lib/cashfree";
+import { CashfreeApiError, createCashfreeRefund, fetchCashfreeOrder, fetchCashfreePayments, fetchCashfreeRefund, type CashfreeRefund } from "@/lib/cashfree";
 
 type Fulfilment = { orderId: string; providerPaymentId: string; method?: string };
+
+// Concurrent confirmations of one order queue on its row lock; leave room for that instead of Prisma's 5 s default.
+const TX_OPTIONS = { maxWait: 5_000, timeout: 15_000 };
 
 /**
  * Asks Cashfree for the order's payments and fulfils only on a SUCCESS payment whose order ID, amount and currency
@@ -40,7 +43,11 @@ export async function fulfillOrder(input: Fulfilment) {
     const order = await tx.order.findUnique({ where: { id: input.orderId }, include: { item: { include: { beatLicensePlan: true } }, payment: true } });
     if (!order?.item) throw new Error("Order not found");
     if (order.status === "PAID" || order.status === "REFUNDED") return { order, refundReason: null };
-    if (order.payment?.providerPaymentId === input.providerPaymentId) return { order, refundReason: null };
+    if (order.payment?.providerPaymentId === input.providerPaymentId) {
+      // Already recorded. A closed order whose automatic refund never started (e.g. Cashfree was unreachable) retries it.
+      const retry = order.status === "CANCELLED" && !order.payment.refundStatus;
+      return { order, refundReason: retry ? "Order closed before payment completed" : null };
+    }
     const captured = { status: "CAPTURED" as const, providerPaymentId: input.providerPaymentId, method: input.method, capturedAt: new Date() };
 
     const claimed = await tx.order.updateMany({ where: { id: order.id, status: "PENDING_PAYMENT" }, data: { status: "PAID" } });
@@ -74,13 +81,15 @@ export async function fulfillOrder(input: Fulfilment) {
     });
     await tx.auditLog.create({ data: { action: "ORDER_PAID", entityType: "Order", entityId: order.id, actorId: order.artistId, metadata: { providerPaymentId: input.providerPaymentId } } });
     return { order: paid, refundReason: null };
-  });
+  }, TX_OPTIONS);
 
   if (refundReason) {
     await requestRefund(result.id, refundReason);
     return result;
   }
   if (result.status === "PAID") {
+    // Guard against a silently failed commit (prisma#17303): fail so the webhook or buyer retry runs again.
+    if (!(await prisma.entitlement.findUnique({ where: { orderId: result.id }, select: { id: true } }))) throw new Error("Fulfilment did not commit");
     const details = await prisma.order.findUnique({ where: { id: result.id }, select: { artist: { select: { email: true, displayName: true } }, item: { select: { listing: { select: { title: true } } } } } });
     if (details?.item) void sendPurchaseEmail({ to: details.artist.email, buyerName: details.artist.displayName, beatTitle: details.item.listing.title, orderId: result.id }).catch((error) => console.error("Purchase email failed", error instanceof Error ? error.message : "unknown error"));
   }
@@ -88,13 +97,15 @@ export async function fulfillOrder(input: Fulfilment) {
 }
 
 /**
- * Requests a full refund once. Access is suspended while the refund is pending and restored if Cashfree rejects it.
- * The producer's share is taken back from their Easy Split vendor balance through refund_splits.
+ * Requests a full refund. Access is suspended while the refund is pending and restored if Cashfree rejects it.
+ * Each vendor's share, as recorded on the Cashfree order, is taken back from their Easy Split balance.
  */
 export async function requestRefund(orderId: string, reason: string, actorId?: string) {
-  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { payment: true, producer: { select: { cashfreeVendorId: true } } } });
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { payment: true } });
   if (!order?.payment?.providerPaymentId || !order.providerOrderId) throw new Error("Order has no captured payment to refund");
-  const body = buildRefundRequest({ orderId: order.id, amountInr: order.totalAmount, producerAmountInr: order.producerAmount, vendorId: order.producer.cashfreeVendorId, note: reason });
+  if (order.payment.refundStatus === "PENDING" || order.payment.refundStatus === "SUCCESS") return { refundId: order.payment.refundId, refundStatus: order.payment.refundStatus };
+  const remote = await fetchCashfreeOrder(order.providerOrderId);
+  const body = buildRefundRequest({ refundId: refundIdFor(order.id), amountInr: order.totalAmount, splits: remote.order_splits ?? [], note: reason });
   const started = await prisma.$transaction(async (tx) => {
     const claimed = await tx.payment.updateMany({
       where: { orderId: order.id, providerPaymentId: { not: null }, OR: [{ refundStatus: null }, { refundStatus: "FAILED" }] },
@@ -102,20 +113,36 @@ export async function requestRefund(orderId: string, reason: string, actorId?: s
     });
     if (claimed.count !== 1) return false;
     await tx.entitlement.updateMany({ where: { orderId: order.id }, data: { active: false, revokedAt: new Date() } });
-    await tx.auditLog.create({ data: { action: "REFUND_REQUESTED", entityType: "Order", entityId: order.id, actorId: actorId ?? null, metadata: { refundId: body.refund_id, amount: order.totalAmount, producerAdjustment: order.producerAmount, reason } } });
+    await tx.auditLog.create({ data: { action: "REFUND_REQUESTED", entityType: "Order", entityId: order.id, actorId: actorId ?? null, metadata: { refundId: body.refund_id, amount: order.totalAmount, refundSplits: body.refund_splits ?? [], reason } } });
     return true;
-  });
-  if (!started) return prisma.payment.findUnique({ where: { orderId: order.id }, select: { refundId: true, refundStatus: true } });
-  try {
-    const refund = await createCashfreeRefund(order.providerOrderId, body);
-    await applyRefund(refund);
-  } catch (error) {
-    await settleRefund(order.id, "FAILED");
-    throw error;
+  }, TX_OPTIONS);
+  if (started) {
+    try {
+      await createCashfreeRefund(order.providerOrderId, body);
+      await applyRefund({ refund_id: body.refund_id, order_id: order.providerOrderId });
+    } catch (error) {
+      // Only a definite rejection restores access. After a timeout or 5xx the refund may exist, so it stays pending
+      // until the refund webhook or an admin status check (syncRefund) resolves it.
+      if (error instanceof CashfreeApiError && refundDefinitelyRejected(error.status)) await settleRefund(order.id, "FAILED");
+      throw error;
+    }
   }
   return prisma.payment.findUnique({ where: { orderId: order.id }, select: { refundId: true, refundStatus: true } });
 }
 
+/** Re-reads a pending refund from Cashfree; for admins when no refund webhook arrived. */
+export async function syncRefund(orderId: string) {
+  const payment = await prisma.payment.findUnique({ where: { orderId }, select: { refundId: true, refundStatus: true, order: { select: { providerOrderId: true } } } });
+  if (!payment?.refundId || payment.refundStatus !== "PENDING" || !payment.order.providerOrderId) return payment?.refundStatus ?? null;
+  try {
+    return await applyRefund({ refund_id: payment.refundId, order_id: payment.order.providerOrderId });
+  } catch (error) {
+    if (!(error instanceof CashfreeApiError && error.status === 404)) throw error;
+    // Cashfree never created this refund (the request failed before reaching it).
+    await settleRefund(orderId, "FAILED");
+    return "FAILED" as const;
+  }
+}
 /** Applies a refund status, re-reading it from Cashfree so a forged or stale notification cannot change state. */
 export async function applyRefund(refund: Pick<CashfreeRefund, "refund_id" | "order_id">) {
   const payment = await prisma.payment.findUnique({ where: { refundId: refund.refund_id }, select: { orderId: true, refundStatus: true, order: { select: { providerOrderId: true, totalAmount: true } } } });
@@ -133,20 +160,23 @@ export async function applyRefund(refund: Pick<CashfreeRefund, "refund_id" | "or
 
 async function settleRefund(orderId: string, outcome: "SUCCESS" | "FAILED") {
   await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({ where: { id: orderId }, select: { status: true, producerAmount: true, payment: { select: { refundStatus: true } }, payout: { select: { status: true } } } });
-    if (!order || order.payment?.refundStatus !== "PENDING") return;
+    // Conditional claim: the refund webhook and an admin status check can arrive together; only one settles it.
+    const claimed = await tx.payment.updateMany({
+      where: { orderId, refundStatus: "PENDING" },
+      data: outcome === "SUCCESS" ? { status: "REFUNDED", refundStatus: "SUCCESS", refundedAt: new Date() } : { refundStatus: "FAILED" },
+    });
+    if (claimed.count !== 1) return;
+    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true, producerAmount: true, payout: { select: { status: true } } } });
     if (outcome === "SUCCESS") {
-      await tx.payment.update({ where: { orderId }, data: { status: "REFUNDED", refundStatus: "SUCCESS", refundedAt: new Date() } });
       if (order.status === "PAID") await tx.order.update({ where: { id: orderId }, data: { status: "REFUNDED" } });
       await tx.entitlement.updateMany({ where: { orderId }, data: { active: false, revokedAt: new Date() } });
       if (order.payout && canMovePayout(order.payout.status, "REVERSED", false)) await tx.payout.update({ where: { orderId }, data: { status: "REVERSED" } });
       await tx.auditLog.create({ data: { action: "ORDER_REFUNDED", entityType: "Order", entityId: orderId, metadata: { producerAdjustment: order.producerAmount } } });
     } else {
-      await tx.payment.update({ where: { orderId }, data: { refundStatus: "FAILED" } });
       if (order.status === "PAID") await tx.entitlement.updateMany({ where: { orderId }, data: { active: true, revokedAt: null } });
       await tx.auditLog.create({ data: { action: "REFUND_FAILED", entityType: "Order", entityId: orderId } });
     }
-  });
+  }, TX_OPTIONS);
 }
 
 type Settlement = { settlement_id?: string | number; vendor_id?: string; status?: string; utr?: string | null; payment_from?: string | null; payment_till?: string | null };
@@ -166,7 +196,8 @@ export async function applyVendorSettlement(eventType: string, settlement: Settl
   const payouts = await prisma.payout.findMany({
     where: {
       order: { producer: { cashfreeVendorId: settlement.vendor_id } },
-      OR: [{ providerRef: settlementId }, ...(window ? [{ providerRef: null, order: { status: "PAID" as const, payment: { capturedAt: { gte: window.from, lte: window.till } } } }] : [])],
+      // Unsettled payouts in the window, or ones whose earlier settlement failed (Cashfree pays them in a later one).
+      OR: [{ providerRef: settlementId }, ...(window ? [{ OR: [{ providerRef: null }, { status: "FAILED" as const }], order: { status: "PAID" as const, payment: { capturedAt: { gte: window.from, lte: window.till } } } }] : [])],
     },
     select: { orderId: true, status: true, providerRef: true },
   });
@@ -195,5 +226,5 @@ export async function releaseExclusiveReservation(orderId: string) {
       where: { listingId: order.item.listingId, exclusiveOrderId: order.id, exclusiveState: "RESERVED" },
       data: { exclusiveState: "AVAILABLE", exclusiveOrderId: null, exclusiveReservedAt: null, exclusiveReservedUntil: null },
     });
-  });
+  }, TX_OPTIONS);
 }

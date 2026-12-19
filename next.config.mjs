@@ -8,7 +8,7 @@ const contentSecurityPolicy = [
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' https://*.amazonaws.com https://sdk.cashfree.com https://sandbox.cashfree.com https://api.cashfree.com${isProduction ? '' : ' ws: wss:'}`,
-  "frame-src https://sdk.cashfree.com https://sandbox.cashfree.com https://api.cashfree.com",
+  "frame-src 'self' https:",
   "form-action 'self' https://accounts.google.com https://sandbox.cashfree.com https://api.cashfree.com",
   "frame-ancestors 'none'",
   "object-src 'none'",

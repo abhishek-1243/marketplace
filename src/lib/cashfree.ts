@@ -1,9 +1,9 @@
 import "server-only";
 import { Cashfree, CFEnvironment } from "cashfree-pg";
 import { env } from "@/lib/env";
-import { CASHFREE_API_VERSION, type CashfreePayment } from "@/lib/cashfree-logic";
+import { CASHFREE_API_VERSION, type CashfreePayment, type VendorShare } from "@/lib/cashfree-logic";
 
-export type CashfreeOrder = { order_id: string; cf_order_id?: string | number; order_status: string; order_amount: number; order_currency: string; payment_session_id?: string };
+export type CashfreeOrder = { order_id: string; cf_order_id?: string | number; order_status: string; order_amount: number; order_currency: string; payment_session_id?: string; order_splits?: VendorShare[] };
 export type CashfreeRefund = { refund_id: string; order_id: string; refund_status: string; refund_amount: number; cf_refund_id?: string | number };
 export type CashfreeVendor = { vendor_id: string; status: string; name?: string };
 

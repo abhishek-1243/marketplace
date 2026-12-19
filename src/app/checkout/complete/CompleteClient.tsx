@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Download, Loader2 } from "lucide-react";
 
-type State = "checking" | "paid" | "pending" | "failed" | "cancelled" | "missing";
+type State = "checking" | "paid" | "pending" | "failed" | "cancelled" | "refunded" | "missing";
 const POLL_MS = 3000;
 const MAX_POLLS = 40;
 
@@ -23,6 +23,7 @@ export default function CompleteClient({ orderId }: { orderId: string }) {
       if (response?.status === 404 || response?.status === 400) return setState("missing");
       if (result?.status === "PAID") return setState("paid");
       if (result?.status === "CANCELLED") return setState("cancelled");
+      if (result?.status === "REFUNDED") return setState("refunded");
       if (result?.attempt === "FAILED" || result?.attempt === "NONE") return setState("failed");
       setState("pending");
       if (polls < MAX_POLLS) setTimeout(check, POLL_MS);
@@ -51,8 +52,13 @@ export default function CompleteClient({ orderId }: { orderId: string }) {
       <Link href="/beats" className="soundfuel-button mt-6">Back to beats</Link>
     </>}
     {state === "cancelled" && <>
-      <h1 className="text-xl font-semibold">This exclusive was sold to another buyer</h1>
-      <p className="mt-2 text-sm text-secondary">Your payment completed after the reservation ended, so it is being refunded in full to the original payment method.</p>
+      <h1 className="text-xl font-semibold">This order closed before your payment completed</h1>
+      <p className="mt-2 text-sm text-secondary">For example, the exclusive was sold to another buyer or you started a newer checkout. If you paid for this order, the full amount is refunded to the original payment method.</p>
+      <Link href="/beats" className="soundfuel-button mt-6">Back to beats</Link>
+    </>}
+    {state === "refunded" && <>
+      <h1 className="text-xl font-semibold">This order was refunded</h1>
+      <p className="mt-2 text-sm text-secondary">The full amount has been returned to the original payment method, and the licence is no longer active.</p>
       <Link href="/beats" className="soundfuel-button mt-6">Back to beats</Link>
     </>}
     {state === "missing" && <>

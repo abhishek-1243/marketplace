@@ -109,19 +109,40 @@ export async function POST(req: NextRequest) {
       });
 
       if (plan.isExclusive) {
+        // A buyer returning after abandoning Cashfree's page takes over their own unpaid reservation. If the old
+        // session is paid later anyway, fulfilment finds that order cancelled and refunds it in full.
+        const ownPending = (await tx.order.findMany({
+          where: { artistId: artist.id, status: "PENDING_PAYMENT", id: { not: created.id }, item: { listingId: listing.id, beatLicensePlan: { isExclusive: true } } },
+          select: { id: true },
+        })).map((pending) => pending.id);
         // One conditional update per beat: of two simultaneous buyers, only one can hold the reservation.
         const reserved = await tx.beat.updateMany({
-          where: { listingId: listing.id, OR: [{ exclusiveState: "AVAILABLE" }, { exclusiveState: "RESERVED", exclusiveReservedUntil: { lt: new Date() } }] },
+          where: {
+            listingId: listing.id,
+            OR: [
+              { exclusiveState: "AVAILABLE" },
+              { exclusiveState: "RESERVED", exclusiveReservedUntil: { lt: new Date() } },
+              ...(ownPending.length ? [{ exclusiveState: "RESERVED" as const, exclusiveOrderId: { in: ownPending } }] : []),
+            ],
+          },
           data: { exclusiveState: "RESERVED", exclusiveOrderId: created.id, exclusiveReservedAt: new Date(), exclusiveReservedUntil: expiresAt },
         });
         if (reserved.count !== 1) throw new CheckoutError("The exclusive licence is currently reserved or sold");
+        if (ownPending.length) await tx.order.updateMany({ where: { id: { in: ownPending }, status: "PENDING_PAYMENT" }, data: { status: "CANCELLED" } });
       }
       return { ...created, listingId: listing.id, vendorId: listing.producer.cashfreeVendorId, expiresAt, buyer: { name: artist.legalName, email: artist.email, phone } };
-    });
+    }, { maxWait: 5_000, timeout: 15_000 });
   } catch (error) {
     if (error instanceof CheckoutError) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error("Checkout validation error", error instanceof Error ? error.message : "unknown error");
     return NextResponse.json({ error: "Checkout is unavailable. Please try again." }, { status: 500 });
+  }
+
+  // Prisma 5 can report success when a commit fails in a deferred trigger (prisma#17303); never create a
+  // Cashfree order for an order that is not actually in the database.
+  if (!(await prisma.order.findUnique({ where: { id: order.id }, select: { id: true } }))) {
+    console.error("Checkout transaction did not commit");
+    return NextResponse.json({ error: "Checkout was interrupted. Please try again." }, { status: 409 });
   }
 
   try {

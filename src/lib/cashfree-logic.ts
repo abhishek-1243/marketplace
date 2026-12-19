@@ -60,7 +60,8 @@ export function buildCreateOrderRequest(input: {
     order_currency: "INR",
     customer_details: {
       customer_id: input.customer.id,
-      customer_name: input.customer.name.slice(0, 100),
+      // Cashfree accepts 3–100 characters; a shorter legal name is left out rather than failing checkout.
+      ...(input.customer.name.trim().length >= 3 ? { customer_name: input.customer.name.trim().slice(0, 100) } : {}),
       customer_email: input.customer.email,
       customer_phone: input.customer.phone,
     },
@@ -72,18 +73,28 @@ export function buildCreateOrderRequest(input: {
   };
 }
 
-/** Full refund that also takes the producer's share back from their Easy Split balance. */
-export function buildRefundRequest(input: { orderId: string; amountInr: number; producerAmountInr: number; vendorId: string | null; note: string }) {
+export type VendorShare = { vendor_id?: string; amount?: number };
+
+/**
+ * Full refund. refund_splits take each vendor's share (as Cashfree recorded it on the order, not the producer's
+ * current vendor) back from their Easy Split balance.
+ */
+export function buildRefundRequest(input: { refundId: string; amountInr: number; splits: VendorShare[]; note: string }) {
+  const splits = input.splits.filter((split): split is { vendor_id: string; amount: number } => typeof split.vendor_id === "string" && split.vendor_id !== "" && typeof split.amount === "number" && split.amount > 0);
+  if (splits.reduce((sum, split) => sum + split.amount, 0) > input.amountInr) throw new Error("Vendor shares exceed the refund amount");
   return {
-    refund_id: refundIdFor(input.orderId),
+    refund_id: input.refundId,
     refund_amount: input.amountInr,
     refund_note: input.note.slice(0, 100).padEnd(3, "."),
-    ...(input.vendorId && input.producerAmountInr > 0 ? { refund_splits: [{ vendor_id: input.vendorId, amount: input.producerAmountInr }] } : {}),
+    ...(splits.length ? { refund_splits: splits.map((split) => ({ vendor_id: split.vendor_id, amount: split.amount })) } : {}),
   };
 }
 
-export const refundIdFor = (orderId: string) => `rf${orderId}`.slice(0, 40);
+/** A new ID per attempt, so a refund Cashfree rejected can be requested again. Alphanumeric, at most 40 characters. */
+export const refundIdFor = (orderId: string, now = Date.now()) => `rf${orderId.replace(/[^A-Za-z0-9]/g, "").slice(0, 28)}${now.toString(36)}`.slice(0, 40);
 
+/** Only a definite rejection proves Cashfree did not create the refund; timeouts and 5xx/429 may have created it. */
+export const refundDefinitelyRejected = (status: number) => status >= 400 && status < 500 && status !== 408 && status !== 409 && status !== 429;
 export const VENDOR_ID_PATTERN = /^[A-Za-z0-9_]{3,50}$/;
 export const INDIAN_MOBILE_PATTERN = /^[6-9]\d{9}$/;
 
