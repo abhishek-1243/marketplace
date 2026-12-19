@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { paymentEnvSchema } from "./payment-config";
+import { canUseCommerce, paymentEnvSchema } from "./payment-config";
 
 const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
@@ -22,3 +22,6 @@ const serverEnvSchema = z.object({
 });
 
 export const env = serverEnvSchema.and(paymentEnvSchema).parse(process.env);
+
+/** Checkout is available to everyone when live, to listed test accounts in sandbox, and to nobody otherwise. */
+export const commerceAllowed = (email?: string | null) => canUseCommerce(env, email);

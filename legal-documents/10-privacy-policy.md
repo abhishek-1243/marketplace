@@ -58,7 +58,7 @@ We process personal data:
   - Google (sign-in);
   - Amazon Web Services (file storage and email; region [[AWS REGION]]);
   - [[HOSTING PROVIDER, e.g. Railway]] (application and database hosting);
-  - [[PAYMENT PROVIDER, e.g. Razorpay]] (payments, payouts and verification);
+  - [[PAYMENT PROVIDER, e.g. Cashfree Payments]] (payments, payouts and verification);
   - [[OTHER PROCESSORS]].
 - **Rights holders and complainants:** limited information needed to resolve a copyright complaint, as described in
   the Copyright and Takedown Policy.

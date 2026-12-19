@@ -10,13 +10,13 @@ import { currentPath, useSignIn } from "@/store/sign-in";
 
 declare global {
   interface Window {
-    Razorpay: new (options: Record<string, unknown>) => { open: () => void; on: (event: string, cb: () => void) => void };
+    Cashfree?: (options: { mode: "sandbox" | "production" }) => { checkout: (options: { paymentSessionId: string; redirectTarget: "_self" }) => Promise<{ error?: { message?: string } }> };
   }
 }
 
 type Step = "license" | "agreement" | "payment" | "success";
 
-export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; paymentsEnabled: boolean }) {
+export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false, savedPhone = "" }: { beat: any; paymentsEnabled: boolean; sandbox?: boolean; savedPhone?: string }) {
   const { data: session } = useSession();
   const showSignIn = useSignIn((state) => state.show);
   const [step, setStep] = useState<Step>("license");
@@ -24,6 +24,7 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [phone, setPhone] = useState(savedPhone);
 
   if (paymentsEnabled && !session) {
     return (
@@ -43,53 +44,26 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
   }
 
   const beginPayment = async () => {
-    if (!paymentsEnabled || !selectedPlan || !window.Razorpay) return;
+    if (!paymentsEnabled || !selectedPlan) return;
+    if (!window.Cashfree) {
+      setError("The secure payment page is still loading. Please try again in a moment.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId: beat.id, licensePlanId: selectedPlan.id, acceptedAgreement: true }),
+        body: JSON.stringify({ listingId: beat.id, licensePlanId: selectedPlan.id, acceptedAgreement: true, phone }),
       });
       const checkout = await response.json();
       if (!response.ok) throw new Error(checkout.error || "Checkout failed");
 
-      const razorpay = new window.Razorpay({
-        key: checkout.keyId,
-        amount: checkout.amountPaise,
-        currency: checkout.currency,
-        name: "Soundfuel",
-        description: `${beat.title} — ${selectedPlan.type} licence`,
-        order_id: checkout.providerOrderId,
-        prefill: checkout.customer,
-        theme: { color: "#FF5E1F" },
-        handler: async (payment: Record<string, string>) => {
-          const verification = await fetch("/api/payments/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payment),
-          });
-          const result = await verification.json().catch(() => null);
-          if (result?.status === "CANCELLED") {
-            setError("This exclusive was sold to another buyer before your payment completed. Your payment is being refunded in full.");
-            setLoading(false);
-            return;
-          }
-          if (!verification.ok || result?.status !== "PAID") {
-            setError("Payment was received but verification is still pending. Check your library shortly.");
-            setLoading(false);
-            return;
-          }
-          setStep("success");
-          setLoading(false);
-        },
-      });
-      razorpay.on("payment.failed", () => {
-        setError("Payment was not completed. You can safely try again.");
-        setLoading(false);
-      });
-      razorpay.open();
+      // Cashfree's hosted checkout takes over the page, then returns to /checkout/complete, which asks the server
+      // to confirm the payment with Cashfree. Nothing here marks the order paid.
+      const result = await window.Cashfree({ mode: checkout.mode === "production" ? "production" : "sandbox" }).checkout({ paymentSessionId: checkout.paymentSessionId, redirectTarget: "_self" });
+      if (result?.error) throw new Error(result.error.message || "Payment could not be started");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed");
       setLoading(false);
@@ -98,7 +72,8 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
 
   return (
     <div className="max-w-xl mx-auto px-4 py-8">
-      {paymentsEnabled && <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />}
+      {paymentsEnabled && <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />}
+      {sandbox && <p className="mb-6 rounded-lg border border-accent-400/40 bg-accent-400/10 p-3 text-xs text-accent-300" role="status">Cashfree sandbox: test payments only. No real money moves.</p>}
       {!paymentsEnabled && <div className="surface rounded-xl p-5 mb-6" role="status">
         <h1 className="text-xl font-semibold mb-2">Payments coming soon</h1>
         <p className="text-sm text-secondary">Browse beats, compare prices and review licence details. Purchases and downloads will open when payments are available.</p>
@@ -199,7 +174,8 @@ export default function CheckoutClient({ beat, paymentsEnabled }: { beat: any; p
           <div className="p-4 surface rounded-xl mb-4">
             <div className="flex justify-between text-[13px]"><span className="text-muted">{selectedPlan.type} licence</span><span className="font-semibold">{formatPrice(selectedPlan.price)}</span></div>
           </div>
-          <p className="text-xs text-muted mb-4">UPI, cards and net banking are handled securely by Razorpay. Soundfuel never stores your payment credentials.</p>
+          <label className="mb-4 block text-[13px]"><span className="text-secondary">Mobile number for the payment receipt</span><input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" autoComplete="tel" placeholder="98765 43210" className="soundfuel-input mt-1.5 w-full" required /></label>
+          <p className="text-xs text-muted mb-4">UPI, cards and net banking are handled securely by Cashfree Payments. Soundfuel never stores your payment credentials. Your files unlock once Cashfree confirms the payment to Soundfuel.</p>
           <button onClick={beginPayment} disabled={loading} className="soundfuel-button w-full disabled:opacity-50">
             {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Opening payment…</> : <>Pay {formatPrice(selectedPlan.price)}</>}
           </button>

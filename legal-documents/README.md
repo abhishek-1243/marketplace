@@ -127,14 +127,14 @@ capped at ₹5,000 per order** (`PLATFORM_COMMISSION_BPS`, `PLATFORM_COMMISSION_
 - An exclusive purchase reserves the beat during checkout, then marks it sold and withdraws it; earlier non-exclusive licences continue.
 - Sound pack plans have: price, territory, commercial use, redistribution allowed, Content ID allowed.
 - Files unlock only after payment is captured. Downloads use short-lived signed links. Each order's licence text is stored with a SHA-256 hash.
-- Payments are planned through Razorpay; payments are currently disabled behind `PAYMENTS_ENABLED` / `COMMERCE_LAUNCH_APPROVED`.
+- Payments are planned through Cashfree Payments, with producer shares paid through Cashfree Easy Split; public payments are currently disabled behind `PAYMENTS_ENABLED` / `COMMERCE_LAUNCH_APPROVED`.
 - An internal completeness score affects ranking only and is not shown to producers or the public.
 
 If any of these change, update the matching documents.
 
 ## Questions for counsel
 
-1. **Entity and role:** is Soundfuel an intermediary (IT Act s.79) or does it act as the seller's agent for payments, and does the payments wording in 01/02 match the Razorpay product used (marketplace/Route)? Confirm payment-aggregator compliance sits with the gateway.
+1. **Entity and role:** is Soundfuel an intermediary (IT Act s.79) or does it act as the seller's agent for payments, and does the payments wording in 01/02 match the Cashfree product used (Payment Gateway with Easy Split vendors)? Confirm payment-aggregator compliance sits with the gateway.
 2. **Consumer Protection (E-Commerce) Rules 2020:** marketplace disclosures (seller details on listings, grievance officer, refund terms, no manipulated ranking). Is the ranking disclosure in 01 sufficient?
 3. **IT (Intermediary Guidelines and Digital Media Ethics Code) Rules 2021:** prohibited-content list (07), grievance timelines (14), takedown on orders.
 4. **Copyright Rules 2013, Rule 75:** confirm the notice, disable and 21-day court-order process in 08 and how it interacts with the intermediary safe harbour.

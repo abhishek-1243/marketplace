@@ -7,7 +7,7 @@ import { catalogSelect, publicCatalogWhere, serializeCatalogItem } from "@/lib/c
 import BeatCard from "@/components/beats/BeatCard";
 import SaveSoundButton from "@/components/beats/SaveSoundButton";
 import { formatPrice } from "@/lib/utils";
-import { env } from "@/lib/env";
+import { commerceAllowed } from "@/lib/env";
 import type { Metadata } from "next";
 
 export async function listingMetadata(listingId: string, kind: "BEAT" | "SOUND_PACK"): Promise<Metadata> {
@@ -45,7 +45,7 @@ export default async function ListingDetail({ listingId, kind }: { listingId: st
         </dl>
         {sound.aiDisclosure === "ASSISTED" && <p className="mt-4 text-xs text-muted">Producer declares AI-assisted production tools. Substantially generated audio is not eligible for this catalog.</p>}
         <div className="mt-7 flex flex-wrap items-center gap-3">{publiclyAvailable && <SaveSoundButton listingId={sound.id} initialSaved={Boolean(saved)} />}
-          {publiclyAvailable && env.PAYMENTS_ENABLED && !pack ? <Link className="soundfuel-button" href={`/checkout/${sound.id}`}>Review licence</Link> : <button disabled className="soundfuel-button disabled:cursor-not-allowed disabled:opacity-50">Purchases opening later</button>}
+          {publiclyAvailable && commerceAllowed(session?.user.email) && !pack ? <Link className="soundfuel-button" href={`/checkout/${sound.id}`}>Review licence</Link> : <button disabled className="soundfuel-button disabled:cursor-not-allowed disabled:opacity-50">Purchases opening later</button>}
         </div>
         <p className="mt-3 text-xs text-muted">Catalog preview. Listening does not grant a licence or access to production files.</p>
       </section>

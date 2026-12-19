@@ -48,7 +48,7 @@ Updated: 2 November 2026.
 
 Messaging, subscription billing, paid promotion, referral payouts, direct-versus-marketplace sales attribution, distribution, custom domains, automatic copyright clearance and acoustic AI or stolen-beat detection are not implemented. Cashfree is not integrated.
 
-Razorpay and order-related modules remain in the repository, but that does not make commerce ready for activation. Existing paid entitlements remain readable; the preview creates no new paid entitlements. Prices are indicative whole-INR amounts, not charges or accepted licences.
+Cashfree checkout can be tested in sandbox by listed test accounts (section 18); public commerce stays off. Existing paid entitlements remain readable; the preview creates no new paid entitlements. Prices are indicative whole-INR amounts, not charges or accepted licences.
 
 ## 2 Architecture and request flow
 
@@ -66,7 +66,7 @@ The application is a single Next.js project, not a separate frontend and backend
 | Playback state | Zustand in the browser |
 | Media | AWS SDK, private S3 objects and expiring signed links |
 | Artwork | S3 `profile/` objects served through configured CloudFront |
-| Dormant integrations | Razorpay orders and transfers; SES purchase email |
+| Payment integrations | Cashfree Payment Gateway + Easy Split (sandbox-testable, public switches off); SES purchase email |
 
 ```text
 Browser
@@ -237,7 +237,8 @@ All paths in this table are under `src/lib/`.
 | `web-url.ts` | HTTP/HTTPS protocol restriction for portfolio and listing artwork URLs |
 | `utils.ts` | Class merging, INR formatting, display numbers, slugs and dormant commission calculation |
 | `contracts.ts` | Existing beat licence snapshot and plain-text agreement with SHA-256 content hash |
-| `razorpay.ts` | Guarded Razorpay REST calls, HMAC verification and transfer reversal |
+| `cashfree.ts` | Guarded Cashfree REST calls (orders, payments, refunds, vendors) and SDK webhook verification |
+| `cashfree-logic.ts` | Pure payment rules: verification, order/refund payloads, webhook freshness and dedupe, settlement mapping |
 | `orders.ts` | Transactional fulfilment and exclusive-reservation release for future commerce |
 | `email.ts` | SES purchase email; no-op when payments or the sender are absent |
 
@@ -287,7 +288,7 @@ PaymentEvent stores provider event IDs separately
 AuditLog records selected administrative and order actions
 ```
 
-`User.role` and `User.producerStatus` answer different questions. The legacy `User.verified` flag is not a replacement for `producerStatus = APPROVED`. Prices are whole INR integers; Razorpay conversion to paise happens at the provider boundary. A stored `BeatLicensePlan` is not evidence that someone purchased or accepted it.
+`User.role` and `User.producerStatus` answer different questions. The legacy `User.verified` flag is not a replacement for `producerStatus = APPROVED`. Prices are whole INR integers; Cashfree takes rupee amounts; comparisons are done in paise. A stored `BeatLicensePlan` is not evidence that someone purchased or accepted it.
 
 Some relationships have cascading deletes, while transaction relationships preserve references. There is no account-deletion workflow implementing retention or order preservation. Do not delete users/listings directly in production without reviewing dependent records and retention requirements.
 
@@ -473,8 +474,9 @@ Handlers live beneath `src/app/api/`. Bodies are JSON unless stated otherwise. N
 | PATCH `/api/admin/listings/[listingId]` | Admin; publication, rights, discovery and feedback |
 | PATCH `/api/admin/users/[userId]/payout-account` | Disabled with `503 PAYMENTS_DISABLED`; future admin linked-account configuration |
 | POST `/api/checkout` | Disabled with `503 PAYMENTS_DISABLED`; dormant order creation |
-| POST `/api/payments/verify` | Disabled with `503 PAYMENTS_DISABLED`; dormant payment signature path |
-| POST `/api/webhooks/razorpay` | Disabled with `503 PAYMENTS_DISABLED`; future signed provider events |
+| POST `/api/payments/verify` | `503 PAYMENTS_DISABLED` unless commerce is on; confirms the buyer's order with Cashfree |
+| POST `/api/webhooks/cashfree` | `503 PAYMENTS_DISABLED` unless commerce is on; SDK-verified Cashfree events |
+| POST `/api/admin/orders/[orderId]/refund` | `503 PAYMENTS_DISABLED` unless commerce is on; admin full refund |
 | GET `/api/orders/[orderId]/agreement` | Authenticated buyer or producer on that order; plain-text agreement and hash |
 | GET `/api/orders/[orderId]/download/[assetType]` | Buyer with PAID order and active entitlement; allowed MP3/WAV/STEMS only |
 | GET `/api/health` | Liveness response; no dependency check |
@@ -504,7 +506,8 @@ Copy variable names from [`.env.example`](../.env.example). Values belong in an 
 | `AWS_SES_FROM_EMAIL` | Not needed for preview; purchase email also requires payments enabled |
 | `PAYMENTS_ENABLED` | Keep literal `false` |
 | `COMMERCE_LAUNCH_APPROVED` | Keep literal `false`; independent safety gate |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Leave empty for preview; both payment switches are required before credential checks enable commerce |
+| `CASHFREE_ENVIRONMENT`, `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Sandbox keys for testing; production keys only for the public launch. The secret also verifies webhooks |
+| `CASHFREE_SANDBOX_CHECKOUT`, `CASHFREE_SANDBOX_TESTERS` | Sandbox checkout for the listed accounts only; keep false in production |
 | `PLATFORM_COMMISSION_BPS` | Dormant commission setting; default 1000 basis points, or 10 percent |
 | `PLATFORM_COMMISSION_CAP_INR` | Dormant cap; default INR 5000 |
 | `LEGAL_TEMPLATE_VERSION` | Parsed legacy setting; new plans currently use schema defaults rather than automatically taking this variable |
@@ -641,31 +644,36 @@ Start from the agreed branch, inspect local changes and applicable repository in
 
 For a new field, update the Prisma model/migration if persisted, the relevant validation schema, API write allowlist, public DTO if appropriate, UI, tests and handbook. Do not expose every new column automatically. For a new rule, update both write-side validation and read-side eligibility where required.
 
-## 18 Disabled commerce architecture
+## 18 Commerce architecture (Cashfree)
 
 ### Gate semantics
 
-Effective `env.PAYMENTS_ENABLED` is true only when both `PAYMENTS_ENABLED` and `COMMERCE_LAUNCH_APPROVED` are literal `"true"`. Missing flags default false. Keys alone or either single switch cannot enable purchases. When both are true, all four Razorpay values must exist and public/server key IDs must match.
+`env.COMMERCE_MODE` is `off`, `sandbox` or `live` (`src/lib/payment-config.ts`).
 
-In preview, checkout redirects to listing details. Checkout, verification, provider webhook POSTs and payout-account PATCH return `503` with `PAYMENTS_DISABLED` before doing financial work. The normal preview pages do not load Razorpay's external checkout script. Historical agreement and entitled-download endpoints remain available; the two switches do not revoke existing valid purchases.
+- **live:** both `PAYMENTS_ENABLED` and `COMMERCE_LAUNCH_APPROVED` are literal `"true"`, `CASHFREE_ENVIRONMENT=production` and production keys are set (a `TEST…` App ID is refused). Everyone can buy.
+- **sandbox:** `CASHFREE_SANDBOX_CHECKOUT=true` with `CASHFREE_ENVIRONMENT=sandbox` and `TEST…` keys. Only accounts listed in `CASHFREE_SANDBOX_TESTERS` see the licence button, checkout and verification; everyone else gets the same `503 PAYMENTS_DISABLED` as the public preview. Sandbox cannot be combined with live. The public switches stay false.
+- **off:** the default. Checkout redirects to listing details; checkout, verification, webhook, payout-vendor PATCH and refund POST return `503 PAYMENTS_DISABLED` before auth or database work, and no page loads Cashfree's script. Historical agreements and entitled downloads stay available.
 
-### Existing but inactive transaction sequence
+### Transaction sequence
 
-1. Checkout validates an active beat plan, artist onboarding, legal names, non-self purchase and a producer linked account.
-2. A transaction creates a pending order, stored licence snapshot, agreement/acceptance/hash and payment record. Exclusive checkout reserves the beat for 15 minutes.
-3. The Razorpay adapter creates the provider order with INR converted to paise and a producer transfer instruction. Provider creation failure releases/cancels the local reservation.
-4. The verification endpoint checks a checkout HMAC; the webhook verifies its raw-body HMAC and provider event ID. Both can invoke `fulfillOrder`.
-5. Fulfilment updates payment/order state, creates an entitlement, records the payout and audit entry, and marks an exclusively reserved beat sold. Email is attempted after the transaction without blocking the response.
-6. A licensed download checks the buyer, PAID order, active entitlement and file-inclusion flags, logs the access and signs a short-lived URL. `PACK` is explicitly not accepted by this endpoint.
+1. `POST /api/checkout` validates an active beat plan, onboarding, legal names, non-self purchase, an INR price, a linked Easy Split vendor (`User.cashfreeVendorId`) and a 10-digit Indian mobile (Cashfree requires `customer_phone`). Prices come only from the stored plan.
+2. One transaction creates the pending order, licence snapshot, agreement/acceptance/hash and payment record. An exclusive plan is reserved with a single conditional update, so only one of two simultaneous buyers succeeds; the reservation and Cashfree order both expire after 20 minutes.
+3. `src/lib/cashfree.ts` creates the Cashfree order (`x-api-version` pinned in `cashfree-logic.ts`) with `order_id` = our order ID and `order_splits` = the producer's exact share. The browser receives only the `payment_session_id` and opens Cashfree's hosted checkout (JS SDK v3, `_self` redirect).
+4. Cashfree returns the buyer to `/checkout/complete?order_id=…`, which calls `POST /api/payments/verify`. The server checks ownership, fetches the order's payments from Cashfree and fulfils only on a `SUCCESS` payment whose order ID, amount and currency match (`findVerifiedPayment`). Browser-reported success is never used.
+5. `POST /api/webhooks/cashfree` verifies `x-webhook-signature` with Cashfree's SDK (`PGVerifyWebhookSignature`, error analytics disabled) over the raw body, rejects timestamps older than 72 hours or in the future, and de-duplicates on `x-idempotency-key` (body hash fallback). Payment events re-run the same server-side verification, so the order completes even if the buyer never returns.
+6. `fulfillOrder` claims `PENDING_PAYMENT → PAID` with a conditional update, so duplicate or concurrent confirmations create one entitlement. A payment for a cancelled/expired order, or an exclusive whose reservation was lost, is cancelled and refunded in full automatically.
+7. Refunds (`POST /api/admin/orders/[id]/refund`, admin only) are full refunds with `refund_splits` taking the producer's share back from their vendor balance. Access is suspended when requested; `REFUND_STATUS_WEBHOOK` (re-read from Cashfree) marks the order `REFUNDED` and the payout `REVERSED`, or restores access if Cashfree rejects it.
+8. `VENDOR_SETTLEMENT_*` webhooks are stored in `VendorSettlement` and move the vendor's payouts captured in the settlement's IST date range (`PROCESSING → PAID`, failed/bank-reversed settlements → `FAILED`). Cashfree's split/settlement report remains the authoritative per-order record.
+9. A licensed download checks the buyer, PAID order, active entitlement and file-inclusion flags.
 
-The agreement is currently plain text, not a PDF or external e-signature document. Its hash evidences content integrity, not legal review. Existing non-exclusive licence survival is expressed in the template; it is not a copyright assignment implementation.
+### Testing
 
-### Required work before any activation
+- Unit tests: `payment-config.test.ts` (gates) and `cashfree-logic.test.ts` (verification, splits, refunds, webhook freshness/dedupe, settlements).
+- Sandbox end-to-end checklist: `npx tsx --env-file=.env scripts/test-payments.ts` against a running server, a `_test` database and an ACTIVE sandbox vendor (`PAYMENT_TEST_VENDOR_ID`). It covers success, failed/pending, browser-closed (webhook), duplicate/delayed webhooks, split amounts, settlement, refund and simultaneous exclusive buyers.
 
-The verification endpoint currently fulfils after a valid signature without independently fetching and checking captured payment status, amount and currency. Transfer events are tracked, but `transfer.processed` is mapped to `Payout.PAID`, which is not reliable proof of bank settlement. Refund handling assumes full producer reversal with an available transfer reference; partial refunds, retries and reconciliation need further design. Provider event IDs are unique, but financial side effects and final event recording are not one atomic transaction; concurrency and out-of-order cases still need robust tests.
+### Before going live
 
-There is no scheduled reservation-expiry/financial-reconciliation worker. New sound-pack commercial contracts and download entitlements are incomplete. Commission defaults do not implement direct-versus-marketplace attribution. The legal template version environment variable does not automatically update stored plans. Do not enable both switches merely to demonstrate a button: payment capture, exclusive concurrency, refunds, reversals, bank settlement, tax/invoices, producer terms and counsel-approved contracts require a separately verified release.
-
+Production Easy Split activation and vendor KYC, counsel-approved producer terms and contracts, GST invoices, sound-pack licences and downloads, partial refunds and disputes, a reconciliation job for orders left pending, and a second successful payment on an already-paid order (rare) all still need work. Enabling the two public switches is a separate, verified release.
 ## 19 Security and operating boundaries
 
 ### Boundaries to preserve

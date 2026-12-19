@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 const port = 3101;
 const origin = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
-  env: { ...process.env, PAYMENTS_ENABLED: "false", COMMERCE_LAUNCH_APPROVED: "false" },
+  env: { ...process.env, PAYMENTS_ENABLED: "false", COMMERCE_LAUNCH_APPROVED: "false", CASHFREE_SANDBOX_CHECKOUT: "false" },
   stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
 });
 // Suppress application logs: they can contain environment-specific diagnostics.
@@ -26,7 +26,8 @@ try {
   assert.ok(ready, "Server must start within 45 seconds");
   for (const [path, method] of [
     ["/api/checkout", "POST"], ["/api/payments/verify", "POST"],
-    ["/api/webhooks/razorpay", "POST"], ["/api/admin/users/smoke-user/payout-account", "PATCH"],
+    ["/api/webhooks/cashfree", "POST"], ["/api/admin/users/smoke-user/payout-account", "PATCH"],
+    ["/api/admin/orders/smoke-order/refund", "POST"],
   ]) {
     const response = await request(path, { method, headers: { "Content-Type": "application/json" }, body: "{}" });
     assert.equal(response.status, 503, `${path} must be disabled before auth, body validation or DB mutation`);
@@ -35,7 +36,7 @@ try {
   for (const path of ["/apply", "/register", "/contact", "/terms", "/privacy"]) {
     const response = await request(path);
     assert.equal(response.status, 200, `${path} should render`);
-    assert.doesNotMatch(await response.text(), /<script[^>]+src=["'][^"']*checkout\.razorpay\.com/i);
+    assert.doesNotMatch(await response.text(), /<script[^>]+src=["'][^"']*sdk\.cashfree\.com/i);
   }
   const checkout = await request("/checkout/smoke-listing", { redirect: "manual" });
   assert.equal(checkout.status, 307);

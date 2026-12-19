@@ -44,7 +44,7 @@ test("existing policy URLs and the footer point at the published documents", () 
 });
 
 test("placeholders resolve to configured values, suggested defaults, or stay unconfirmed", () => {
-  assert.equal(resolvePlaceholder("PAYMENT PROVIDER, e.g. Razorpay", { "PAYMENT PROVIDER": "Razorpay" }), "Razorpay");
+  assert.equal(resolvePlaceholder("PAYMENT PROVIDER, e.g. Cashfree Payments", { "PAYMENT PROVIDER": "Cashfree Payments" }), "Cashfree Payments");
   assert.equal(resolvePlaceholder("NOTICE DAYS, e.g. 15", {}), "15");
   assert.equal(resolvePlaceholder("REVIEW WINDOW DAYS, default 14", {}), "14");
   assert.equal(resolvePlaceholder("COMPANY LEGAL NAME", {}), null);

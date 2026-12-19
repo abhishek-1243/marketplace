@@ -16,7 +16,7 @@ No fees are collected. Indicative prices start at ₹499. Existing commission co
 | Producer | Portfolio application, approval once, profile, 100-listing limit, private file upload, metadata edits and feedback |
 | Trust | Rights warranty timestamp, sample/AI declarations, private clearance notes, restriction and appeal via support |
 | Operations | Producer approval/suspension, post-publication moderation, internal readiness score for ranking and audit records |
-| Payments | Disabled checkout/order creation, verification, webhooks and payout configuration; no Razorpay script in preview pages |
+| Payments | Public checkout disabled; Cashfree sandbox checkout only for listed test accounts; no Cashfree script on public preview pages |
 | Policies | Contact, terms, privacy, copyright, delivery and refund pages; preview status disclosed |
 
 Not in MVP: messaging, paid ads, shadowbanning, subscriptions, affiliate/referral payouts, automated rights clearance, AI/stolen-beat detection, music distribution, collaboration projects, custom domains, recommendations based on user tracking, and commercial sound-pack licensing.
@@ -65,7 +65,7 @@ Key routes: `/`, `/beats`, `/sound-packs`, `/beats/[listingId]`, `/sound-packs/[
 - Upload a beat and a pack using configured S3 CORS, verify preview playback and ensure no master/ZIP is reachable publicly. Test wrong types, oversized uploads and reused PUT URLs. Listen to real previews; check pack manifests and permissions operationally.
 - Confirm new listings (original and sampled) appear in search/home immediately, ranked by readiness; metadata edits keep them live; admin storefront-only/unpublish/restrict decisions take effect; suspended producers disappear from discovery.
 - Confirm numeric scores, evidence and private asset keys are absent from public HTML/API responses. Test saved sounds, follows, filters, pagination and mobile player.
-- Confirm checkout POST, payment verification, webhook POST and payout configuration all return 503 while disabled; adding keys alone must not change this. Verify no Razorpay network/script requests occur when browsing preview pages.
+- Confirm checkout POST, payment verification, webhook POST and payout configuration all return 503 while disabled; adding keys alone must not change this. Verify no Cashfree network/script requests occur when browsing preview pages.
 - Verify HTTPS callback, support inbox, policies, S3 restrictions, host secrets, managed rate limits, backups and logs. No real service connections are provisioned by the code changes.
 - Review rights handling and policies with counsel. This catalog does not provide automatic legal certification.
 

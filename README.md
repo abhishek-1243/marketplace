@@ -1,6 +1,6 @@
 # Soundfuel — curated catalog MVP
 
-A simple, warm-dark and orange discovery platform for original Indian beats and sound packs. **This release is a catalog preview, not a transactional marketplace. Razorpay, checkout, payment verification, webhooks and payout configuration remain disabled.**
+A simple, warm-dark and orange discovery platform for original Indian beats and sound packs. **This release is a catalog preview, not a transactional marketplace. Public checkout stays disabled; Cashfree checkout can be tested in sandbox by listed test accounts only.**
 
 See [the final MVP specification](docs/MVP.md) for scope, moderation rules, routes and launch acceptance checks.
 
@@ -30,7 +30,7 @@ npm run db:deploy
 npm run dev
 ```
 
-Required: PostgreSQL URL, random NextAuth secret (32+ characters), Google OAuth credentials, application URLs, AWS region and a real support email. S3 is needed for media; without a bucket the website can run but uploads/previews return an unavailable response. CloudFront is needed only for profile/cover artwork uploads. SES and all Razorpay credentials can remain blank.
+Required: PostgreSQL URL, random NextAuth secret (32+ characters), Google OAuth credentials, application URLs, AWS region and a real support email. S3 is needed for media; without a bucket the website can run but uploads/previews return an unavailable response. CloudFront is needed only for profile/cover artwork uploads. SES and all Cashfree credentials can remain blank.
 
 Keep both values false in every preview environment:
 
@@ -70,7 +70,7 @@ If using CloudFront, expose `/profile/*` only through an origin access control; 
 For the separated listing/beat/sound-pack schema and exact Railway upgrade steps, see [docs/CATALOG_DATABASE.md](docs/CATALOG_DATABASE.md). The new migration requires empty product/order tables and preserves user accounts. `railway.json` configures migrations as a pre-deploy step; no database reset is needed.
 
 1. Keep the existing database and migration history. Run `npm ci` and `npm run db:generate` during the build; run `prisma migrate deploy` as the pre-deploy step. The catalog-split migration requires empty product/order tables, refuses unexpected records and preserves users. Do not reset the Railway database.
-2. Configure production secrets in the host, with both commerce switches false. Leave Razorpay and SES credentials empty.
+2. Configure production secrets in the host, with both commerce switches false. Leave Cashfree production credentials and SES empty.
 3. Build/start normally, or build the Docker image with `--build-arg NEXT_PUBLIC_SUPPORT_EMAIL=YOUR_WORKING_EMAIL`. Supply actual runtime environment variables; the Docker build placeholders are not production credentials. The Docker runner includes the Prisma migration CLI for the Railway pre-deploy command.
 4. Use `/api/health` for liveness and `/api/ready` for database readiness. Readiness checks the database, not OAuth/S3 permissions.
 5. Configure HTTPS, managed rate limits/WAF (auth, upload, preview and mutation endpoints), database backups, monitoring and restricted admin access. This app has no distributed rate limiter or malware scanner built in.
@@ -92,4 +92,4 @@ CI applies migrations to disposable PostgreSQL before running the checks. The lo
 
 ## Commerce is a later release
 
-Razorpay adapters and historical order tables remain for future development. They are **not ready to activate simply by adding keys**. Resolve server-side capture verification, amount/currency validation, refund/reversal reconciliation and transfer-versus-bank-settlement tracking; approve contracts/tax treatment; implement a sound-pack entitlement/licence; and test payment failure/concurrency cases. Only a separately verified release should enable both switches. Do not stop webhook processing on a live store without first reconciling pending transactions.
+Payments use Cashfree Payment Gateway with Easy Split producer payouts (see the handbook, section 18). Test with sandbox keys, `CASHFREE_SANDBOX_CHECKOUT=true` and a tester allowlist; the public switches stay false. Adding production keys does **not** open checkout: approve contracts and tax treatment, activate production Easy Split and vendor KYC, implement sound-pack licences and reconciliation, then enable both switches in a separately verified release. Do not stop webhook processing on a live store without first reconciling pending transactions.

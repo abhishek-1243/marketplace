@@ -109,7 +109,7 @@ options they offer.
 
 ## 6. Payments
 
-6.1 Payments are processed by our payment partner(s) (currently [[PAYMENT PROVIDER, e.g. Razorpay]]). Card and bank
+6.1 Payments are processed by our payment partner(s) (currently [[PAYMENT PROVIDER, e.g. Cashfree Payments]]). Card and bank
 credentials are handled by them, not stored by Soundfuel.
 
 6.2 For marketplace sales, Soundfuel collects payment **on behalf of the Producer** under the Producer Agreement. A

@@ -106,6 +106,12 @@ enum SampleDisclosure {
   INDIVIDUALLY_CLEARED
 }
 
+enum RefundStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
 enum PayoutStatus {
   PENDING
   PROCESSING
@@ -135,6 +141,7 @@ model User {
   otherLinks         String?
   legalName          String?
   payoutAccountId    String?    @unique
+  cashfreeVendorId   String?    @unique
   verified           Boolean    @default(false)
   producerStatus     ProducerStatus @default(APPLIED)
   portfolioUrl       String?
@@ -413,10 +420,14 @@ model Payment {
   status            PaymentStatus @default(CREATED)
   amount            Int
   currency          String        @default("INR")
-  provider          String        @default("RAZORPAY")
+  provider          String        @default("CASHFREE")
   providerPaymentId String?       @unique
   method            String?
   capturedAt        DateTime?
+  refundId          String?       @unique
+  refundStatus      RefundStatus?
+  refundRequestedAt DateTime?
+  refundedAt        DateTime?
   orderId           String        @unique
   order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
   createdAt         DateTime      @default(now())
@@ -464,6 +475,23 @@ model Payout {
   order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+}
+
+/// Cashfree Easy Split vendor settlements (one bank payout per vendor covering a range of days).
+model VendorSettlement {
+  id           String   @id @default(cuid())
+  settlementId String   @unique
+  vendorId     String
+  status       String
+  eventType    String
+  utr          String?
+  paymentFrom  DateTime?
+  paymentTill  DateTime?
+  payload      Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([vendorId])
 }
 
 model AuditLog {

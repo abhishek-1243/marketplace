@@ -15,6 +15,11 @@
   The browser-tab favicon deliberately keeps the original tangerine `#FF852E` (clearer at 16/32 px); everything else uses `#FF5E1F`.
 - Hero tiles come from `src/lib/hero-images.json`; `npm run images:hero` rebuilds it from `public/images/background-animation`
   (seeded shuffle, so adding or removing originals changes the tile order).
+- Payments: Cashfree (`src/lib/cashfree.ts` adapter, pure rules in `src/lib/cashfree-logic.ts`). Sandbox end-to-end checklist:
+  `npx tsx --env-file=.env scripts/test-payments.ts` (running server, `_test` DB, `CASHFREE_SANDBOX_CHECKOUT=true`,
+  `PAYMENT_TEST_VENDOR_ID`, the script's buyer emails in `CASHFREE_SANDBOX_TESTERS`). The `cashfree-pg` SDK is used only for
+  webhook signatures, always with error analytics off (it otherwise reports to Cashfree's Sentry). `@sentry/*` and
+  `es-module-lexer` are pinned in `overrides` to versions over 7 days old.
 - Tests use `node:test` via tsx (`src/**/*.test.ts`); keep testable helpers free of `server-only` imports.
 
 ## Dependencies on the BNY laptop
