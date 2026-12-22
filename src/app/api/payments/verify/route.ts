@@ -9,7 +9,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { commerceAllowed, env } from "@/lib/env";
 
 const schema = z.object({ orderId: z.string().cuid() }).strict();
-const disabled = () => NextResponse.json({ error: "Payments coming soon", code: "PAYMENTS_DISABLED" }, { status: 503 });
+const disabled = () => NextResponse.json({ error: "Payments are not available right now", code: "PAYMENTS_DISABLED" }, { status: 503 });
 
 /**
  * Called when the buyer returns from Cashfree. Confirms with Cashfree's API, never with what the browser reports,

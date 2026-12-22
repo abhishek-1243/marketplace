@@ -20,6 +20,13 @@
   `PAYMENT_TEST_VENDOR_ID`, the script's buyer emails in `CASHFREE_SANDBOX_TESTERS`). The `cashfree-pg` SDK is used only for
   webhook signatures, always with error analytics off (it otherwise reports to Cashfree's Sentry). `@sentry/*` and
   `es-module-lexer` are pinned in `overrides` to versions over 7 days old.
+- SEO: public pages build metadata with `pageMetadata()` (`src/lib/seo.ts`), which returns an absolute title so the brand
+  appears once (`composeTitle`), plus description, canonical, Open Graph and X card. Fixed-page copy lives in
+  `src/lib/seo-pages.ts`, listing/storefront copy in `src/lib/seo-listing.ts`; tests enforce titles of at most 60 and
+  descriptions of 120 to 160 characters, and forbid preview-only wording. Preview images: `/og/soundfuel.png`, `/og/listing/[id]`,
+  `/og/producer/[username]` (`src/lib/og-card.tsx`; flat colours keep PNGs under 300 KB). `robots.ts` blocks
+  AI-training crawlers only; `sitemap.ts` lists marketplace listings, approved storefronts and fixed pages. Prerendered
+  pages read `APP_URL` at build time (Docker `ARG`). New top-level routes must be added to `usernames.ts` reserved names.
 - Tests use `node:test` via tsx (`src/**/*.test.ts`); keep testable helpers free of `server-only` imports.
 
 ## Dependencies on the BNY laptop

@@ -58,8 +58,7 @@ We process personal data:
   - Google (sign-in);
   - Amazon Web Services (file storage and email; region [[AWS REGION]]);
   - [[HOSTING PROVIDER, e.g. Railway]] (application and database hosting);
-  - [[PAYMENT PROVIDER, e.g. Cashfree Payments]] (payments, payouts and verification);
-  - [[OTHER PROCESSORS]].
+  - [[PAYMENT PROVIDER, e.g. Cashfree Payments]] (payments, refunds, producer payouts through Cashfree Easy Split, and payout account verification).
 - **Rights holders and complainants:** limited information needed to resolve a copyright complaint, as described in
   the Copyright and Takedown Policy.
 - **Authorities:** where required by law or a lawful order.
@@ -69,7 +68,7 @@ We do not sell personal data, and we do not share it with advertisers.
 
 ## 5. Where it is stored
 
-Data is stored on servers operated by our providers in [[COUNTRY/REGION]]. Where data is transferred outside India,
+Data is stored on servers operated by our providers in [[DATA LOCATIONS, default India (Amazon Web Services, for files and email) and the regions where our hosting provider runs our application and database]]. Where data is transferred outside India,
 we do so only to countries not restricted by the Central Government under the DPDP Act, and with appropriate
 safeguards.
 
@@ -77,12 +76,12 @@ safeguards.
 
 | Data | Retention |
 | --- | --- |
-| Account and profile | While your account is active; deleted or anonymised within [[N]] days of account closure, except as below |
+| Account and profile | While your account is active; deleted or anonymised within [[ACCOUNT DELETION DAYS, default 30]] days of account closure, except as below |
 | Licence agreements, orders, payments, payouts, invoices | **8 years** from the end of the financial year of the transaction (tax and accounting law), and for the life of any licence plus the limitation period for claims *(counsel to confirm)* |
-| Producer verification records | For as long as you sell and for [[N]] years after, as required for tax and anti-fraud purposes |
+| Producer verification records | For as long as you sell and for [[VERIFICATION RETENTION YEARS, default 8]] years after, as required for tax and anti-fraud purposes |
 | Listings and rights evidence | While listed; after removal, as long as any licence for the Work is active or a dispute is possible |
-| Download and security logs (IP, user agent) | [[e.g. 180 days]] unless needed for an investigation |
-| Copyright notices and moderation records | [[e.g. 3 years]] after the matter is closed |
+| Download and security logs (IP, user agent) | [[SECURITY LOG DAYS, default 180]] days unless needed for an investigation |
+| Copyright notices and moderation records | [[MODERATION RECORD YEARS, default 3]] years after the matter is closed |
 | Marketing preferences | Until you withdraw consent |
 
 ## 7. Your rights

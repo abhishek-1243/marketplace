@@ -22,7 +22,7 @@ const schema = z.object({
 
 class CheckoutError extends Error {}
 
-const disabled = () => NextResponse.json({ error: "Payments coming soon", code: "PAYMENTS_DISABLED" }, { status: 503 });
+const disabled = () => NextResponse.json({ error: "Payments are not available right now", code: "PAYMENTS_DISABLED" }, { status: 503 });
 
 export async function POST(req: NextRequest) {
   if (env.COMMERCE_MODE === "off") return disabled();

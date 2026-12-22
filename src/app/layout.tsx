@@ -5,12 +5,22 @@ import AudioPlayer from "@/components/layout/AudioPlayer";
 import SessionProvider from "@/components/providers/SessionProvider";
 import Footer from "@/components/layout/Footer";
 import SignInDialog from "@/components/auth/SignInDialog";
+import { BRAND_SUFFIX, composeTitle, pageMetadata, SITE_NAME, siteUrl } from "@/lib/seo";
+import { STATIC_PAGES } from "@/lib/seo-pages";
+
+// Site-wide defaults. Public pages set their own title (absolute, brand once), description, canonical and preview via
+// pageMetadata() in src/lib/seo.ts. The template only applies to plain titles such as "Admin" → "Admin | Soundfuel".
+const defaults = pageMetadata(STATIC_PAGES.home);
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
-  title: { default: "Soundfuel", template: "%s · Soundfuel" },
-  description: "Discover original Indian beats, instruments and sound packs from independent producers. Explore the Soundfuel catalog preview.",
-  openGraph: { title: "Soundfuel", description: "Indian roots. Original beats and sounds.", type: "website" },
+  metadataBase: new URL(siteUrl()),
+  applicationName: SITE_NAME,
+  title: { default: composeTitle(STATIC_PAGES.home.title), template: `%s${BRAND_SUFFIX}` },
+  description: defaults.description,
+  // No og:url or canonical here: pages that do not set their own must not claim the homepage's URL.
+  openGraph: { ...defaults.openGraph, url: undefined },
+  twitter: defaults.twitter,
+  formatDetection: { telephone: false, email: false, address: false },
   icons: {
     // Pixel-grid tangerine mark: bars sit on whole pixels at 16 and 32 px, so tabs show clean edges.
     icon: [
@@ -29,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en-IN">
       <head><link rel="preload" href="/fonts/Sora-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /></head>
       <body className="flex min-h-screen flex-col bg-canvas">
         <SessionProvider>

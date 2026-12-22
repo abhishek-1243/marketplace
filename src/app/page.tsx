@@ -1,9 +1,25 @@
 import { prisma } from "@/lib/prisma";
 import { catalogSelect, marketplaceWhere, serializeCatalogItem } from "@/lib/catalog";
 import { fallbackCover } from "@/lib/cover-art";
+import type { Metadata } from "next";
 import LandingPage, { type Category, type Collection } from "@/components/home/LandingPage";
+import JsonLd from "@/components/seo/JsonLd";
+import { env } from "@/lib/env";
+import { legalValues } from "@/lib/legal-config";
+import { pageMetadata } from "@/lib/seo";
+import { STATIC_PAGES } from "@/lib/seo-pages";
+import { organization, website } from "@/lib/structured-data";
 
 export const dynamic = "force-dynamic";
+
+const homeSeo = () => (env.COMMERCE_MODE === "live" ? STATIC_PAGES.homeLive : STATIC_PAGES.home);
+
+export function generateMetadata(): Metadata {
+  return pageMetadata(homeSeo());
+}
+
+/** Official profiles for Organization.sameAs, from SEO_SAME_AS (comma-separated https URLs). */
+const sameAs = () => (process.env.SEO_SAME_AS ?? "").split(",").map((url) => url.trim()).filter((url) => /^https:\/\/[^\s]+$/.test(url));
 
 // Instruments shown in the "Instruments" tab; counts come from listings whose instruments mention them.
 const INSTRUMENTS = ["Tabla", "Dhol", "Sitar", "Sarangi", "Bansuri", "Shehnai", "Santoor", "Veena", "Harmonium", "Ghatam", "Tumbi", "Nadaswaram"];
@@ -42,11 +58,16 @@ export default async function HomePage() {
     return { title: pack ? `${row.genre} sound packs` : row.genre, note: plural(row._count._all, pack ? "sound pack" : "beat", pack ? "sound packs" : "beats"), href: `${pack ? "/sound-packs" : "/beats"}?genre=${encodeURIComponent(row.genre)}`, cover: images[0], thumbs: images.slice(1, 4) };
   });
 
-  return <LandingPage
+  const legal = legalValues();
+  const description = homeSeo().description;
+  return <>
+    <JsonLd data={[organization({ description, email: legal["SUPPORT EMAIL"], phone: legal["CONTACT PHONE"], sameAs: sameAs() }), website(description)]} />
+    <LandingPage
     trending={trending.map(serializeCatalogItem)}
     fresh={fresh.map(serializeCatalogItem)}
     categories={{ beats: genreCategories("BEAT"), packs: genreCategories("SOUND_PACK"), instruments }}
     collections={collections}
     lowestPrice={cheapest._min.startingPrice}
-  />;
+    />
+  </>;
 }

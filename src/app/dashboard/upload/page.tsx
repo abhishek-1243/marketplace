@@ -374,7 +374,7 @@ export default function UploadPage() {
             </div>
           </section>
           <section id="pricing" className={styles.section} aria-labelledby="pricing-title">
-            <div className={styles.sectionHeading}><span className={styles.sectionNumber}>03</span><div><h2 id="pricing-title">Set your pricing</h2><p>Indicative prices in Indian rupees.</p></div><span className={styles.quietBadge}>INR ₹</span></div>
+            <div className={styles.sectionHeading}><span className={styles.sectionNumber}>03</span><div><h2 id="pricing-title">Set your pricing</h2><p>Your prices in Indian rupees.</p></div><span className={styles.quietBadge}>INR ₹</span></div>
             <div className={isPack || !present("WAV") ? styles.packPrice : styles.threeColumns}>
               {(isPack ? [["basicPrice", "Sound pack", "Complete collection"]] as const : [["basicPrice", "Basic", "MP3"], ...(present("WAV") ? [["premiumPrice", "Premium", "WAV"]] as const : []), ...(present("WAV") && present("STEMS") ? [["exclusivePrice", "Exclusive", "WAV + stems"]] as const : [])] as const).map(([name, title, subtitle]) => <div key={name}><label className={styles.priceField} htmlFor={`upload-${name}`}><strong>{title}</strong><small>{subtitle}</small><span><span aria-hidden="true">₹</span><input {...field(name)} type="number" min={name === "basicPrice" ? 499 : name === "premiumPrice" ? form.basicPrice : form.premiumPrice} max={name === "exclusivePrice" ? 10000000 : 1000000} required value={form[name]} onChange={(e) => setForm({ ...form, [name]: Number(e.target.value) })} /></span></label>{errors[name] && <p id={`upload-${name}-error`} className={styles.fieldError}>{errors[name]}</p>}</div>)}
             </div>

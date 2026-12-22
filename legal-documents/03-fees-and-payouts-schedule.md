@@ -20,48 +20,52 @@ Example: on a ₹2,999 licence, the commission is ₹300 and the Producer's shar
 
 ## 2. What is deducted from your share
 
-In this order:
-1. the commission above (and GST on it, where charged by deduction);
-2. taxes Soundfuel is legally required to deduct or collect on your payout, for example income-tax TDS under section
-   194-O and GST TCS under section 52 of the CGST Act, where applicable *(tax adviser to confirm rates and thresholds)*;
-3. refunds, chargebacks and non-recoverable payment charges under section 6.4 of the Producer Agreement;
-4. any amount set off under section 9 of the Producer Agreement.
+Your share of each order is the licence price less the commission above. In addition:
+1. if Soundfuel becomes legally required to deduct or collect tax on your sales (for example income-tax TDS under
+   section 194-O, or GST TCS under section 52 of the CGST Act), that amount is deducted from your share and shown in
+   your statement *(tax adviser to confirm rates and thresholds)*;
+2. refunds and successful chargebacks on your orders are recovered from you as described in section 3.4;
+3. any amount set off under the Producer Agreement.
 
-Payment-processing charges for successful orders are borne by Soundfuel out of its commission unless this schedule is
-changed with notice.
+Payment-processing charges for successful orders, and the charges for settling your share to your bank, are borne by
+Soundfuel out of its commission unless this schedule is changed with notice.
 
-## 3. Review window and payout timing
+## 3. How and when you are paid
 
-3.1 **Review window.** Each order has a Buyer review window of **[[REVIEW WINDOW DAYS, default 14]] days** from payment
-capture. During it, the Buyer may report missing, corrupted or materially incorrect files, or a rights problem, under
-the Refund and Cancellation Policy.
+3.1 **Split at payment.** When a Buyer's payment succeeds, our payment partner splits it automatically: your share is
+credited to your account with [[PAYOUT PROVIDER]], and Soundfuel receives its commission. You do not need to request
+payouts.
 
-3.2 **Release.** If no valid issue is raised, your share for that order becomes payable at the end of the window.
+3.2 **Settlement to your bank.** [[PAYOUT PROVIDER]] settles your balance to your verified bank account (or UPI ID)
+in a single transfer covering all your orders in the period, on the settlement schedule set for your account
+(currently **[[PAYOUT SCHEDULE, default weekly]]**). Settlement times depend on bank working days.
 
-3.3 **Payout schedule.** Payable amounts are paid to your verified payout account **[[weekly / fortnightly]]**, within
-**[[N]] business days** of becoming payable, provided your balance is at least **₹[[MINIMUM PAYOUT INR]]**. Smaller
-balances roll over.
+3.3 **Method.** Settlements are made to an Indian bank account or UPI ID in your own name. International payouts are not
+available.
 
-3.4 **Method.** Payouts are made by bank transfer (or UPI where supported) to an Indian account in your own name,
-through [[PAYOUT PROVIDER]]. International payouts are not available at launch.
+3.4 **Review window and refunds.** Each order has a Buyer review window of **[[REVIEW WINDOW DAYS, default 14]] days**
+from payment, during which the Buyer may report missing, corrupted or materially incorrect files, or a rights problem,
+under the Refund and Cancellation Policy. If an order is refunded (during or after the window) or a chargeback
+succeeds, your share for that order is debited from your [[PAYOUT PROVIDER]] balance. If your balance is too low, the
+amount is recovered from your next settlements.
 
-## 4. Holds and reserves
+## 4. Holds
 
-4.1 A payout for an order is held, beyond the review window, while a refund request, chargeback or rights complaint
-about that order is open.
+4.1 While a refund request, chargeback or rights complaint about one of your orders is open, Soundfuel may ask
+[[PAYOUT PROVIDER]] to hold the settlement of your share for that order until it is resolved.
 
-4.2 Wider holds during an investigation are limited as set out in section 11.2 of the Producer Agreement.
+4.2 Wider holds during an investigation are limited as set out in the Producer Agreement.
 
 4.3 For new Producers or unusual activity (for example a sudden spike in sales or high refund rates), Soundfuel may
-delay payouts for up to **[[RISK HOLD DAYS, e.g. 30]] days**. We will tell you the reason and the release date.
+delay settlements for up to **[[RISK HOLD DAYS, e.g. 30]] days**. We will tell you the reason and the release date.
 
 4.4 Held funds are not interest-bearing.
 
 ## 5. Statements and records
 
-Your creator studio shows, for every order: the date, licence tier, price, commission, taxes deducted, refunds and
-payout status. Tax certificates (for example Form 16A for TDS) are issued as required by law.
-
+On request, we provide a statement of your orders showing the date, licence tier, price, commission, any tax deducted,
+refunds and settlement status. [[PAYOUT PROVIDER]] also records each settlement to your account with its bank
+reference (UTR). Tax certificates (for example Form 16A for TDS) are issued where required by law.
 ## 6. Verification needed before payouts
 
 - Legal name, matching your PAN and bank account;

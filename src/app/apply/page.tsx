@@ -20,7 +20,7 @@ export default function ApplyPage() {
         ["Publish instantly", "After approval, every beat or sound pack you upload goes live on your storefront and in the marketplace."],
       ].map(([title, text], index) => <li key={title} className="flex gap-4"><span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line text-sm text-accent-300">{index + 1}</span><div><p className="font-medium">{title}</p><p className="mt-1 text-sm leading-6 text-secondary">{text}</p></div></li>)}
     </ol>
-    <p className="mt-8 text-sm text-muted">The catalog is in preview. No application fee, subscription or bank details are required. Purchases are not open yet.</p>
+    <p className="mt-8 text-sm text-muted">There is no application fee or subscription, and no bank details are needed to apply. We set up payouts with you once you are approved.</p>
     {status === "loading" ? <p className="mt-8">Loading…</p> : !session ? <Link className="soundfuel-button mt-8" href="/register?role=producer">Apply with Google</Link> : !session.user.onboardingComplete ? <Link className="soundfuel-button mt-8" href="/onboarding?role=PRODUCER">Complete your application</Link> : session.user.role === "PRODUCER" || session.user.role === "ADMIN" ? <Link className="soundfuel-button mt-8" href={session.user.role === "ADMIN" ? "/admin" : "/dashboard"}>Open dashboard</Link> : <form className="mt-8 space-y-4" onSubmit={async (event) => {
       event.preventDefault(); setBusy(true); setError("");
       const data = new FormData(event.currentTarget);

@@ -75,8 +75,8 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
       {paymentsEnabled && <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />}
       {sandbox && <p className="mb-6 rounded-lg border border-accent-400/40 bg-accent-400/10 p-3 text-xs text-accent-300" role="status">Cashfree sandbox: test payments only. No real money moves.</p>}
       {!paymentsEnabled && <div className="surface rounded-xl p-5 mb-6" role="status">
-        <h1 className="text-xl font-semibold mb-2">Payments coming soon</h1>
-        <p className="text-sm text-secondary">Browse beats, compare prices and review licence details. Purchases and downloads will open when payments are available.</p>
+        <h1 className="text-xl font-semibold mb-2">Payments are not available right now</h1>
+        <p className="text-sm text-secondary">You can still listen, compare prices and review the licence details. Contact us if you need help with a purchase.</p>
         <Link href="/contact" className="inline-block mt-3 text-sm text-accent-400 hover:text-accent-300">Contact Soundfuel</Link>
       </div>}
       {paymentsEnabled && <div className="flex items-center gap-3 mb-8">
@@ -162,7 +162,7 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
             <span className="text-[13px] text-secondary">I have reviewed and accept this licence. My acceptance, IP address, agreement version and transaction record will be retained.</span>
           </label>}
           <button onClick={() => paymentsEnabled && agreed && setStep("payment")} disabled={!paymentsEnabled || !agreed} className="soundfuel-button w-full mt-5 disabled:opacity-40">
-            {paymentsEnabled ? "Accept and continue" : "Payments coming soon"}
+            {paymentsEnabled ? "Accept and continue" : "Payments unavailable"}
           </button>
           {!paymentsEnabled && <button onClick={() => setStep("license")} className="mt-4 w-full text-sm text-secondary hover:text-foreground">Back to licences</button>}
         </div>

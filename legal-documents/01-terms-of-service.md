@@ -5,9 +5,8 @@
 
 ## 1. About these Terms
 
-1.1 These Terms of Service ("**Terms**") are an agreement between you and **[[COMPANY LEGAL NAME]]**, a company
-incorporated in India (CIN [[CIN]]), with its registered office at [[REGISTERED ADDRESS]] ("**Soundfuel**", "**we**",
-"**us**"). They govern your use of the Soundfuel website at [[DOMAIN]] and any related apps, emails and services
+1.1 These Terms of Service ("**Terms**") are an agreement between you and **[[OPERATOR IDENTITY]]** ("**Soundfuel**",
+"**we**", "**us**"). They govern your use of the Soundfuel website at [[DOMAIN]] and any related apps, emails and services
 (together, the "**Platform**").
 
 1.2 By creating an account, or by using the Platform after being shown these Terms, you agree to them. If you do not
@@ -54,8 +53,8 @@ metadata, plays, recency and moderation decisions. Soundfuel does not accept pay
 clearly labelled as promoted. Rankings and internal completeness scores are not a certification of quality, ownership
 or clearance.
 
-2.5 Some features (including checkout, payouts and downloads of purchased files) may be unavailable while the Platform
-is in preview. Prices shown during preview are indicative, and no purchase takes place.
+2.5 Some features (including checkout for a particular Work, payouts and downloads) may be unavailable from time to
+time. Where checkout is not offered for a Work, its displayed prices are indicative only and no purchase can take place.
 
 ## 3. Eligibility and accounts
 
@@ -75,8 +74,10 @@ evidence) is used only as described in the Privacy Policy.
 
 ## 4. Buying licences
 
-4.1 **Prices.** Prices are shown in Indian Rupees and include applicable taxes unless stated otherwise. Any Platform
-fee payable by the Buyer is shown before payment.
+4.1 **Prices.** Prices are set by Producers for each licence tier and shown in Indian Rupees (INR) on the listing and
+at checkout. The amount shown at checkout is the total you pay: it includes any applicable taxes, and Soundfuel does not
+add a Buyer fee. If a Buyer fee is ever introduced, it will be shown before payment. See the [Pricing](/pricing) page for how licences are
+priced.
 
 4.2 **The licence.** Before you pay, you will be shown the licence tier, the files included and the licence terms
 (term, territory, permitted uses, limits and the Producer's publishing share). By completing payment you accept that
@@ -109,15 +110,25 @@ options they offer.
 
 ## 6. Payments
 
-6.1 Payments are processed by our payment partner(s) (currently [[PAYMENT PROVIDER, e.g. Cashfree Payments]]). Card and bank
-credentials are handled by them, not stored by Soundfuel.
+6.1 **Payment partner.** Payments are processed by our payment gateway partner, [[PAYMENT PROVIDER, e.g. Cashfree Payments]].
+You can pay with the methods shown at checkout, such as UPI, debit and credit cards and net banking. You enter your
+card, bank or UPI details on the payment partner's secure checkout; Soundfuel never receives or stores them.
 
-6.2 For marketplace sales, Soundfuel collects payment **on behalf of the Producer** under the Producer Agreement. A
-Buyer's payment to Soundfuel or our payment partner discharges the Buyer's payment obligation to the Producer.
-*[Counsel: confirm agency wording against the payment product and RBI payment-aggregator framework.]*
+6.2 **When a payment counts.** An order is confirmed only after the payment partner confirms the payment to our
+servers. A success message in your browser or banking app alone does not confirm an order. If money is debited but
+the payment fails or is not confirmed, it is reversed to you automatically by the payment partner or your bank,
+normally within [[5–7]] business days (see the Refund and Cancellation Policy).
 
-6.3 Chargebacks or payment disputes raised without first contacting us may lead to suspension of the account while the
-dispute is resolved.
+6.3 **Payment on behalf of the Producer.** For marketplace sales, Soundfuel collects payment **on behalf of the
+Producer** under the Producer Agreement. When the payment succeeds, the payment partner splits it: the Producer's share
+(the licence price less Soundfuel's commission) is credited to the Producer's account with [[PAYOUT PROVIDER]], and
+Soundfuel keeps its commission. A Buyer's payment to Soundfuel or our payment partner discharges the Buyer's payment
+obligation to the Producer. *[Counsel: confirm agency wording against the payment product and RBI payment-aggregator
+framework.]*
+
+6.4 **Chargebacks.** Please contact us before raising a chargeback or payment dispute. Disputes raised without first
+contacting us may lead to suspension of the account while the dispute is resolved. If a chargeback succeeds, the
+licence for that order ends as described in the Refund and Cancellation Policy.
 
 ## 7. Your content
 
@@ -258,6 +269,7 @@ Platform on notice.
 
 ## 17. Contact
 
-- **Support:** [[SUPPORT EMAIL]]
+- **Operator:** [[OPERATOR NAME]] ([[OPERATOR TYPE]]), trading as Soundfuel
+- **Support:** [[SUPPORT EMAIL]] · [[CONTACT PHONE]] ([[HOURS, default 10:00–18:00]] IST, Monday to Friday, except public holidays)
 - **Legal notices:** [[LEGAL EMAIL]], [[REGISTERED ADDRESS]]
 - **Grievance officer:** see the Grievance Redressal Policy.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { LEGAL_DOCUMENTS, loadLegalDocument, markdownToHtml, stripDraftingNotes } from "./legal-documents";
-import { resolvePlaceholder } from "./legal-config";
+import { legalValues, legalVersionLabel, operatorStatement, resolvePlaceholder } from "./legal-config";
 
 test("every published legal document exists and renders without drafting notes or raw placeholders", () => {
   for (const doc of LEGAL_DOCUMENTS) {
@@ -61,4 +61,52 @@ test("the Markdown renderer escapes HTML and handles tables, lists and cross-ref
   assert.match(html, /<li>one<ul><li>nested<\/li><\/ul><\/li><li>two<\/li>/);
   assert.match(html, /<a href="\/legal\/refunds">Refund and Cancellation Policy<\/a>/);
   assert.doesNotMatch(stripDraftingNotes("# T\n\n> draft note\n\nBody *[Counsel: check.]* text"), /draft note|Counsel/);
+});
+
+function withEnv(values: Record<string, string | undefined>, run: () => void) {
+  const saved = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
+  for (const [key, value] of Object.entries(values)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  try { run(); } finally { for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+}
+
+const individual = {
+  LEGAL_OPERATOR_TYPE: "individual", LEGAL_OPERATOR_NAME: "Asha Rao", LEGAL_COMPANY_NAME: undefined, LEGAL_COMPANY_CIN: undefined,
+  LEGAL_REGISTERED_ADDRESS: "12 MG Road, Pune 411001", LEGAL_CONTACT_PHONE: "+91 98765 43210", LEGAL_SEAT_CITY: "Pune",
+  NEXT_PUBLIC_SUPPORT_EMAIL: "support@soundfuel.test", LEGAL_EFFECTIVE_DATE: "2027-01-01", AWS_REGION: "ap-south-1",
+};
+
+test("an individual operator is described without company details, and every document is complete", () => {
+  withEnv(individual, () => {
+    const terms = loadLegalDocument("terms")!.html;
+    assert.match(terms, /Asha Rao, an individual resident in India, trading as &quot;Soundfuel&quot;, of 12 MG Road, Pune 411001/);
+    assert.doesNotMatch(terms, /company incorporated|CIN/);
+    assert.match(loadLegalDocument("grievances")!.html, /Asha Rao \(Individual\), trading as Soundfuel/);
+    assert.equal(operatorStatement(), "Soundfuel is operated by Asha Rao (individual), Pune.");
+    for (const doc of LEGAL_DOCUMENTS) assert.doesNotMatch(loadLegalDocument(doc.slug)!.html, /to be confirmed/, `${doc.slug} has no gaps`);
+  });
+});
+
+test("a company operator shows its CIN and registered office", () => {
+  withEnv({ ...individual, LEGAL_OPERATOR_TYPE: "company", LEGAL_OPERATOR_NAME: "Soundfuel Private Limited", LEGAL_COMPANY_CIN: "U12345MH2027PTC000001" }, () => {
+    assert.match(loadLegalDocument("terms")!.html, /Soundfuel Private Limited, a company incorporated in India \(CIN U12345MH2027PTC000001\), with its registered office at 12 MG Road/);
+    assert.equal(operatorStatement(), "Soundfuel is operated by Soundfuel Private Limited, Pune.");
+  });
+});
+
+test("documents stay drafts until an effective date is set", () => {
+  withEnv({ ...individual, LEGAL_EFFECTIVE_DATE: undefined }, () => {
+    assert.match(legalVersionLabel(), /Draft/);
+    assert.equal(legalValues()["EFFECTIVE DATE"], "not yet in force");
+  });
+  withEnv({ ...individual, LEGAL_EFFECTIVE_DATE: "not-a-date" }, () => assert.match(legalVersionLabel(), /Draft/));
+  withEnv(individual, () => {
+    assert.equal(legalVersionLabel(), "Version 2026-12 · Effective 1 January 2027");
+    assert.match(loadLegalDocument("refunds")!.html, /original payment method/);
+  });
+});
+
+test("the pages Cashfree reviews exist and are linked from the footer", () => {
+  for (const route of ["about", "contact", "pricing", "terms", "privacy", "refund-policy", "delivery-policy"]) assert.ok(existsSync(`src/app/${route}/page.tsx`), route);
+  const footer = readFileSync("src/components/layout/Footer.tsx", "utf8");
+  for (const href of ["/about", "/contact", "/pricing", "/terms", "/privacy", "/refund-policy", "/delivery-policy"]) assert.ok(footer.includes(`"${href}"`), href);
 });

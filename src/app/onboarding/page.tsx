@@ -73,7 +73,7 @@ export default function OnboardingPage() {
         <label className="block text-sm text-secondary">Legal name<input autoComplete="name" value={legalName} onChange={(e) => setLegalName(e.target.value)} minLength={2} maxLength={120} required className="soundfuel-input mt-2" /></label>
         <label className="block text-sm text-secondary">Username<input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))} minLength={3} maxLength={30} required className="soundfuel-input mt-2" /></label>
         {role === "PRODUCER" && <div className="space-y-3">
-          <p className="text-sm text-secondary">Join our founding catalog of Indian beats and sounds. We review your portfolio once before enabling uploads. No bank details are needed during the preview.</p>
+          <p className="text-sm text-secondary">Join our founding catalog of Indian beats and sounds. We review your portfolio once before enabling uploads. No bank details are needed to apply.</p>
           <label className="block text-sm">Portfolio link<input aria-label="Portfolio link" type="url" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} placeholder="https://youtube.com/@yourchannel" required maxLength={500} className="soundfuel-input mt-1" /></label>
           <label className="block text-sm">Your sound<textarea value={applicationNote} onChange={(e) => setApplicationNote(e.target.value)} placeholder="Instruments, genres and regional influences you work with" maxLength={1000} className="soundfuel-input mt-1" /></label>
         </div>}

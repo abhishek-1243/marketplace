@@ -85,6 +85,7 @@ export default function LibraryBeatRow({ order }: LibraryBeatRowProps) {
           </span>
           <span>{formatPrice(order.licensePlan.price)}</span>
           <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+          <span className="select-all font-mono" title="Licence ID: quote it for support or refund requests">ID {order.id}</span>
         </div>
       </div>
 

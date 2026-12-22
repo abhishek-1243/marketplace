@@ -9,7 +9,7 @@ import { VENDOR_ID_PATTERN } from "@/lib/cashfree-logic";
 
 /** Links a producer to their Cashfree Easy Split vendor. Only ACTIVE vendors can receive splits. */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
-  if (env.COMMERCE_MODE === "off") return NextResponse.json({ code: "PAYMENTS_DISABLED", error: "Payout configuration is disabled during catalog preview" }, { status: 503 });
+  if (env.COMMERCE_MODE === "off") return NextResponse.json({ code: "PAYMENTS_DISABLED", error: "Payout configuration is unavailable while payments are switched off" }, { status: 503 });
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });

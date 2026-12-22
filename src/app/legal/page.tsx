@@ -3,9 +3,11 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ReviewNotice } from "@/components/legal/LegalDocumentView";
 import { LEGAL_DOCUMENTS, legalHref } from "@/lib/legal-documents";
-import { LEGAL_DRAFT_VERSION } from "@/lib/legal-config";
+import { pageMetadata } from "@/lib/seo";
+import { STATIC_PAGES } from "@/lib/seo-pages";
+import { legalDocumentsPublished, legalVersionLabel } from "@/lib/legal-config";
 
-export const metadata: Metadata = { title: "Legal documents", description: "Soundfuel's terms, licences and policies." };
+export const metadata: Metadata = pageMetadata(STATIC_PAGES.legal);
 
 const groups = [
   { title: "For everyone", slugs: ["terms", "acceptable-use", "privacy", "cookies", "copyright", "grievances", "preview-licence"] },
@@ -18,8 +20,8 @@ export default function LegalIndexPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 sm:py-16">
       <h1 className="page-title">Legal documents</h1>
-      <p className="page-description">The terms, licences and policies that will govern Soundfuel. {LEGAL_DRAFT_VERSION}.</p>
-      <div className="mt-8"><ReviewNotice /></div>
+      <p className="page-description">The terms, licences and policies that govern Soundfuel. {legalVersionLabel()}.</p>
+      {!legalDocumentsPublished() && <div className="mt-8"><ReviewNotice /></div>}
       {groups.map((group) => (
         <section key={group.title} className="mt-12" aria-labelledby={`legal-${group.title}`}>
           <h2 id={`legal-${group.title}`} className="section-title">{group.title}</h2>

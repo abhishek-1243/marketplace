@@ -9,13 +9,32 @@ import StorefrontBeats from "./StorefrontBeats";
 import StorefrontActions from "./StorefrontActions";
 import { catalogSelect, publicCatalogWhere, serializeCatalogItem } from "@/lib/catalog";
 import { catalogKind } from "@/lib/listing-kind";
+import { pageMetadata } from "@/lib/seo";
+import { producerDescription } from "@/lib/seo-listing";
+import { breadcrumbList, producerProfile } from "@/lib/structured-data";
+import JsonLd from "@/components/seo/JsonLd";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
-  const producer = await prisma.user.findFirst({ where: { username: (await params).username, role: "PRODUCER", producerStatus: "APPROVED" }, select: { displayName: true } });
-  if (!producer) return { title: "Producer not found" };
-  return { title: `${producer.displayName} · Producer`, description: `Beats and sound packs by ${producer.displayName} on Soundfuel.` };
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ username: string }>; searchParams: Promise<{ kind?: string }> }): Promise<Metadata> {
+  const { username } = await params;
+  const kind = catalogKind((await searchParams).kind);
+  const producer = await prisma.user.findFirst({ where: { username, role: "PRODUCER", producerStatus: "APPROVED" }, select: { id: true, displayName: true, bio: true, updatedAt: true } });
+  if (!producer) return { title: "Producer not found", robots: { index: false, follow: false } };
+  const counts = await prisma.listing.groupBy({ by: ["kind"], where: { ...publicCatalogWhere, producerId: producer.id }, _count: { _all: true } });
+  const count = (value: string) => counts.find((row) => row.kind === value)?._count._all ?? 0;
+  const beats = count("BEAT");
+  const packs = count("SOUND_PACK");
+  const packsView = kind === "SOUND_PACK";
+  return pageMetadata({
+    title: `${producer.displayName} – ${packsView ? "Sample Packs" : "Beats & Sample Packs"}`,
+    description: producerDescription({ name: producer.displayName, bio: producer.bio, beats, packs }),
+    path: packsView ? `/${username}?kind=SOUND_PACK` : `/${username}`,
+    image: { url: `/og/producer/${username}?v=${producer.updatedAt.getTime()}`, alt: `${producer.displayName}, producer on Soundfuel` },
+    type: "profile",
+    // A storefront with nothing public in this view is thin content: visitors can open it, search engines skip it.
+    noindex: (packsView ? packs : beats) === 0,
+  });
 }
 
 export default async function ProducerStorefront({
@@ -53,9 +72,18 @@ export default async function ProducerStorefront({
   }
 
   const genres = Array.isArray(producer.genres) ? producer.genres.filter((item): item is string => typeof item === "string") : [];
+  const socials = [
+    producer.instagram && `https://instagram.com/${encodeURIComponent(producer.instagram)}`,
+    producer.youtube && `https://youtube.com/@${encodeURIComponent(producer.youtube)}`,
+    producer.spotify && `https://open.spotify.com/artist/${encodeURIComponent(producer.spotify)}`,
+  ].filter((link): link is string => Boolean(link));
 
   return (
     <div className="min-h-screen">
+      <JsonLd data={[
+        breadcrumbList([{ name: "Home", path: "/" }, { name: producer.displayName, path: `/${producer.username}` }]),
+        producerProfile({ name: producer.displayName, path: `/${producer.username}`, description: producer.bio, image: producer.profileImage, sameAs: socials }),
+      ]} />
       <div className="relative h-48 sm:h-64 bg-gradient-to-b from-zinc-800 to-black overflow-hidden">
         {producer.banner && (
           <img
@@ -115,7 +143,7 @@ export default async function ProducerStorefront({
         <div className="mt-10">
           <nav aria-label="Storefront product type" className="mb-5 flex gap-3"><Link href={`/${producer.username}?kind=BEAT`} className="filter-chip" aria-current={kind === "BEAT" ? "page" : undefined}>Beats</Link><Link href={`/${producer.username}?kind=SOUND_PACK`} className="filter-chip" aria-current={kind === "SOUND_PACK" ? "page" : undefined}>Sound packs</Link></nav>
           <h2 className="section-title mb-2">{kind === "BEAT" ? "Beats" : "Sound packs"}</h2>
-          <p className="mb-4 text-xs text-muted">Creator storefront · Catalog preview · Purchases opening later</p>
+          <p className="mb-4 text-xs text-muted">Original work by {producer.displayName}, an approved Soundfuel producer.</p>
           <StorefrontBeats
             beats={producer.listings.map(serializeCatalogItem)}
           />

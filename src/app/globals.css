@@ -140,6 +140,9 @@
   .policy-content p { @apply mt-3; }
   .policy-content ul { @apply ml-5 list-disc; }
   .policy-content a { @apply text-accent-300 underline decoration-accent-300/40 underline-offset-4; }
+  .policy-content .contact-details { @apply grid gap-2; }
+  .policy-content .contact-details > div { @apply grid gap-x-4 sm:grid-cols-[6rem_1fr]; }
+  .policy-content .contact-details dt { @apply font-medium text-foreground; }
   /* Long-form legal documents rendered from /legal-documents: flat structure, so spacing comes from the elements. */
   .legal-content { @apply text-base leading-7 text-secondary; }
   .legal-content > * + * { margin-top: 1rem; }

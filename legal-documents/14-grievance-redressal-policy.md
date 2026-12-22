@@ -14,12 +14,12 @@
 | --- | --- |
 | Name | [[GRIEVANCE OFFICER NAME]] |
 | Designation | Grievance Officer |
-| Company | [[COMPANY LEGAL NAME]] (CIN [[CIN]]) |
+| Operator | [[OPERATOR NAME]] ([[OPERATOR TYPE]]), trading as Soundfuel |
 | Address | [[REGISTERED ADDRESS]] |
 | Email | [[GRIEVANCE OFFICER EMAIL]] |
-| Phone | [[GRIEVANCE OFFICER PHONE]] (working days, [[HOURS]] IST) |
+| Phone | [[GRIEVANCE OFFICER PHONE]] (Monday to Friday, [[HOURS, default 10:00–18:00]] IST, except public holidays) |
 
-These details are also shown in the website footer or contact page.
+These details are also shown on the [Contact](/contact) page.
 
 ## 2. What you can complain about
 
@@ -32,13 +32,13 @@ These details are also shown in the website footer or contact page.
 
 ## 3. How to complain
 
-Email the grievance officer or use **Help → Raise a complaint** in your account. Include:
+Email the grievance officer at the address above. Include:
 - your name and account email;
 - the order or listing reference;
 - a description of the issue and any evidence;
 - the outcome you want.
 
-You receive a ticket number.
+We acknowledge your complaint by email with a reference number.
 
 ## 4. Timelines
 
@@ -55,7 +55,7 @@ You receive a ticket number.
 ## 5. If you are not satisfied
 
 You may:
-- escalate to **[[ESCALATION CONTACT, e.g. a director]]** at [[ESCALATION EMAIL]];
+- escalate to **[[ESCALATION CONTACT, e.g. the operator]]** at [[ESCALATION EMAIL]];
 - approach the **Grievance Appellate Committee** under the IT Rules 2021 (for content and intermediary matters), within
   30 days of the grievance officer's decision;
 - file a complaint with the consumer commissions or the National Consumer Helpline (consumer matters);

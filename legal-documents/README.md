@@ -97,7 +97,10 @@ Every placeholder is written as `[[…]]` so it can be searched for. Main ones:
 
 | Placeholder | Meaning |
 | --- | --- |
-| `[[COMPANY LEGAL NAME]]`, `[[CIN]]`, `[[REGISTERED ADDRESS]]` | The legal entity operating Soundfuel |
+| `[[OPERATOR IDENTITY]]`, `[[OPERATOR NAME]]`, `[[OPERATOR TYPE]]` | Built from `LEGAL_OPERATOR_TYPE` (individual, proprietorship or company), `LEGAL_OPERATOR_NAME`, `LEGAL_COMPANY_CIN` and `LEGAL_REGISTERED_ADDRESS` |
+| `[[COMPANY LEGAL NAME]]`, `[[CIN]]`, `[[REGISTERED ADDRESS]]` | The operator's legal name (alias of `[[OPERATOR NAME]]`), CIN (companies only) and address |
+| `[[CONTACT PHONE]]`, `[[HOURS]]` | Support phone and hours (`LEGAL_CONTACT_PHONE`, `LEGAL_SUPPORT_HOURS`) |
+| `[[VERSION]]`, `[[EFFECTIVE DATE]]` | Draft until `LEGAL_EFFECTIVE_DATE` is set; then the site drops the draft notice |
 | `[[GSTIN]]` | Operator's GST registration |
 | `[[SUPPORT EMAIL]]`, `[[LEGAL EMAIL]]`, `[[PRIVACY EMAIL]]` | Contact addresses (can be the same mailbox) |
 | `[[GRIEVANCE OFFICER NAME]]`, `[[GRIEVANCE OFFICER EMAIL]]`, `[[GRIEVANCE OFFICER PHONE]]` | Required by the e-commerce, intermediary and data-protection rules |
