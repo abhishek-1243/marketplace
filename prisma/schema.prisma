@@ -183,6 +183,8 @@ model Listing {
   reviewedAt             DateTime?
   status                 ListingStatus    @default(DRAFT)
   plays                  Int              @default(0)
+  /// Counted listens by signed-in accounts only. Trending ranks by this: guest listens are too cheap to fake.
+  memberPlays            Int              @default(0)
   sampleDisclosure       SampleDisclosure @default(NO_SAMPLES)
   rightsWarrantyAt       DateTime?
   producerId             String

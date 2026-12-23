@@ -10,8 +10,10 @@ const defaults: UploadForm = {
 };
 const SESSION = "0b6f3c1e-2a4d-4c8e-9f10-1a2b3c4d5e6f";
 
+const OWNER = "producer_a";
+
 test("a saved draft restores the form and session", () => {
-  const draft = parseUploadDraft(JSON.stringify({ sessionId: SESSION, form: { ...defaults, title: "Night Drive", bpm: 140, rightsWarranty: true } }), defaults);
+  const draft = parseUploadDraft(JSON.stringify({ ownerId: OWNER, sessionId: SESSION, form: { ...defaults, title: "Night Drive", bpm: 140, rightsWarranty: true } }), defaults, OWNER);
   assert.equal(draft?.sessionId, SESSION);
   assert.equal(draft?.form.title, "Night Drive");
   assert.equal(draft?.form.bpm, 140);
@@ -19,9 +21,16 @@ test("a saved draft restores the form and session", () => {
 });
 
 test("tampered or corrupt drafts fall back to safe defaults", () => {
-  assert.equal(parseUploadDraft("{not json", defaults), null);
-  assert.equal(parseUploadDraft(null, defaults), null);
-  const draft = parseUploadDraft(JSON.stringify({ sessionId: "../../x", form: { title: 42, basicPrice: "free", kind: "ADMIN", bpm: "fast", extra: "x" } }), defaults);
+  assert.equal(parseUploadDraft("{not json", defaults, OWNER), null);
+  assert.equal(parseUploadDraft(null, defaults, OWNER), null);
+  const draft = parseUploadDraft(JSON.stringify({ ownerId: OWNER, sessionId: "../../x", form: { title: 42, basicPrice: "free", kind: "ADMIN", bpm: "fast", extra: "x" } }), defaults, OWNER);
   assert.equal(draft?.sessionId, null);
   assert.deepEqual(draft?.form, defaults);
+});
+
+test("another account's draft, or one without an owner, is never restored", () => {
+  const saved = { sessionId: SESSION, form: { ...defaults, rightsEvidence: "Private sample clearance from label X" } };
+  assert.equal(parseUploadDraft(JSON.stringify({ ...saved, ownerId: OWNER }), defaults, "producer_b"), null);
+  assert.equal(parseUploadDraft(JSON.stringify(saved), defaults, OWNER), null, "Drafts saved before owner binding are dropped");
+  assert.equal(parseUploadDraft(JSON.stringify({ ...saved, ownerId: "" }), defaults, ""), null);
 });

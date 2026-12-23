@@ -18,6 +18,14 @@ export type CashfreePayment = {
 
 export type ExpectedPayment = { providerOrderId: string; amountInr: number; currency: string };
 
+export type ExclusiveHold = { exclusiveState: "AVAILABLE" | "RESERVED" | "SOLD"; exclusiveReservedUntil: Date | null };
+
+/** A sold exclusive, or a reservation that has not lapsed, means no new non-exclusive licence may be sold or fulfilled. */
+export function exclusiveBlocksLicence(beat: ExclusiveHold, now = new Date()) {
+  if (beat.exclusiveState === "SOLD") return true;
+  return beat.exclusiveState === "RESERVED" && beat.exclusiveReservedUntil !== null && beat.exclusiveReservedUntil > now;
+}
+
 const paise = (amount: unknown) => (typeof amount === "number" && Number.isFinite(amount) ? Math.round(amount * 100) : NaN);
 
 /**

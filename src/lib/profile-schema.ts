@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { singleLineString } from "./text";
 import { isHttpUrl } from "./web-url";
 
 const optionalWebUrl = z.string().trim().max(1000).refine(isHttpUrl).or(z.literal("")).optional();
@@ -6,7 +7,7 @@ const optionalWebUrl = z.string().trim().max(1000).refine(isHttpUrl).or(z.litera
 const socialHandle = z.string().trim().transform((value) => value.replace(/^@/, "")).pipe(z.string().regex(/^[A-Za-z0-9._-]{0,100}$/)).optional();
 
 export const profileSchema = z.object({
-  displayName: z.string().trim().min(2).max(80).optional(),
+  displayName: singleLineString(2, 80).optional(),
   bio: z.string().trim().max(300).optional(),
   genres: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
   profileImage: optionalWebUrl,
@@ -15,6 +16,6 @@ export const profileSchema = z.object({
   youtube: socialHandle,
   spotify: socialHandle,
   otherLinks: optionalWebUrl,
-  legalName: z.string().trim().max(120).optional(),
+  legalName: singleLineString(0, 120).optional(),
   phone: z.string().trim().max(30).optional(),
 }).strict();

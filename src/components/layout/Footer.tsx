@@ -4,7 +4,7 @@ import { operatorStatement } from "@/lib/legal-config";
 import styles from "./chrome.module.css";
 
 const columns: [string, [string, string][]][] = [
-  ["Discover", [["Beats", "/beats"], ["Sound packs", "/sound-packs"], ["Most played", "/beats?sort=popular"], ["Pricing", "/pricing"]]],
+  ["Discover", [["Beats", "/beats"], ["Sound packs", "/sound-packs"], ["Most played", "/beats?sort=popular#all-results"], ["Pricing", "/pricing"]]],
   ["Creators", [["Sell your sound", "/apply"], ["Sign in", "/login"], ["Copyright", "/copyright"], ["Delivery", "/delivery-policy"]]],
   ["Help & legal", [["About", "/about"], ["Contact", "/contact"], ["Terms", "/terms"], ["Privacy", "/privacy"], ["Refunds & cancellation", "/refund-policy"], ["Grievances", "/legal/grievances"], ["All legal documents", "/legal"]]],
 ];

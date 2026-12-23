@@ -23,12 +23,12 @@ export interface LandingData {
 
 const features: [LucideIcon, string, string][] = [
   [AudioWaveform, "Original Indian sound", "Beats and recordings built on regional instruments, from independent producers across India. Every genre, every region."],
-  [FileCheck2, "Clear licence tiers", "Basic, Premium and Exclusive terms are shown on every beat before you reach checkout, so you know exactly what you can release."],
+  [FileCheck2, "Clear licence tiers", "Every beat shows its licence tiers and their terms before you reach checkout, so you know exactly what you can release."],
   [ShieldCheck, "Approved producers", "Every producer is reviewed once before they can sell. After approval their uploads go live, and you can follow them."],
 ];
 const spotlight = { cover: sectionArt.spotlight.src, eyebrow: "Instrument spotlight", title: "One sound, many directions", text: "Find beats and sound packs built around tabla, dhol, sitar and bansuri.", cta: "Start with tabla", href: "/beats?q=tabla" };
 const ways = [
-  { cover: sectionArt.charts.src, eyebrow: "Charts", title: "Hear what's moving", text: ["Discover the most played", "beats on Soundfuel, across every genre."], cta: "Explore charts", href: "/beats?sort=popular" },
+  { cover: sectionArt.charts.src, eyebrow: "Charts", title: "Hear what's moving", text: ["Discover the most played", "beats on Soundfuel, across every genre."], cta: "Explore charts", href: "/beats?sort=popular#all-results" },
   { cover: sectionArt.creators.src, eyebrow: "For creators", title: "Your sound belongs here", text: ["Apply once, then publish", "beats and sound packs to your storefront."], cta: "Become a creator", href: "/apply" },
 ];
 const faqs: [string, string][] = [
@@ -36,7 +36,7 @@ const faqs: [string, string][] = [
   ["Who uses Soundfuel?", "Independent artists, songwriters and content creators looking for beats with regional character, and producers who want a storefront for their work."],
   ["What can I find on Soundfuel?", "Beats across hip-hop, trap, R&B, lo-fi, Punjabi, cinematic and Indian classical styles, plus sound packs of original one-shots, loops and textures recorded on Indian instruments."],
   ["Is the music on Soundfuel created by AI?", "Substantially AI-generated audio is not accepted. Producers must disclose any AI assistance, and every listing carries the producer's rights declaration."],
-  ["How does licensing work?", "Beats offer Basic, Premium and Exclusive licence tiers, with the terms shown before checkout. Sound packs come with a single royalty-free licence. Purchases aren't open yet; you can listen and save favourites."],
+  ["How does licensing work?", "Beats offer up to three licence tiers (Basic, Premium and Exclusive, depending on the files the producer provides), with the terms shown before checkout. Sound packs come with a single royalty-free licence. Purchases aren't open yet; you can listen and save favourites."],
   ["How do producers join?", "Producers apply once with a portfolio link. After approval, every beat or sound pack they upload goes live on their storefront and in the marketplace."],
 ];
 
@@ -108,8 +108,11 @@ export default function LandingPage({ trending, fresh, categories, collections, 
     </div></section>
 
     {collections.length >= 2 && <section className={`${styles.band} ${styles.deferred}`} style={{ "--defer-size": "30rem" } as React.CSSProperties} aria-labelledby="collections-title"><div className={styles.shell}>
-      <div className={styles.sectionHead}><div><h2 id="collections-title" className={styles.h2}>Collections to get you started</h2></div></div>
-      <CollectionsRail collections={collections} />
+      <div className={styles.sectionHead}>
+        <div><h2 id="collections-title" className={styles.h2}>Collections to get you started</h2></div>
+        <RailArrows target="collections-rail" label="collections" />
+      </div>
+      <CollectionsRail id="collections-rail" collections={collections} />
     </div></section>}
 
     <section className={styles.light} aria-labelledby="faq-title">

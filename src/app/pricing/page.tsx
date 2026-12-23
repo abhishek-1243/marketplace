@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PolicyPage from "@/components/legal/PolicyPage";
 import { calculateCommission, formatPrice } from "@/lib/utils";
+import { env } from "@/lib/env";
 import { pageMetadata } from "@/lib/seo";
 import { STATIC_PAGES } from "@/lib/seo-pages";
 
@@ -16,6 +17,7 @@ export default function PricingPage() {
   const rateBps = Number(process.env.PLATFORM_COMMISSION_BPS || 1500);
   const example = calculateCommission(2999, rateBps);
   return <PolicyPage title="Pricing" updated="19 December 2026" eyebrow="Prices and fees">
+    {env.COMMERCE_MODE !== "live" && <p role="status"><strong>Online purchases have not opened yet.</strong> This page explains how prices, fees and payouts work once they do; nothing can be bought or charged today.</p>}
     <section>
       <h2>For buyers</h2>
       <p>Each producer sets the price of every licence tier for their beats. Prices are shown in Indian Rupees (INR) on the listing and again at checkout, before you pay.</p>

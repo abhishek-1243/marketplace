@@ -5,7 +5,11 @@
 .eyebrow { color: rgb(var(--accent)); font-size: .75rem; font-weight: 600; letter-spacing: .14em; margin-bottom: .875rem; }
 .header h1 { font-size: clamp(2.25rem, 4.5vw, 3.75rem); font-weight: 600; letter-spacing: -.035em; line-height: 1.08; }
 .intro { color: rgb(var(--secondary)); margin-top: 1rem; font-size: 1rem; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 2rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 0 2rem; }
+/* Desktop: the publish bar sits under the editor and the sticky sidebar spans both rows. Phones use DOM order instead. */
+.editor { grid-column: 1; grid-row: 1; }
+.publishArea { grid-column: 1; grid-row: 2; min-width: 0; }
+.sidebar { grid-column: 2; grid-row: 1 / span 2; }
 .editor, .fields { min-width: 0; }
 .fields { margin: 0; padding: 0; border: 0; }
 /* Keep upload tiles on Soundfuel's charcoal and orange palette. */
@@ -134,9 +138,9 @@
 .workspace[data-keyboard="false"] :is(input, select, textarea, button, a, summary, [tabindex]):focus { outline: none; box-shadow: none; }
 .workspace[data-keyboard="true"] :is(input, select, textarea, button, a, summary):focus-visible { outline: 2px solid rgb(var(--accent-light)); outline-offset: 3px; }
 .workspace[data-keyboard="true"] :is(.typeOption, .fileSlot, .cover):has(input:focus-visible) { outline: 2px solid rgb(var(--accent-light)); outline-offset: 3px; }
-@media (min-width: 1400px) { .layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 2.5rem; } }
-@media (max-width: 1050px) { .workspace { padding-inline: 1.5rem; } .layout { gap: 1.5rem; grid-template-columns: minmax(0, 1fr) 280px; } .section { padding: 1.5rem; } .typeOption { padding: 1rem; gap: .75rem; } .typeOption small { display: none; } .headingIcon { display: none; } .threeColumns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .threeColumns > :last-child:nth-child(3) { grid-column: 1 / -1; } }
-@media (max-width: 800px) { .workspace { padding: 1.25rem 1.25rem 2.5rem; } .header { padding-top: 1rem; padding-bottom: 2rem; } .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .sidebar { grid-row: 1; } .editor { grid-row: 2; } .stickyPane { position: static; display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1.25rem; } .checklist { margin-top: 0; } }
+@media (min-width: 1400px) { .layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 2.5rem; } }
+@media (max-width: 1050px) { .workspace { padding-inline: 1.5rem; } .layout { gap: 0 1.5rem; grid-template-columns: minmax(0, 1fr) 280px; } .section { padding: 1.5rem; } .typeOption { padding: 1rem; gap: .75rem; } .typeOption small { display: none; } .headingIcon { display: none; } .threeColumns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .threeColumns > :last-child:nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .workspace { padding: 1.25rem 1.25rem 2.5rem; } .header { padding-top: 1rem; padding-bottom: 2rem; } .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .editor, .sidebar, .publishArea { grid-column: auto; grid-row: auto; } .publishBar { padding-top: 0; } .stickyPane { position: static; display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1.25rem; } .checklist { margin-top: 0; } }
 @media (max-width: 540px) { .header h1 { font-size: 2.25rem; } .section { padding: 1.25rem; } .sectionHeading { gap: .75rem; } .sectionHeading h2 { font-size: 1.125rem; } .sectionHeading p { font-size: .8125rem; } .typeOption > svg { width: 1.25rem; } .typeOption strong { font-size: .875rem; } .typeOption { padding: 1rem .75rem; gap: .625rem; } .radioMark { width: 1rem; height: 1rem; } .twoColumns, .threeColumns { grid-template-columns: minmax(0, 1fr); } .threeColumns > :last-child:nth-child(3) { grid-column: auto; } .fileSlot { gap: .75rem; padding: .875rem; } .fileCopy small { display: block; margin: .125rem 0 0; } .fileCopy p { font-size: .75rem; } .publishBar { flex-direction: column; align-items: stretch; } .publishBar button { margin-top: .25rem; } .stickyPane { grid-template-columns: 1fr; } .releaseCard { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: .75rem 1rem; } .artworkHeading { grid-column: 1 / -1; margin-bottom: 0; } .cover { grid-column: 1; grid-row: span 3; } .emptyCover { padding: .5rem; gap: .5rem; } .emptyCover svg { width: 1.5rem; height: 1.5rem; } .emptyCover strong { font-size: .75rem; } .emptyCover > span { display: none; } .artworkHelp { margin: 0; font-size: .75rem; } .releaseInfo { grid-column: 1 / -1; margin-top: 0; } .releaseCard > .fieldError, .audioPlayer { grid-column: 1 / -1; } .coverAction { inset: auto .25rem .25rem; padding: .375rem; font-size: .6875rem; } .coverAction svg { display: none; } .sectionNav { gap: .75rem; } }
 @media (prefers-reduced-motion: reduce) { .typeOption, .uploadBar { transition: none; } }
 @media (prefers-contrast: more) { .fileSlot, .fieldLabel :is(input, select, textarea), .priceField { border-color: currentColor; } }

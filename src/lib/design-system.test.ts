@@ -117,7 +117,9 @@ test("the redesign uses a licensed local font without external font requests", (
 
 test("home sections come from live marketplace data and share the site-wide player", () => {
   const home = readFileSync("src/app/page.tsx", "utf8");
-  assert.match(home, /where: marketplaceWhere, select: catalogSelect, orderBy: \[\{ plays: "desc" \}, \{ createdAt: "desc" \}, \{ id: "desc" \}\]/, "Trending is ranked by plays");
+  assert.match(home, /where: marketplaceWhere, select: catalogSelect, orderBy: trendingOrder, take: 8/, "Trending is ranked by signed-in listens");
+  assert.doesNotMatch(home, /plays: "desc"/, "No home ranking uses guest-inflatable play counts");
+  assert.match(readFileSync("src/lib/catalog.ts", "utf8"), /trendingOrder[^=]*= \[\{ memberPlays: "desc" \}/);
   assert.match(home, /groupBy\(\{ by: \["kind", "genre"\], where: marketplaceWhere/, "Category counts are real");
   assert.doesNotMatch(home, /samples|1,240\+|demo/i, "No sample data on the live homepage");
   const rail = readFileSync("src/components/home/TrackRail.tsx", "utf8");
@@ -144,6 +146,34 @@ test("section headings share one size per context", () => {
       if (/\btext-(base|lg|xl|2xl)\b/.test(classes)) assert.fail(`${path} sizes a section heading with "${classes}"; use section-title`);
     }
   }
+});
+
+test("browse links land on the catalog section they name", () => {
+  const nav = readFileSync("src/components/layout/Navbar.tsx", "utf8");
+  assert.match(nav, /`\$\{base\}\?sort=popular#all-results`/, "Most played opens the sorted all-results list");
+  assert.match(nav, /label: "Featured beats", href: "\/beats#featured"/);
+  assert.doesNotMatch(nav, /\?sort=popular`|\?sort=newest`/, "No sorted link stops at the top of the browse page");
+  assert.match(readFileSync("src/components/layout/Footer.tsx", "utf8"), /\["Most played", "\/beats\?sort=popular#all-results"\]/);
+  assert.match(readFileSync("src/components/home/LandingPage.tsx", "utf8"), /href: "\/beats\?sort=popular#all-results"/);
+  const view = readFileSync("src/components/beats/CatalogView.tsx", "utf8");
+  assert.match(view, /const ALL = "all-results"/);
+  assert.match(view, /<section id=\{browse\.selects\.id\}/, "The Selects rail is the #featured anchor");
+  assert.match(readFileSync("src/components/beats/CatalogPage.tsx", "utf8"), /id: "featured", eyebrow: "Soundfuel Selects"/);
+});
+
+test("home rails page with the same back and forward arrows", () => {
+  const landing = readFileSync("src/components/home/LandingPage.tsx", "utf8");
+  for (const rail of ["trending-rail", "new-rail", "collections-rail"]) assert.match(landing, new RegExp(`RailArrows target="${rail}"`), rail);
+  assert.match(landing, /<CollectionsRail id="collections-rail"/);
+});
+
+test("on phones the upload page ends with artwork, checklist, then Publish", () => {
+  const page = readFileSync("src/app/dashboard/upload/page.tsx", "utf8");
+  const order = ["className={styles.editor}", "<aside className={styles.sidebar}", "className={styles.publishArea}", "type=\"submit\""].map((marker) => page.indexOf(marker));
+  assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])), "DOM order: editor, sidebar, publish");
+  const css = readFileSync("src/app/dashboard/upload/upload.module.css", "utf8");
+  assert.match(css, /@media \(max-width: 800px\) \{[^\n]*\.editor, \.sidebar, \.publishArea \{ grid-column: auto; grid-row: auto; \}/, "Phones follow DOM order");
+  assert.match(css, /\.sidebar \{ grid-column: 2; grid-row: 1 \/ span 2; \}/, "Desktop keeps the sidebar beside the editor and publish bar");
 });
 
 test("catalog pages follow the browse structure and let results lead when filtering", () => {

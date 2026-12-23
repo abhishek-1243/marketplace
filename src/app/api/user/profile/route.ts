@@ -6,6 +6,8 @@ import { readJson, sameOrigin } from "@/lib/request";
 import { rateLimited } from "@/lib/rate-limit";
 import { profileSchema } from "@/lib/profile-schema";
 import { deleteOwnProfileMedia } from "@/lib/storage";
+import { env } from "@/lib/env";
+import { isPlatformMediaUrl } from "@/lib/web-url";
 
 export async function PATCH(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
@@ -21,6 +23,10 @@ export async function PATCH(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid profile details" }, { status: 400 });
   if (Object.keys(parsed.data).length === 0) {
     return NextResponse.json({ error: "No fields to update" }, { status: 400 });
+  }
+  const { profileImage, banner } = parsed.data;
+  if ([profileImage, banner].some((url) => url && !isPlatformMediaUrl(url, env.AWS_CLOUDFRONT_URL))) {
+    return NextResponse.json({ error: "Upload profile and banner images through Soundfuel" }, { status: 400 });
   }
 
   const previous = await prisma.user.findUnique({ where: { id: userId }, select: { profileImage: true, banner: true } });

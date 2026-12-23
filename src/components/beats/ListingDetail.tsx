@@ -59,6 +59,7 @@ export default async function ListingDetail({ listingId, kind }: { listingId: st
   const saved = session ? await prisma.favorite.findUnique({ where: { userId_listingId: { userId: session.user.id, listingId: sound.id } }, select: { id: true } }) : null;
   const publiclyAvailable = record.status === "PUBLISHED" && record.rightsStatus === "DECLARED" && record.aiDisclosure !== "GENERATED" && record.producer.producerStatus === "APPROVED" && record.producer.role === "PRODUCER";
   const pack = sound.kind === "SOUND_PACK";
+  const canBuy = publiclyAvailable && commerceAllowed(session?.user.email) && !pack;
   return <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
     <Link href={pack ? "/sound-packs" : "/beats"} className="text-sm text-secondary hover:text-foreground">← Explore {pack ? "sound packs" : "beats"}</Link>
     {publiclyAvailable && <JsonLd data={[
@@ -77,13 +78,14 @@ export default async function ListingDetail({ listingId, kind }: { listingId: st
         </dl>
         {sound.aiDisclosure === "ASSISTED" && <p className="mt-4 text-xs text-muted">Producer declares AI-assisted production tools. Substantially generated audio is not eligible for this catalog.</p>}
         <div className="mt-7 flex flex-wrap items-center gap-3">{publiclyAvailable && <SaveSoundButton listingId={sound.id} initialSaved={Boolean(saved)} />}
-          {publiclyAvailable && commerceAllowed(session?.user.email) && !pack ? <Link className="soundfuel-button" href={`/checkout/${sound.id}`}>Review licence</Link> : <a className="soundfuel-button" href="#licence-options">{pack ? "See pack details" : "See licence options"}</a>}
+          {canBuy ? <Link className="soundfuel-button" href={`/checkout/${sound.id}`}>Review licence</Link> : <a className="soundfuel-button" href="#licence-options">{pack ? "See pack details" : "See licence options"}</a>}
         </div>
         <p className="mt-3 text-xs text-muted">Listening is free. You need a licence to use this {pack ? "pack" : "beat"} in your own music or videos.</p>
       </section>
     </div>
     <section id="licence-options" className="surface mt-10 scroll-mt-24 rounded-2xl p-6">
       <h2 className="section-title">{pack ? "Pack price" : "Licence options"}</h2>
+      {publiclyAvailable && !canBuy && <p role="status" className="mt-2 text-sm font-medium">{pack ? "Sound pack purchases open soon." : "Online licence purchases open soon."} Save this {pack ? "pack" : "beat"} to find it again when they do.</p>}
       <p className="mt-2 text-sm text-secondary">Prices are set by the producer in Indian rupees. The full licence terms and the total you pay are shown before payment. See <Link className="text-accent-300" href="/pricing">how pricing works</Link>.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">{sound.licensePlans.map((plan) => <div key={plan.type} className="rounded-xl border border-foreground/[.125] p-4"><p className="text-sm text-secondary">{plan.type === "SOUND_PACK" ? "Sound pack" : `${plan.type.toLowerCase()} licence`}</p><p className="mt-2 text-xl font-semibold">{formatPrice(plan.price)}</p></div>)}</div>
       <p className="mt-5 text-xs text-muted">Producers declare their rights and sources. A listing is not a guarantee of copyright ownership. <Link className="text-accent-300" href="/copyright">Report a rights concern</Link>.</p>

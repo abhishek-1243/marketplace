@@ -4,9 +4,10 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readJson, sameOrigin } from "@/lib/request";
+import { singleLineString } from "@/lib/text";
 import { isHttpUrl } from "@/lib/web-url";
 
-const schema = z.object({ portfolioUrl: z.string().url().max(500).refine(isHttpUrl), applicationNote: z.string().trim().min(20).max(1000), legalName: z.string().trim().min(2).max(120) }).strict();
+const schema = z.object({ portfolioUrl: z.string().url().max(500).refine(isHttpUrl), applicationNote: z.string().trim().min(20).max(1000), legalName: singleLineString(2, 120) }).strict();
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);

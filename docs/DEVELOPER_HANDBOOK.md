@@ -1,12 +1,12 @@
 # Soundfuel Developer Handbook
 
-Soundfuel is a curated discovery platform for Indian beats and original sound packs. The current release lets artists listen, save sounds and follow creators, while approved producers publish to storefronts and editors select marketplace inventory. It is a **catalog preview**: purchases, paid advertising, subscriptions and payouts are not open.
+Soundfuel is a curated discovery platform for Indian beats and original sound packs. The current release lets artists listen, save sounds and follow creators, while approved producers publish to storefronts and editors select marketplace inventory. Listening, saving and following are open to everyone. Beat licence checkout through Cashfree is built (section 18) and can be tested in sandbox by listed accounts; public purchases open only when both launch switches are set. Paid advertising and subscriptions do not exist.
 
 This handbook explains how to run, trace, change and deploy the application. Start with the architecture and publication rules before changing a route: a listing being published does not automatically mean it belongs in marketplace search. Preserve the payment gates and private media boundaries throughout development.
 
 Repository: <https://github.com/abhishek-1243/marketplace>  
 Companion documents: [setup and deployment](../README.md), [MVP scope and acceptance checklist](MVP.md).  
-Updated: 2 November 2026.
+Updated: 23 December 2026.
 
 ## Contents
 
@@ -27,7 +27,7 @@ Updated: 2 November 2026.
 15. [Database migrations and administration](#15-database-migrations-and-administration)
 16. [Railway deployment](#16-railway-deployment)
 17. [Development and verification](#17-development-and-verification)
-18. [Disabled commerce architecture](#18-disabled-commerce-architecture)
+18. [Commerce architecture (Cashfree)](#18-commerce-architecture-cashfree)
 19. [Security and operating boundaries](#19-security-and-operating-boundaries)
 20. [Troubleshooting](#20-troubleshooting)
 21. [Where to make common changes](#21-where-to-make-common-changes)
@@ -46,9 +46,9 @@ Updated: 2 November 2026.
 
 ### Deliberately outside this release
 
-Messaging, subscription billing, paid promotion, referral payouts, direct-versus-marketplace sales attribution, distribution, custom domains, automatic copyright clearance and acoustic AI or stolen-beat detection are not implemented. Cashfree is not integrated.
+Messaging, subscription billing, paid promotion, referral payouts, direct-versus-marketplace sales attribution, distribution, custom domains, automatic copyright clearance and acoustic AI or stolen-beat detection are not implemented. Sound-pack purchases are not built yet.
 
-Cashfree checkout can be tested in sandbox by listed test accounts (section 18); public commerce stays off. Existing paid entitlements remain readable; the preview creates no new paid entitlements. Prices are indicative whole-INR amounts, not charges or accepted licences.
+Cashfree beat checkout is integrated behind two gates (section 18): listed test accounts can use it in sandbox, and the public can buy only in live mode. While purchases are closed, listing pages and `/pricing` say so; prices are the producer's whole-INR amounts, not charges or accepted licences. Existing paid entitlements remain readable.
 
 ## 2 Architecture and request flow
 
@@ -115,6 +115,8 @@ marketplace/
       20261007000000_init/      Initial application schema
       20261020000000_curated_catalog/
                                 Producer approval, packs, rights and discovery fields
+      …                         Later: separate products, upload sessions, listen records,
+                                Cashfree payments, subtype triggers, member plays
   public/images/                Static public branding assets
   scripts/smoke-preview.mjs      HTTP checks against a built preview server
   src/
@@ -173,7 +175,7 @@ All page paths below are relative to `src/app/`.
 
 | URL | Main source | Behavior and access |
 | --- | --- | --- |
-| `/` | `page.tsx` | Server queries for featured listings, beats and packs; genre links and application CTA |
+| `/` | `page.tsx` | Server queries for Trending (signed-in listens), newest listings, categories and collections; application CTA |
 | `/search` | `search/page.tsx` | Curated server-side search, filters, sorting, totals and 24-item pages |
 | `/beats/[listingId]` | `beats/[listingId]/page.tsx` | Beat-only details, preview, saves and indicative beat licence pricing |
 | `/sound-packs/[listingId]` | `sound-packs/[listingId]/page.tsx` | Pack-only details, preview, saves and indicative pack pricing |
@@ -188,7 +190,7 @@ All page paths below are relative to `src/app/`.
 | `/dashboard/settings` | `dashboard/settings/page.tsx` | Authenticated user's profile form; page is not limited to the producer role |
 | `/library` | `library/page.tsx` | Authenticated user's latest 100 publicly eligible saved sounds and existing paid entitlements |
 | `/admin` | `admin/page.tsx` | Admin-only producer and catalog review; queues use 20-item pages |
-| `/checkout/[listingId]` | `checkout/[listingId]/page.tsx` | Redirects to listing details while payments are off |
+| `/checkout/[listingId]` | `checkout/[listingId]/page.tsx` | Beat checkout; redirects straight to the beat page while payments are off, or for accounts outside the sandbox tester list |
 | Policy routes | Their respective `page.tsx` files | Contact, copyright, delivery, privacy, refund and terms copy |
 
 `search/SearchResults.tsx`, `[username]/StorefrontBeats.tsx` and `library/LibraryBeatRow.tsx` handle interactive rendering for their server parents. `StorefrontActions.tsx` handles follows. `dashboard/EditListingForm.tsx` edits allowed metadata. `SettingsForm.tsx` uploads images and saves the current user's profile.
@@ -213,7 +215,9 @@ Admin controls are split by responsibility: `ProducerAccessAction.tsx` changes a
 
 `app/layout.tsx` wraps navigation, content, footer and player in the session provider. This keeps the audio component mounted across client navigation. `src/store/audio-player.ts` holds the current track, playing flag, duration, progress, volume and queue. It is in-memory state, not database storage or a persisted listening history; a full refresh resets it. `setTrack` selects a single-track queue, while `setQueue` can start a multi-track queue. Components using a card do not automatically create a playlist.
 
-The player requests `/api/listings/[listingId]/preview`, not a master object. It uses `preload="none"`; playback failure pauses the UI and shows feedback. The preview endpoint does not increment `Listing.plays`, because requesting a URL is not a listen. Plays are counted by `POST /api/listings/[listingId]/listens`, which the player calls once per load after 30 seconds of actual playback, or half of a shorter preview; seeking does not count (`src/lib/listen-policy.ts`). The server counts at most one listen per listener, listing and UTC day, using a `ListenRecord` row keyed by account ID, or for guests by an HMAC of IP address and user agent with `NEXTAUTH_SECRET`, so neither is stored. Producers playing their own listings are not counted. Production prunes `ListenRecord` rows older than three days every six hours (`src/lib/listen-prune-schedule.ts`). `plays` is a popularity signal for sorting and display, not audited analytics.
+The player requests `/api/listings/[listingId]/preview`, not a master object. It uses `preload="none"`; playback failure pauses the UI and shows feedback. The preview endpoint does not increment `Listing.plays`, because requesting a URL is not a listen. Plays are counted by `POST /api/listings/[listingId]/listens`, which the player calls once per load after 10 seconds of actual playback, or half of a shorter preview (at least 5 seconds); seeking does not count (`src/lib/listen-policy.ts`). The server counts at most one listen per listener, listing and UTC day, using a `ListenRecord` row keyed by account ID, or for guests by an HMAC of IP address and user agent with `NEXTAUTH_SECRET`, so neither is stored. Producers playing their own listings are not counted. Production prunes `ListenRecord` rows older than three days every six hours (`src/lib/listen-prune-schedule.ts`).
+
+Every counted listen adds to `Listing.plays`, the number shown on cards and used by the "Most played" sort. Only signed-in listens add to `Listing.memberPlays`, which ranks Trending on the home page, the catalog's "Trending now" section and the artwork chosen for genre and collection tiles (`trendingOrder` in `catalog.ts`). The playback threshold is enforced by the player, not the server, so a script can post guest listens without playing anything; that is why rankings ignore guest listens. Neither number is audited analytics.
 
 ## 6 Backend modules
 
@@ -225,21 +229,23 @@ All paths in this table are under `src/lib/`.
 | `auth.ts` | Google provider, user creation, username allocation and database-backed JWT/session fields |
 | `env.ts` | Server environment parsing with Zod; imports the transformed commerce configuration |
 | `payment-config.ts` | Pure parsing and effective two-switch payment gate; testable without server imports |
-| `catalog.ts` | Public/storefront and marketplace predicates, public field selection, serialization and sorting |
+| `catalog.ts` | Public/storefront and marketplace predicates, public field selection, serialization, sorting and `trendingOrder` |
 | `catalog-policy.ts` | Limits, genre choices, completeness scoring and publication eligibility rules |
 | `upload-schema.ts` | Upload slot MIME and size validation, listing declaration and price validation |
 | `listing-metadata.ts` | Strict allowlist for owner-editable metadata |
 | `storage.ts` | AWS client, signed PUT/GET, multipart parts, object verification, conditional copy, staging clearance and image upload |
 | `upload-session.ts`, `upload-session-cleanup.ts` | Staging/permanent key layout, part plan, session limits and the testable cleanup and audit logic |
 | `upload-session-server.ts`, `upload-client.ts` | Session route guards and locking; browser upload, multipart and publish retries |
-| `request.ts` | Origin checks and request metadata for audit/download records |
+| `request.ts` | Origin checks, bounded body reads and the client IP (`clientIp`: Railway's `X-Real-IP`, else the right-most `X-Forwarded-For` hop) |
 | `usernames.ts` | Reserved route names that must not become storefront usernames |
-| `web-url.ts` | HTTP/HTTPS protocol restriction for portfolio and listing artwork URLs |
-| `utils.ts` | Class merging, INR formatting, display numbers, slugs and dormant commission calculation |
-| `contracts.ts` | Existing beat licence snapshot and plain-text agreement with SHA-256 content hash |
+| `web-url.ts` | HTTP/HTTPS restriction for portfolio links; `isPlatformMediaUrl` for profile and banner images, which must be on the media CDN |
+| `text.ts` | `singleLine` / `singleLineString`: names and titles with line breaks, control or bidi-override characters collapsed to one line |
+| `image-type.ts`, `image-upload.ts` | Image type from content, header-read dimensions (at most 6000 px a side and 16 megapixels) and the shared upload reader |
+| `utils.ts` | Class merging, INR formatting, display numbers, slugs and commission calculation |
+| `contracts.ts` | Beat and sound-pack licence snapshot and plain-text agreement with SHA-256 content hash; user-supplied names and titles are rendered as single lines |
 | `cashfree.ts` | Guarded Cashfree REST calls (orders, payments, refunds, vendors) and SDK webhook verification |
-| `cashfree-logic.ts` | Pure payment rules: verification, order/refund payloads, webhook freshness and dedupe, settlement mapping |
-| `orders.ts` | Transactional fulfilment and exclusive-reservation release for future commerce |
+| `cashfree-logic.ts` | Pure payment rules: verification, order/refund payloads, webhook freshness and dedupe, settlement mapping, `exclusiveBlocksLicence` |
+| `orders.ts` | Transactional fulfilment, refunds, settlements, exclusive-reservation release and the per-beat row lock (`lockBeat`) |
 | `email.ts` | SES purchase email; no-op when payments or the sender are absent |
 
 `*.test.ts` files are colocated with these rules. The server-only catalog module deliberately separates database queries and public response shape from pure scoring/validation modules that can be unit-tested without AWS or a running database.
@@ -251,8 +257,9 @@ All paths in this table are under `src/lib/`.
 | Model | Purpose and important constraints |
 | --- | --- |
 | `User` | Unique email and username; role, onboarding, producer approval, public profile and private legal/application data |
-| `Listing` | Shared identity, owner, metadata, kind, publication, rights, discovery tier and internal readiness |
-| `Beat` | One-to-one beat details: BPM/key and dormant exclusive-sale state |
+| `Listing` | Shared identity, owner, metadata, kind, publication, rights, discovery tier, internal readiness, `plays` (all counted listens) and `memberPlays` (signed-in listens; ranks Trending) |
+| `ListenRecord` | One counted listen per listener key, listing and UTC day; only prevents double counting and is pruned after three days |
+| `Beat` | One-to-one beat details: BPM/key and exclusive-sale state (`AVAILABLE`, `RESERVED` with expiry and order, `SOLD`) |
 | `SoundPack` | One-to-one pack details: positive sample count |
 | `ListingAsset` | S3 key, type, declared MIME, verified size and optional checksum; unique `(listingId, type)` |
 | `UploadSession`, `UploadSessionFile` | One publish attempt: status (`OPEN`, `FINALIZING`, `PUBLISHED`, `EXPIRED`), expiry, resulting listing, and one staged file per slot with its multipart ID, ETag and checksum |
@@ -261,7 +268,7 @@ All paths in this table are under `src/lib/`.
 | `OrderItem` | Purchased listing, price and immutable licence snapshot; exactly one matching licence |
 | `Favorite` | User-to-listing save; unique `(userId, listingId)` |
 | `Follow` | Follower-to-producer relationship; unique `(followerId, followingId)` |
-| `Order` | Dormant purchase ledger linking artist, producer, listing and plan; price split and immutable snapshot |
+| `Order` | Purchase ledger linking artist, producer, listing and plan; price split, expiry and immutable snapshot |
 | `Agreement` | One per order; acceptance metadata, content, content hash and template version |
 | `Payment` | One per order; provider payment ID is unique, along with capture/refund state |
 | `PaymentEvent` | Unique provider event ID and webhook payload; intended deduplication record |
@@ -277,7 +284,7 @@ User --owns--> Listing --has--> ListingAsset
 User --saves-----> Listing
 User --follows--> User
 
-Future commerce
+Commerce (gated)
 Order --> artist User, producer User, OrderItem --> Listing and type-specific licence
   |--> Agreement
   |--> Payment
@@ -303,6 +310,8 @@ Some relationships have cascading deletes, while transaction relationships prese
 5. The onboarding page collects the remaining information and posts `/api/onboarding`; it refreshes the client session afterward.
 
 There is no local password registration or password-reset system. Never accept an admin role from the onboarding form. The API accepts only `ARTIST` and `PRODUCER`, rejects reserved usernames and prevents completed onboarding from being rerun as a role-change endpoint.
+
+Display names, legal names and listing titles are stored as single lines (`singleLineString` in `src/lib/text.ts`): line breaks, other control characters and bidirectional overrides become spaces before the length check. These values are written into licence agreements, where a line break could otherwise add a forged clause or party.
 
 ### Producer approval
 
@@ -330,7 +339,7 @@ Uploads go into a short-lived upload session. Files are staged under `beats/stag
    - **single** (files up to 32 MiB): a ten-minute signed PUT bound to the size, the browser-computed SHA-256 (`x-amz-checksum-sha256`), `AES256` encryption and `if-none-match: *`;
    - **multipart** (larger files): an S3 multipart upload with SHA-256 checksums. The browser sends 16 MiB parts, four at a time; each part gets its own signed URL from `…/files/{slot}/parts`, bound to that part's length and checksum, and is retried on its own if it fails.
 4. `…/files/{slot}/complete` checks with S3 that every part arrived at the expected size, completes the multipart upload, then HEAD-checks size, MIME, encryption and checksum before marking the file complete and recording its ETag.
-5. Artwork goes to `POST /api/upload-sessions/{id}/cover`. The server checks the image bytes (JPEG, PNG or WebP up to 5 MiB) and stores it in the session's staging prefix. Profile images still use `POST /api/upload`.
+5. Artwork goes to `POST /api/upload-sessions/{id}/cover`. The server checks the image bytes (JPEG, PNG or WebP up to 5 MiB, and at most 6000 px a side and 16 megapixels read from the header) and stores it in the session's staging prefix. The dimension limit matters because covers are decoded server-side for link-preview cards, and a small file can declare a huge canvas. Profile images still use `POST /api/upload`, with the same checks.
 6. Selecting a replacement file starts a new staged object and discards the previous one. Every write to a session locks the session row and requires it to be `OPEN`, so nothing changes once publishing has claimed it.
 7. On Publish the browser validates the form, waits for unfinished uploads (retrying failed ones) and sends the metadata, `sessionId` and chosen `slots` to `POST /api/listings`.
 8. The handler checks legal name and approval, then claims the session (`OPEN` → `FINALIZING`) with a conditional update. It re-validates the full listing, HEAD-checks every staged file against its recorded ETag, size, MIME and encryption, and copies each into its permanent key with `CopySourceIfMatch`: `beats/{type}/{producerId}/{sessionId}.{ext}` for audio and `profile/{producerId}/{sessionId}-cover.{ext}` for artwork.
@@ -354,7 +363,7 @@ So an abandoned upload's files are gone within about 23 hours 15 minutes. Cleanu
 | Unpublished permanent copy | `beats/{type}/{producer}/{sessionId}.{ext}` or `profile/{producer}/{sessionId}-cover.{ext}` of an expired session | Scheduled job, with the session's staging files |
 | Other unreferenced permanent file | Older key formats, or files of listings removed when an account was deleted | Reported by `npm run uploads:cleanup -- --audit`; deleted manually |
 
-**Reloading the page keeps the work.** The form draft and session ID are kept in the tab's `sessionStorage`. They survive a reload or tab restore, and are cleared on publish or when the tab closes. On load, `GET /api/upload-sessions/{id}` reports the session's files:
+**Reloading the page keeps the work.** The form draft and session ID are kept in the tab's `sessionStorage`, tagged with the producer's user ID. They survive a reload or tab restore, and are cleared on publish, on sign-out or when the tab closes. A draft is restored only for the account that saved it; another account's draft is discarded, because it can hold private rights evidence. On load, `GET /api/upload-sessions/{id}` reports the session's files:
 - finished files reappear as uploaded, without being chosen again, and the preview player and artwork use five-minute signed links to the staged copies;
 - an interrupted large file asks for the same file again. The browser then skips every part S3 already holds whose SHA-256 matches, and re-sends the rest.
 
@@ -434,7 +443,7 @@ Total: 100. An admin sees the number; producers see missing-check suggestions. T
 
 `q` searches title, description, genre, region and instruments using case-insensitive database contains filters. It is not vector search or a recommendation model. `kind` is `BEAT` or `SOUND_PACK`; genre is a separate exact filter. Search text is trimmed and capped at 80 characters.
 
-Recommended ordering is discovery tier descending (FEATURED first), readiness descending, creation time descending and stable ID descending. `newest` uses creation time and ID; `price_low` uses stored `startingPrice` and ID. Sorting happens in the database before the 24-item page slice. The API returns an array; the search page separately counts matching records for its pagination UI.
+Recommended ordering is discovery tier descending (FEATURED first), readiness descending, creation time descending and stable ID descending. `newest` uses creation time and ID; `popular` ("Most played") uses `plays`; `price_low` uses stored `startingPrice` and ID. Trending sections use `trendingOrder`: signed-in listens (`memberPlays`), then creation time and ID (section 5). Sorting happens in the database before the 24-item page slice. The API returns an array; the search page separately counts matching records for its pagination UI.
 
 ## 11 Editing and administration
 
@@ -457,23 +466,24 @@ Handlers live beneath `src/app/api/`. Bodies are JSON unless stated otherwise. N
 | POST `/api/producer-application` | Onboarded artist; applies to become a producer |
 | GET `/api/listings` | Public curated discovery; `q`, `kind`, `genre`, `sort`, `page` |
 | POST `/api/listings` | Approved producer with legal name; publishes an upload session idempotently (`sessionId`, `slots` and listing fields) |
-| PATCH `/api/listings/[listingId]` | Approved owner; strict metadata update and discovery reset |
+| PATCH `/api/listings/[listingId]` | Approved owner; strict metadata update; publication, rights and discovery tier are preserved |
 | GET `/api/listings/[listingId]/preview` | Public eligibility or private owner/admin permission; signed preview redirect |
+| POST `/api/listings/[listingId]/listens` | Anyone, same origin; records a qualified listen once per listener, listing and day; signed-in listens also count toward Trending |
 | POST `/api/upload-sessions` | Approved producer; opens a 23-hour upload session |
 | GET `/api/upload-sessions/[id]` | Session owner; staged files, finished parts for resuming, and signed preview links |
 | POST `/api/upload-sessions/[id]/files` | Session owner; registers an audio/ZIP slot and returns a signed PUT or a multipart plan |
 | POST `/api/upload-sessions/[id]/files/[slot]/parts` | Session owner; signed URL for one checksummed part |
 | POST `/api/upload-sessions/[id]/files/[slot]/complete` | Session owner; completes and verifies the staged file |
-| POST `/api/upload-sessions/[id]/cover` | Session owner; multipart field `file`, staged listing artwork |
-| POST `/api/upload` | Authenticated user; multipart field `file` for artwork/profile image |
+| POST `/api/upload-sessions/[id]/cover` | Session owner; multipart field `file`, staged listing artwork (type, size and dimension checks) |
+| POST `/api/upload` | Authenticated user; multipart field `file` for a profile or banner image on the media CDN (same checks) |
 | POST `/api/favorites` | Authenticated user; `{ listingId }` toggles a public eligible listing save |
 | POST `/api/follow` | Authenticated user; `{ userId }` toggles following an approved producer; self-follow blocked |
 | GET `/api/user/profile` | Authenticated user; own profile and private account fields |
-| PATCH `/api/user/profile` | Authenticated user; profile allowlist, not role/approval changes |
+| PATCH `/api/user/profile` | Authenticated user; profile allowlist, not role/approval changes; `profileImage` and `banner` must be HTTPS URLs on the media CDN |
 | PATCH `/api/admin/users/[userId]/producer-status` | Admin; `{ producerStatus }` and audit record |
 | PATCH `/api/admin/listings/[listingId]` | Admin; publication, rights, discovery and feedback |
-| PATCH `/api/admin/users/[userId]/payout-account` | Disabled with `503 PAYMENTS_DISABLED`; future admin linked-account configuration |
-| POST `/api/checkout` | Disabled with `503 PAYMENTS_DISABLED`; dormant order creation |
+| PATCH `/api/admin/users/[userId]/payout-account` | `503 PAYMENTS_DISABLED` unless commerce is on; admin links a producer's Easy Split vendor |
+| POST `/api/checkout` | `503 PAYMENTS_DISABLED` unless commerce is on (sandbox: listed testers only); creates the order, agreement and Cashfree order for one beat licence |
 | POST `/api/payments/verify` | `503 PAYMENTS_DISABLED` unless commerce is on; confirms the buyer's order with Cashfree |
 | POST `/api/webhooks/cashfree` | `503 PAYMENTS_DISABLED` unless commerce is on; SDK-verified Cashfree events |
 | POST `/api/admin/orders/[orderId]/refund` | `503 PAYMENTS_DISABLED` unless commerce is on; admin full refund |
@@ -484,7 +494,7 @@ Handlers live beneath `src/app/api/`. Bodies are JSON unless stated otherwise. N
 
 Common responses include 400 for validation, 401/403 for access checks, 404 for absent/ineligible resources, 409 for conflicts or limits and 503 for disabled/unconfigured capabilities. Exact handling is per route; there is no global error-normalization layer. Some older handlers parse JSON without catching malformed input, so callers must handle non-success responses robustly.
 
-Mutating application routes use `sameOrigin`. If `Origin` is present, it must match `APP_URL` or the request origin fallback; malformed origins fail. Requests without an Origin header are accepted by that helper, so it is not a substitute for session and ownership checks. Provider webhooks use signatures rather than browser origin checks.
+Mutating application routes use `sameOrigin`. If `Origin` is present, it must match `APP_URL` (or the request origin when `APP_URL` is unset); malformed origins fail. Without `Origin`, the request must carry `Sec-Fetch-Site: same-origin` or `none`, which browsers always send. A non-browser client can set those headers, so the check stops cross-site browser requests only and is not a substitute for session and ownership checks. Because it compares against `APP_URL`, mutations sent from another hostname (for example the `*.up.railway.app` domain) are rejected. Provider webhooks use signatures rather than browser origin checks.
 
 ## 13 Environment configuration
 
@@ -502,10 +512,10 @@ Copy variable names from [`.env.example`](../.env.example). Values belong in an 
 | `AWS_REGION` | Required; typically `ap-south-1` for the configured AWS resources |
 | `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` | Optional explicit credentials; if omitted, SDK uses its default credential provider chain, requiring a configured role/environment |
 | `AWS_S3_MEDIA_BUCKET` | Needed for media operations; blank means uploads/previews are unavailable |
-| `AWS_CLOUDFRONT_URL` | Required for producer uploads and profile images; serves public `profile/` objects only |
+| `AWS_CLOUDFRONT_URL` | Required for producer uploads and profile images; serves public `profile/` objects only. Its host is the only one allowed for profile and banner images and for artwork fetched into link-preview cards |
 | `AWS_SES_FROM_EMAIL` | Not needed for preview; purchase email also requires payments enabled |
-| `PAYMENTS_ENABLED` | Keep literal `false` |
-| `COMMERCE_LAUNCH_APPROVED` | Keep literal `false`; independent safety gate |
+| `PAYMENTS_ENABLED` | Literal `false` until the public launch (section 18) |
+| `COMMERCE_LAUNCH_APPROVED` | Literal `false` until the public launch; independent safety gate |
 | `CASHFREE_ENVIRONMENT`, `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Sandbox keys for testing; production keys only for the public launch. The secret also verifies webhooks |
 | `CASHFREE_SANDBOX_CHECKOUT`, `CASHFREE_SANDBOX_TESTERS` | Sandbox checkout for the listed accounts only; keep false in production |
 | `PLATFORM_COMMISSION_BPS` | Commission in basis points; default 1500, or 15 percent, with no cap |
@@ -619,7 +629,11 @@ Provide the required environment before validation/build. `npm run check` combin
 | `catalog-policy.test.ts` | Publication restrictions, completeness scoring, beat/pack declarations and upload metadata limits |
 | `mvp-policy.test.ts` | Reserved usernames, executable URL schemes and strict metadata edit fields |
 | `payment-config.test.ts` | Default-off commerce, two-switch requirement, key matching and invalid settings |
-| `utils.test.ts` | Dormant commission calculation and slug generation |
+| `cashfree-logic.test.ts` | Payment verification, order and refund payloads, webhook freshness, settlements and the exclusive-sale rule |
+| `contracts.test.ts` | Licence agreement content, and that names and titles cannot add lines |
+| `security.test.ts` | Origin checks, client IP, body limits, profile URL and CDN rules, single-line names, image type and dimension limits, rate limiter |
+| `listens.test.ts` | Listen threshold, seek handling, listener keys and retention |
+| `utils.test.ts` | Commission calculation and slug generation |
 | `scripts/smoke-preview.mjs` | Built-server health, four disabled payment endpoints, selected public pages, checkout redirect and origin rejection |
 | `upload-session.test.ts`, `upload-client.test.ts`, `upload-draft.test.ts` | Key layout, part plans, cleanup safety, multipart/resume/retry behaviour in the browser client, and draft parsing |
 | `scripts/test-uploads.ts` (`npm run test:uploads`) | Live upload flow against a running server, a `_test` database and a real test bucket |
@@ -635,7 +649,7 @@ The smoke script starts its own server on port 3101 and shuts it down afterward.
 
 It refuses to run unless the database name ends in `_test` and `UPLOAD_TEST_CONFIRM_BUCKET` equals `AWS_S3_MEDIA_BUCKET`. It deletes its own user, listing and S3 keys at the end.
 
-CI runs on pull requests and pushes to `main`. It starts disposable PostgreSQL 16, installs dependencies, generates/validates Prisma, applies migrations, typechecks, lints, tests, builds and runs HTTP smoke checks. CI OAuth/AWS values are placeholders, not live integration tests. There is no browser end-to-end suite or measured coverage gate in this repository.
+CI runs on pull requests and pushes to `main`, with a read-only `GITHUB_TOKEN` that checkout does not persist (pull-request code runs in the job). It starts disposable PostgreSQL 16, installs dependencies, generates/validates Prisma, applies migrations, typechecks, lints, tests, builds and runs HTTP smoke checks. CI OAuth/AWS values are placeholders, not live integration tests. There is no browser end-to-end suite or measured coverage gate in this repository.
 
 ### Safe change workflow
 
@@ -656,11 +670,17 @@ For a new field, update the Prisma model/migration if persisted, the relevant va
 ### Transaction sequence
 
 1. `POST /api/checkout` validates an active beat plan, onboarding, legal names, non-self purchase, an INR price, a linked Easy Split vendor (`User.cashfreeVendorId`) and a 10-digit Indian mobile (Cashfree requires `customer_phone`). Prices come only from the stored plan.
-2. One transaction creates the pending order, licence snapshot, agreement/acceptance/hash and payment record. An exclusive plan is reserved with a single conditional update, so only one of two simultaneous buyers succeeds; the reservation and Cashfree order both expire after 20 minutes.
+2. One transaction locks the beat row (`lockBeat`), then creates the pending order, licence snapshot, agreement/acceptance/hash and payment record. An exclusive plan is reserved with a single conditional update, so only one of two simultaneous buyers succeeds; the reservation and Cashfree order both expire after 20 minutes. A non-exclusive plan is refused while the beat is `SOLD` or has an unexpired reservation (`exclusiveBlocksLicence`).
 3. `src/lib/cashfree.ts` creates the Cashfree order (`x-api-version` pinned in `cashfree-logic.ts`) with `order_id` = our order ID and `order_splits` = the producer's exact share. The browser receives only the `payment_session_id` and opens Cashfree's hosted checkout (JS SDK v3, `_self` redirect).
 4. Cashfree returns the buyer to `/checkout/complete?order_id=…`, which calls `POST /api/payments/verify`. The server checks ownership, fetches the order's payments from Cashfree and fulfils only on a `SUCCESS` payment whose order ID, amount and currency match (`findVerifiedPayment`). Browser-reported success is never used.
 5. `POST /api/webhooks/cashfree` verifies `x-webhook-signature` with Cashfree's SDK (`PGVerifyWebhookSignature`, error analytics disabled) over the raw body, rejects timestamps older than 72 hours or in the future, and de-duplicates on `x-idempotency-key` (body hash fallback). Payment events re-run the same server-side verification, so the order completes even if the buyer never returns.
-6. `fulfillOrder` claims `PENDING_PAYMENT → PAID` with a conditional update, so duplicate or concurrent confirmations create one entitlement. A payment for a cancelled/expired order, or an exclusive whose reservation was lost, is cancelled and refunded in full automatically.
+6. `fulfillOrder` takes the same beat lock, then claims `PENDING_PAYMENT → PAID` with a conditional update, so duplicate or concurrent confirmations create one entitlement. These are cancelled and refunded in full automatically:
+   - a payment for a cancelled or expired order;
+   - an exclusive whose reservation was lost;
+   - an exclusive when a non-exclusive licence was paid after its checkout, because its agreement's schedule of earlier licences would be incomplete;
+   - a non-exclusive licence paid while the beat is reserved or sold exclusively.
+
+   The beat lock is always taken before any order row, in both checkout and fulfilment, to keep the lock order consistent.
 7. Refunds (`POST /api/admin/orders/[id]/refund`, admin only) are full refunds with `refund_splits` taking the producer's share back from their vendor balance. Access is suspended when requested; `REFUND_STATUS_WEBHOOK` (re-read from Cashfree) marks the order `REFUNDED` and the payout `REVERSED`, or restores access if Cashfree rejects it.
 8. `VENDOR_SETTLEMENT_*` webhooks are stored in `VendorSettlement` and move the vendor's payouts captured in the settlement's IST date range (`PROCESSING → PAID`, failed/bank-reversed settlements → `FAILED`). Cashfree's split/settlement report remains the authoritative per-order record.
 9. A licensed download checks the buyer, PAID order, active entitlement and file-inclusion flags.
@@ -684,11 +704,14 @@ Production Easy Split activation and vendor KYC, counsel-approved producer terms
 - Apply `infra/s3-lifecycle.json` so staging uploads expire even if the scheduled cleanup stops. `put-bucket-lifecycle-configuration` replaces all existing rules, so merge it with any rules already on the bucket.
 - If CloudFront is configured, expose `profile/*` through controlled origin access and deny `beats/*`. Audio previews are signed; production files must not become alternate public CDN URLs.
 - Treat signed URLs as secrets until expiry. A public listening preview can still be downloaded/captured; it is not DRM.
+- Images shown to other visitors come only from the media CDN: profile and banner URLs are checked on write and again when the storefront renders. An arbitrary image host would see every visitor's IP address.
+- Take the client IP only from `clientIp` (`request.ts`). Railway's edge sets `X-Real-IP`; the first `X-Forwarded-For` entry is whatever the client sent.
+- Keep user-supplied names and titles single-line wherever they enter a line-based record such as an agreement.
 - Put authentication, uploads, previews and mutations behind host/WAF rate limits. Keep backups and test restoration. Never log provider secrets or raw connection strings.
 
 ### Current operating gaps
 
-There is no distributed rate limiter, malware scanner, audio decoder verification, ZIP content inspection, per-user byte quota beyond the open-session limit, S3 cleanup when an account is deleted (`npm run uploads:cleanup -- --audit` reports those files), automated infringement detection or generative-audio detector. Size and MIME checks operate on metadata and do not establish the file's true contents. Declarations and editorial review do not certify legal clearance. Contact/copyright pages provide a support process, not a built-in support ticketing or dispute-management system.
+There is no distributed rate limiter (limits are per process), server-side proof of playback for listens, malware scanner, audio decoder verification, ZIP content inspection, per-user byte quota beyond the open-session limit, S3 cleanup when an account is deleted (`npm run uploads:cleanup -- --audit` reports those files), automated infringement detection or generative-audio detector. Size and MIME checks operate on metadata and do not establish the file's true contents. Declarations and editorial review do not certify legal clearance. Contact/copyright pages provide a support process, not a built-in support ticketing or dispute-management system.
 
 Dynamic catalog pages query PostgreSQL per request; there is no explicit Redis catalog cache or specialist search index. Search uses contains filters and offset pagination. Start performance investigations with query plans, database connections, image size, preview delivery and client bundle/network behavior; do not add services before identifying the bottleneck. Ordinary image elements and disabled Next.js image optimization are deliberate current facts, not an optimized-media guarantee.
 
@@ -698,9 +721,12 @@ The Google callback treats the returned email as the account identity and record
 
 | Symptom | First checks |
 | --- | --- |
-| Empty home/search but uploaded listings exist | Producer approved; rights DECLARED; status PUBLISHED; editor-selected tier; review timestamp; score at least 60 |
+| Empty home/search but uploaded listings exist | Producer approved; rights DECLARED; status PUBLISHED; AI disclosure not GENERATED; discovery tier MARKETPLACE or FEATURED |
 | Listing is on storefront but absent from search | An admin set it to STOREFRONT-only; change the tier in the admin page rather than weakening the public query |
-| Listing disappeared after an edit | Edit reset discovery/review; check storefront and rights/publication state |
+| Listing disappeared after an edit | Owner edits preserve status, rights and tier; check for an admin moderation decision or a producer suspension |
+| Trending does not change with plays | Trending ranks signed-in listens (`memberPlays`); guest listens only change the displayed count and "Most played" |
+| Profile image save rejected | The URL must be an HTTPS URL on `AWS_CLOUDFRONT_URL`; upload through the settings form rather than pasting a link |
+| Image upload rejected as too large | Over 6000 px a side or 16 megapixels, even if the file is under 5 MB; resize before uploading |
 | Old catalog disappears after migration | Existing producer and rights defaults need admin review; data was not necessarily deleted |
 | Upload access denied | Current database producer role/status, legal name and 100-listing limit; form access alone is insufficient |
 | S3 PUT fails | Correct bucket/region/credentials, CORS origin and headers (including `x-amz-checksum-sha256`), encryption and conditional header; existing-key reuse should fail |
@@ -716,7 +742,8 @@ The Google callback treats the returned email as the account identity and record
 | Prisma rejects database URL | Use PostgreSQL, not legacy SQLite; external computer needs public URL rather than Railway private DNS |
 | Runtime is up but database pages fail | `/api/health` does not test DB; inspect `/api/ready`, migrations and application logs |
 | Railway migration command missing | Minimal Docker runner lacks the migration toolchain; run from source/release job |
-| Checkout returns 503 or redirects | Expected preview behavior; do not bypass the gate to make the test pass |
+| Checkout returns 503 or redirects | Expected while commerce is off, or in sandbox for accounts not in `CASHFREE_SANDBOX_TESTERS`; do not bypass the gate to make the test pass |
+| Checkout says the beat is being sold exclusively | An exclusive reservation is pending (20 minutes) or the exclusive was sold; non-exclusive licences are blocked meanwhile |
 | Build fails with environment errors | Native build needs mandatory variables; Docker also needs valid public support-email build input |
 | Windows test runner reports spawn EPERM | Local sandbox/process policy may block test workers; use an authorized environment, not production code workarounds |
 
@@ -727,7 +754,8 @@ The Google callback treats the returned email as the account identity and record
 | Change homepage sections | `app/page.tsx` (queries), `components/home/LandingPage.tsx` (layout); keep marketplace predicate |
 | Change the favicon | `public/icons/soundfuel-favicon.svg` (32-unit pixel grid; keep bar edges on even units), then re-export the 16/32/48 PNGs, `favicon.ico` and the 180 px touch icon |
 | Change brand styling | `app/globals.css`, layout components, public branding; inspect mobile and keyboard focus |
-| Add search filters | `app/search/page.tsx` and GET `api/beats`; preserve matching server filters and sort-before-pagination |
+| Add search filters | `lib/catalog-filters.ts`, `components/beats/CatalogPage.tsx` and GET `api/listings`; preserve matching server filters and sort-before-pagination |
+| Change what Trending ranks by | `trendingOrder` in `lib/catalog.ts` and the listens route; keep guest-inflatable counts out of rankings |
 | Change public visibility | `catalog.ts`, publication rules, admin handler and tests; verify saves, storefront and preview paths |
 | Change completeness weights | `catalog-policy.ts`, its tests, version and stored-score backfill plan |
 | Add an upload format | Prisma enum/migration, upload schema, storage verification, form slots and entitlement policy |
@@ -735,7 +763,7 @@ The Google callback treats the returned email as the account identity and record
 | Change producer application | Onboarding/apply pages, both application APIs, User model and admin presentation |
 | Change approval behavior | Producer-status handler, public predicates and upload/edit permission checks |
 | Add OAuth provider | `auth.ts`, provider account identity/linking design, session types and onboarding tests |
-| Enable any paid feature | Separate commerce project with release gates; never just remove 503 responses |
+| Enable public purchases | Complete "Before going live" (section 18), then set both switches with production keys; never just remove 503 responses |
 | Change legal copy | Policy pages and `contracts.ts` as applicable; review versioning and acceptance evidence with counsel |
 | Add environment variable | `.env.example`, `env.ts` or pure payment schema, Docker build/runtime inputs, CI and docs |
 | Change schema | Prisma model, new migration, generated client, callers, tests and deployment sequence |
@@ -749,7 +777,7 @@ The Google callback treats the returned email as the account identity and record
 3. Install and migrate an isolated database, configure OAuth and start the site with payments off.
 4. Sign in as an artist; save a selected sound and follow its producer.
 5. Use separate producer/admin accounts: apply, approve, upload an original beat and pack, confirm both appear in the marketplace immediately, then test moderation (feature, storefront-only, unpublish).
-6. Edit a selected listing and verify its discovery reset. Test sampled work staying private and suspension hiding public inventory.
+6. Edit a selected listing and verify it stays live with its discovery tier. Test sampled work staying private and suspension hiding public inventory.
 7. Run static/unit/build/smoke checks and record any environment-specific failures before changing behavior.
 
 ### Before handing over a release
@@ -757,6 +785,6 @@ The Google callback treats the returned email as the account identity and record
 - Identify the exact deployed commit/branch, Railway project/service and domain, variable owners and release/migration process. Never include secret values in the handover document.
 - Confirm database backups, restore ownership, AWS bucket/CDN prefixes, OAuth callback and support inbox.
 - State whether migrations and admin seed have run; note existing-catalog reapproval work.
-- Confirm both commerce switches are false and disabled endpoint checks pass.
+- Confirm the intended commerce mode (normally both public switches false) and that the disabled-endpoint checks pass for it.
 - Verify real-account and media flows in addition to CI. Include permission, restriction and private-field checks, not only the happy path.
 - Update this guide, README and MVP scope when behavior or deployment requirements change. Share the document through GitHub review so it stays aligned with the code.

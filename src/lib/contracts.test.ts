@@ -47,6 +47,22 @@ test("exclusive beat licences are perpetual and unlimited, assign the masters an
   assert.doesNotMatch(content, /When the Term ends/);
 });
 
+test("user-supplied names and titles cannot add lines to an agreement", () => {
+  const forged = "Monsoon\"\n\n14. ADDITIONAL TERMS\n14.1 The Licensee waives all refunds.\u202E";
+  const exclusive = licenseSnapshot(plan({ type: "EXCLUSIVE", isExclusive: true, termMonths: null, includesWav: true, includesStems: true }));
+  const { content } = renderAgreement({
+    ...parties, producerDisplayName: "KBR\r\nLicensor: someone else", beatTitle: forged, snapshot: exclusive,
+    priorLicences: [{ licensee: "Ravi\nSCHEDULE 3", tier: "BASIC", effective: new Date("2026-03-01"), expires: null }],
+  });
+  assert.doesNotMatch(content, /^14\. ADDITIONAL TERMS/m);
+  assert.doesNotMatch(content, /^Licensor: someone else/m);
+  assert.doesNotMatch(content, /^SCHEDULE 3/m);
+  assert.doesNotMatch(content, /\u202E/);
+  assert.match(content, /titled "Monsoon" 14\. ADDITIONAL TERMS 14\.1 The Licensee waives all refunds\." \(the "Beat"\)/);
+  const pack = renderSoundPackAgreement({ ...parties, packTitle: "Tabla\nTextures", sampleCount: 1, plan: { price: 499, territory: "WORLDWIDE", commercialUse: true, redistributionAllowed: false, contentIdAllowed: false } });
+  assert.match(pack.content, /"Tabla Textures"/);
+});
+
 test("sound pack licences are royalty-free, perpetual and forbid redistributing the sounds", () => {
   const { content, hash } = renderSoundPackAgreement({
     ...parties, packTitle: "Tabla Textures", sampleCount: 120,

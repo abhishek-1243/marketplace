@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { ArrowLeft, ArrowUpRight, Check, CheckCircle2, ChevronRight, Disc3, FileArchive, Headphones, ImagePlus, Info, Loader2, LockKeyhole, Music2, Plus, ShieldCheck, Upload, X } from "lucide-react";
 import { GENRES, KEYS, MAX_ASSET_BYTES, MAX_PREVIEW_BYTES, MOODS } from "@/lib/catalog-policy";
 import { getUploadErrors, type UploadForm } from "@/lib/upload-form";
@@ -68,6 +69,7 @@ const FIELD_NAMES: Record<string, string> = { title: "Title", genre: "Genre", mo
 
 export default function UploadPage() {
   const router = useRouter();
+  const userId = useSession().data?.user.id;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -95,8 +97,9 @@ export default function UploadPage() {
   }, []);
 
   useEffect(() => {
+    if (!userId) return;
     let active = true;
-    const draft = loadUploadDraft(DEFAULT_FORM);
+    const draft = loadUploadDraft(DEFAULT_FORM, userId);
     if (draft) setForm(draft.form);
     if (!draft?.sessionId) {
       setDraftReady(true);
@@ -111,11 +114,11 @@ export default function UploadPage() {
       if (session.files.length) setRestored(true);
     }).catch(() => undefined).finally(() => { if (active) setDraftReady(true); });
     return () => { active = false; };
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    if (draftReady) saveUploadDraft({ sessionId, form });
-  }, [draftReady, sessionId, form]);
+    if (draftReady && userId) saveUploadDraft({ ownerId: userId, sessionId, form });
+  }, [draftReady, userId, sessionId, form]);
 
   const busy = loading || Object.values(uploads).some((upload) => upload?.status === "uploading");
   useEffect(() => {
@@ -393,8 +396,6 @@ export default function UploadPage() {
             </div>
           </section>
         </fieldset>
-        <div className={styles.publishBar}><div><strong>Ready for its first listen?</strong><p>Your listing goes live after file validation.</p></div><button type="submit" disabled={loading} aria-busy={loading} className="soundfuel-button">{loading ? <Loader2 size={17} className="animate-spin" /> : <ArrowUpRight size={18} />}{loading ? "Publishing…" : `Publish ${label}`}</button></div>
-        <div aria-live="polite" aria-atomic="true">{loading && <p className={styles.status}><Loader2 size={17} className="animate-spin" />{status === "uploading" ? `Finishing your uploads… ${uploadPercent}%` : status}</p>}{error && <p role="alert" className={styles.serverError}><Info size={18} /><span>{error}</span></p>}</div>
       </div>
       <aside className={styles.sidebar} aria-label="Release artwork and checklist"><div className={styles.stickyPane}>
         <div className={styles.releaseCard}>
@@ -412,6 +413,11 @@ export default function UploadPage() {
         </div>
         <div className={styles.checklist}><div className={styles.checklistHeading}><h3>Before you publish</h3><span>{completeCount}/{checks.length}</span></div><div className={styles.progressTrack}><span style={{ width: `${completeCount / checks.length * 100}%` }} /></div><ul>{checks.map((check) => <li key={check.title}><a href={check.href}>{check.complete ? <CheckCircle2 size={17} className={styles.checkComplete} /> : <span className={styles.checkEmpty} />}<span>{check.title}</span><ChevronRight size={14} /></a></li>)}</ul></div>
       </div></aside>
+      {/* After the sidebar in the DOM so phones show artwork and checklist before Publish; desktop places it under the editor. */}
+      <div className={styles.publishArea}>
+        <div className={styles.publishBar}><div><strong>Ready for its first listen?</strong><p>Your listing goes live after file validation.</p></div><button type="submit" disabled={loading} aria-busy={loading} className="soundfuel-button">{loading ? <Loader2 size={17} className="animate-spin" /> : <ArrowUpRight size={18} />}{loading ? "Publishing…" : `Publish ${label}`}</button></div>
+        <div aria-live="polite" aria-atomic="true">{loading && <p className={styles.status}><Loader2 size={17} className="animate-spin" />{status === "uploading" ? `Finishing your uploads… ${uploadPercent}%` : status}</p>}{error && <p role="alert" className={styles.serverError}><Info size={18} /><span>{error}</span></p>}</div>
+      </div>
     </form>
   </div>;
 }

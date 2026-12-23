@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { catalogSelect, marketplaceWhere, serializeCatalogItem } from "@/lib/catalog";
+import { catalogSelect, marketplaceWhere, serializeCatalogItem, trendingOrder } from "@/lib/catalog";
 import { fallbackCover } from "@/lib/cover-art";
 import type { Metadata } from "next";
 import LandingPage, { type Category, type Collection } from "@/components/home/LandingPage";
@@ -27,11 +27,11 @@ const plural = (count: number, one: string, many: string) => `${count.toLocaleSt
 
 export default async function HomePage() {
   const [trending, fresh, genreCounts, genreCovers, instrumentRows, cheapest] = await Promise.all([
-    prisma.listing.findMany({ where: marketplaceWhere, select: catalogSelect, orderBy: [{ plays: "desc" }, { createdAt: "desc" }, { id: "desc" }], take: 8 }),
+    prisma.listing.findMany({ where: marketplaceWhere, select: catalogSelect, orderBy: trendingOrder, take: 8 }),
     prisma.listing.findMany({ where: marketplaceWhere, select: catalogSelect, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 8 }),
     prisma.listing.groupBy({ by: ["kind", "genre"], where: marketplaceWhere, _count: { _all: true } }),
-    prisma.listing.findMany({ where: { ...marketplaceWhere, coverArt: { not: null } }, distinct: ["kind", "genre"], orderBy: [{ plays: "desc" }, { id: "desc" }], select: { kind: true, genre: true, coverArt: true } }),
-    prisma.listing.findMany({ where: { ...marketplaceWhere, instruments: { not: null } }, select: { kind: true, instruments: true, coverArt: true }, orderBy: [{ plays: "desc" }, { id: "desc" }], take: 2000 }),
+    prisma.listing.findMany({ where: { ...marketplaceWhere, coverArt: { not: null } }, distinct: ["kind", "genre"], orderBy: trendingOrder, select: { kind: true, genre: true, coverArt: true } }),
+    prisma.listing.findMany({ where: { ...marketplaceWhere, instruments: { not: null } }, select: { kind: true, instruments: true, coverArt: true }, orderBy: trendingOrder, take: 2000 }),
     prisma.listing.aggregate({ where: { ...marketplaceWhere, startingPrice: { gt: 0 } }, _min: { startingPrice: true } }),
   ]);
 
@@ -48,9 +48,9 @@ export default async function HomePage() {
     return { name, total: matches.length, count: plural(matches.length, "sound", "sounds"), href: `/beats?q=${encodeURIComponent(name)}`, cover: matches.find((row) => row.coverArt)?.coverArt || fallbackCover(name) };
   }).filter((entry) => entry.total > 0).sort((a, b) => b.total - a.total).map(({ total: _total, ...entry }) => entry);
 
-  // Collections: the biggest genres, each with up to four of its most played covers.
+  // Collections: the biggest genres, each with up to four of its trending covers.
   const topGenres = genreCounts.toSorted((a, b) => b._count._all - a._count._all).slice(0, 6);
-  const collectionCovers = await Promise.all(topGenres.map((row) => prisma.listing.findMany({ where: { ...marketplaceWhere, kind: row.kind, genre: row.genre }, select: { id: true, coverArt: true }, orderBy: [{ plays: "desc" }, { id: "desc" }], take: 4 })));
+  const collectionCovers = await Promise.all(topGenres.map((row) => prisma.listing.findMany({ where: { ...marketplaceWhere, kind: row.kind, genre: row.genre }, select: { id: true, coverArt: true }, orderBy: trendingOrder, take: 4 })));
   const collections: Collection[] = topGenres.map((row, index) => {
     const images = collectionCovers[index].map((item) => item.coverArt || fallbackCover(item.id));
     while (images.length < 4) images.push(fallbackCover(`${row.genre}:${images.length}`));

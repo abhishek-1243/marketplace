@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendPurchaseEmail } from "@/lib/email";
 import {
-  attemptState, buildRefundRequest, canMovePayout, findVerifiedPayment, payoutStateForSettlement, refundDefinitelyRejected,
+  attemptState, buildRefundRequest, canMovePayout, exclusiveBlocksLicence, findVerifiedPayment, payoutStateForSettlement, refundDefinitelyRejected,
   refundIdFor, refundOutcome, settlementWindow, type PayoutState,
 } from "@/lib/cashfree-logic";
 import { CashfreeApiError, createCashfreeRefund, fetchCashfreeOrder, fetchCashfreePayments, fetchCashfreeRefund, type CashfreeRefund } from "@/lib/cashfree";
@@ -12,6 +12,14 @@ type Fulfilment = { orderId: string; providerPaymentId: string; method?: string 
 
 // Concurrent confirmations of one order queue on its row lock; leave room for that instead of Prisma's 5 s default.
 const TX_OPTIONS = { maxWait: 5_000, timeout: 15_000 };
+
+/**
+ * Serialises checkout and fulfilment of one beat on its row, so an exclusive reservation and a non-exclusive sale
+ * cannot interleave. Take it before any order row lock to keep the lock order consistent.
+ */
+export async function lockBeat(tx: Prisma.TransactionClient, listingId: string) {
+  await tx.$queryRaw`SELECT 1 FROM "Beat" WHERE "listingId" = ${listingId} FOR UPDATE`;
+}
 
 /**
  * Asks Cashfree for the order's payments and fulfils only on a SUCCESS payment whose order ID, amount and currency
@@ -50,6 +58,7 @@ export async function fulfillOrder(input: Fulfilment) {
     }
     const captured = { status: "CAPTURED" as const, providerPaymentId: input.providerPaymentId, method: input.method, capturedAt: new Date() };
 
+    await lockBeat(tx, order.item.listingId);
     const claimed = await tx.order.updateMany({ where: { id: order.id, status: "PENDING_PAYMENT" }, data: { status: "PAID" } });
     if (claimed.count !== 1) {
       // Paid after the order was cancelled or expired: keep the money traceable and refund it in full.
@@ -59,7 +68,12 @@ export async function fulfillOrder(input: Fulfilment) {
     }
 
     if (order.item.beatLicensePlan?.isExclusive) {
-      const held = await tx.beat.updateMany({
+      // The agreement lists the non-exclusive licences paid before checkout. One paid since then (possible only after
+      // this reservation lapsed) would be missing from it, so the exclusive cannot complete.
+      const licensedSince = await tx.order.count({
+        where: { id: { not: order.id }, status: "PAID", item: { listingId: order.item.listingId, beatLicensePlan: { isExclusive: false } }, payment: { capturedAt: { gte: order.createdAt } } },
+      });
+      const held = licensedSince ? { count: 0 } : await tx.beat.updateMany({
         where: { listingId: order.item.listingId, exclusiveOrderId: order.id, exclusiveState: "RESERVED" },
         data: { exclusiveState: "SOLD", exclusiveReservedUntil: null },
       });
@@ -69,6 +83,13 @@ export async function fulfillOrder(input: Fulfilment) {
         return { order: cancelled, refundReason: "Exclusive licence already sold" };
       }
       await tx.listing.update({ where: { id: order.item.listingId }, data: { status: "SOLD" } });
+    } else if (order.item.beatLicensePlan) {
+      const beat = await tx.beat.findUnique({ where: { listingId: order.item.listingId }, select: { exclusiveState: true, exclusiveReservedUntil: true } });
+      if (beat && exclusiveBlocksLicence(beat)) {
+        const cancelled = await tx.order.update({ where: { id: order.id }, data: { status: "CANCELLED", payment: { update: captured } } });
+        await tx.auditLog.create({ data: { action: "LICENCE_BLOCKED_BY_EXCLUSIVE", entityType: "Order", entityId: order.id, actorId: order.artistId, metadata: { providerPaymentId: input.providerPaymentId, exclusiveState: beat.exclusiveState } } });
+        return { order: cancelled, refundReason: "Beat reserved or sold exclusively" };
+      }
     }
 
     const paid = await tx.order.update({

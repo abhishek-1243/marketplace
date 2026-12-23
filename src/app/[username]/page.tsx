@@ -13,6 +13,11 @@ import { pageMetadata } from "@/lib/seo";
 import { producerDescription } from "@/lib/seo-listing";
 import { breadcrumbList, producerProfile } from "@/lib/structured-data";
 import JsonLd from "@/components/seo/JsonLd";
+import { env } from "@/lib/env";
+import { isPlatformMediaUrl } from "@/lib/web-url";
+
+// Older profiles may still hold an external image URL; only render media served from our own CDN.
+const platformMedia = (url: string | null) => (url && isPlatformMediaUrl(url, env.AWS_CLOUDFRONT_URL) ? url : null);
 
 export const dynamic = "force-dynamic";
 
@@ -78,17 +83,19 @@ export default async function ProducerStorefront({
     producer.youtube && `https://youtube.com/@${encodeURIComponent(producer.youtube)}`,
     producer.spotify && `https://open.spotify.com/artist/${encodeURIComponent(producer.spotify)}`,
   ].filter((link): link is string => Boolean(link));
+  const banner = platformMedia(producer.banner);
+  const profileImage = platformMedia(producer.profileImage);
 
   return (
     <div className="min-h-screen">
       <JsonLd data={[
         breadcrumbList([{ name: "Home", path: "/" }, { name: producer.displayName, path: `/${producer.username}` }]),
-        producerProfile({ name: producer.displayName, path: `/${producer.username}`, description: producer.bio, image: producer.profileImage, sameAs: socials }),
+        producerProfile({ name: producer.displayName, path: `/${producer.username}`, description: producer.bio, image: profileImage, sameAs: socials }),
       ]} />
       <div className="relative h-48 sm:h-64 bg-gradient-to-b from-zinc-800 to-black overflow-hidden">
-        {producer.banner && (
+        {banner && (
           <img
-            src={producer.banner}
+            src={banner}
             alt=""
             className="w-full h-full object-cover opacity-40"
           />
@@ -99,9 +106,9 @@ export default async function ProducerStorefront({
       <div className="site-shell -mt-16 relative z-10">
         <div className="flex flex-col sm:flex-row items-start gap-5">
           <div className="w-[180px] h-[180px] rounded-xl bg-raised overflow-hidden shadow-2xl shrink-0">
-            {producer.profileImage ? (
+            {profileImage ? (
               <img
-                src={producer.profileImage}
+                src={profileImage}
                 alt={producer.displayName}
                 className="w-full h-full object-cover"
               />

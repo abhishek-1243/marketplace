@@ -86,7 +86,7 @@
 .trackTitle { display: grid; gap: .125rem; width: 100%; margin-top: .75rem; }
 .trackTitle strong { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
 .trackTitle span, .trackProducer { font-size: .8125rem; color: rgb(var(--secondary)); }
-@media (hover: hover) and (pointer: fine) { .trackProducer:hover { color: var(--fg); text-decoration: underline; } .tab:hover { background: var(--hover-fill); } .railNext:hover { background: rgb(var(--raised)); } }
+@media (hover: hover) and (pointer: fine) { .trackProducer:hover { color: var(--fg); text-decoration: underline; } .tab:hover { background: var(--hover-fill); } }
 .trackFoot { display: flex; justify-content: space-between; gap: .5rem; margin-top: .5rem; font-size: .8125rem; color: rgb(var(--secondary)); white-space: nowrap; }
 .trackFoot strong { color: var(--fg); font-weight: 600; }
 
@@ -165,10 +165,6 @@
 .collectionThumbs span { aspect-ratio: 1.15; overflow: hidden; background: rgb(var(--panel)); }
 .collectionThumbs span:first-child { border-bottom-left-radius: .75rem; }
 .collectionThumbs span:last-child { border-bottom-right-radius: .75rem; }
-.railWrap { position: relative; }
-.railNext { position: absolute; right: calc(var(--gutter) * -.25); top: 33%; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border: 0; border-radius: 999px; background: rgb(var(--canvas) / .82); color: var(--fg); box-shadow: 0 0 0 1px var(--hairline); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform 100ms ease-out, background-color 150ms ease; }
-.railNext:active { transform: scale(.92); }
-.railNext:disabled { opacity: 0; pointer-events: none; }
 
 /* ---------- FAQ (cream, angled edges) and closing call to action ---------- */
 .light { position: relative; z-index: 1; background: rgb(var(--cream)); color: rgb(var(--ink)); clip-path: polygon(0 3.6rem, 24.6% 4.85rem, 100% 0, 100% 100%, 0 100%); padding-top: calc(var(--section-space) + 2.5rem); }
@@ -216,5 +212,5 @@
    browser has rendered the section once; `auto` then remembers its real height, so the scrollbar stays stable. */
 /* --defer-size is the content height without the section padding (contain-intrinsic-size sizes the content box). */
 .deferred { content-visibility: auto; contain-intrinsic-block-size: auto var(--defer-size, 40rem); }
-@media (prefers-reduced-transparency: reduce) { .rank, .railNext { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(var(--canvas)); } }
+@media (prefers-reduced-transparency: reduce) { .rank { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(var(--canvas)); } }
 @media (prefers-contrast: more) { .headline { text-shadow: 0 0 2px black, 0 0 12px black; } .tile { opacity: .35; } }

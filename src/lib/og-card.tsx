@@ -11,6 +11,9 @@ const MARK_PATH = "M71 148V108A11 11 0 0 0 49 108V148A11 11 0 0 0 71 148ZM109 17
 const ORANGE = "#FF5E1F";
 const INK = "#120f0d";
 const MAX_ART_BYTES = 4 * 1024 * 1024;
+// PNG size grows with the photo's area: a detailed cover at 420 px made 426 KB cards, at 320 px about 263 KB.
+// WhatsApp drops previews over roughly 300 KB, so keep the artwork at this size.
+const ART_SIDE = 320;
 
 const truncate = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`);
 
@@ -73,7 +76,7 @@ export function renderCard({ kicker, title, subtitle, artwork, round = false }: 
         <div style={{ display: "flex", flexDirection: "row", alignItems: "center", width: "100%", padding: "64px 72px", gap: 56 }}>
           {artwork ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={artwork} width={420} height={420} alt="" style={{ width: 420, height: 420, objectFit: "cover", borderRadius: round ? 210 : 28, boxShadow: "0 24px 60px rgba(0,0,0,0.5)" }} />
+            <img src={artwork} width={ART_SIDE} height={ART_SIDE} alt="" style={{ width: ART_SIDE, height: ART_SIDE, objectFit: "cover", borderRadius: round ? ART_SIDE / 2 : 24 }} />
           ) : null}
           <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1, height: "100%" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>

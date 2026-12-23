@@ -4,14 +4,15 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readJson, sameOrigin } from "@/lib/request";
+import { singleLineString } from "@/lib/text";
 import { isReservedUsername } from "@/lib/usernames";
 import { isHttpUrl } from "@/lib/web-url";
 
 const schema = z.object({
   role: z.enum(["ARTIST", "PRODUCER"]),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{3,30}$/),
-  displayName: z.string().trim().min(2).max(80),
-  legalName: z.string().trim().min(2).max(120),
+  displayName: singleLineString(2, 80),
+  legalName: singleLineString(2, 120),
   acceptedTerms: z.literal(true),
   portfolioUrl: z.string().url().max(500).refine(isHttpUrl).optional(),
   applicationNote: z.string().trim().max(1000).optional(),

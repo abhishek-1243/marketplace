@@ -6,15 +6,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Heart, LayoutGrid, LogIn, LogOut, Menu, Music2, Package, Search, Sparkles, TrendingUp, Upload, X } from "lucide-react";
 import { GENRES } from "@/lib/catalog-policy";
+import { clearUploadDraft } from "@/lib/upload-draft";
 import { currentPath, useSignIn } from "@/store/sign-in";
 import Brand from "./Brand";
 import styles from "./chrome.module.css";
 
-const browse = (base: string) => [{ label: "Most played", href: `${base}?sort=popular`, Icon: TrendingUp }, { label: "Newest", href: `${base}?sort=newest`, Icon: Sparkles }];
+// Sorted links jump to the "All beats/packs" list (#all-results) with that sort applied; #featured is the Selects rail.
+const mostPlayed = (base: string) => ({ label: "Most played", href: `${base}?sort=popular#all-results`, Icon: TrendingUp });
 const menus = [
-  { id: "beats", label: "Beats", href: "/beats", browse: browse("/beats"), genres: GENRES.slice(0, 7).map((genre) => [genre, `/beats?genre=${encodeURIComponent(genre)}`]) },
-  { id: "packs", label: "Sound packs", href: "/sound-packs", browse: browse("/sound-packs"), genres: [] },
+  { id: "beats", label: "Beats", href: "/beats", browse: [mostPlayed("/beats"), { label: "Featured beats", href: "/beats#featured", Icon: Sparkles }], genres: GENRES.slice(0, 7).map((genre) => [genre, `/beats?genre=${encodeURIComponent(genre)}`]) },
+  { id: "packs", label: "Sound packs", href: "/sound-packs", browse: [mostPlayed("/sound-packs"), { label: "Newest", href: "/sound-packs?sort=newest#all-results", Icon: Sparkles }], genres: [] },
 ];
+
+// A draft can hold private rights evidence; do not leave it in the tab for the next person to sign in.
+const signOutAndForget = () => { clearUploadDraft(); void signOut(); };
 
 const supportsPopover = () => typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
 
@@ -110,7 +115,7 @@ export default function Navbar() {
           <Link href={workspace} className={styles.navLink} aria-current={pathname.startsWith(workspace) ? "page" : undefined}>{workspaceLabel}</Link>
           {workspace !== "/library" && <Link href="/library" className={styles.navLink} aria-current={pathname === "/library" ? "page" : undefined}>Saved sounds</Link>}
           {cta && <Link href={cta.href} className={`soundfuel-button ${styles.cta}`}>{cta.label}</Link>}
-          <button type="button" onClick={() => signOut()} aria-label="Sign out" className={styles.signOut}><LogOut size={16} aria-hidden="true" /></button>
+          <button type="button" onClick={signOutAndForget} aria-label="Sign out" className={styles.signOut}><LogOut size={16} aria-hidden="true" /></button>
         </> : <>
           <button type="button" className={styles.navLink} aria-haspopup="dialog" onClick={() => showSignIn(currentPath())}>Sign in</button>
           <Link href="/apply" className={`soundfuel-button ${styles.cta}`}>Sell your sound</Link>
@@ -126,7 +131,7 @@ export default function Navbar() {
           {workspace !== "/library" && <Link href="/library"><span className={styles.menuItem}><Heart size={18} aria-hidden="true" />Saved sounds</span></Link>}
           {cta && <Link href={cta.href}><span className={styles.menuItem}><Upload size={18} aria-hidden="true" />{cta.label}</span></Link>}
           <hr />
-          <button type="button" onClick={() => { closeMenus(); signOut(); }}><span className={styles.menuItem}><LogOut size={18} aria-hidden="true" />Sign out</span></button>
+          <button type="button" onClick={() => { closeMenus(); signOutAndForget(); }}><span className={styles.menuItem}><LogOut size={18} aria-hidden="true" />Sign out</span></button>
         </> : <>
           <button type="button" aria-haspopup="dialog" onClick={() => { closeMenus(); showSignIn(currentPath()); }}><span className={styles.menuItem}><LogIn size={18} aria-hidden="true" />Sign in</span></button>
           <Link href="/apply"><span className={styles.menuItem}><Upload size={18} aria-hidden="true" />Sell your sound</span></Link>

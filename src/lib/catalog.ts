@@ -32,6 +32,9 @@ export function serializeCatalogItem({ assets, beat, soundPack, ...item }: Catal
   };
 }
 
+/** Trending and featured artwork rank by signed-in listens only; guest plays still show on cards and sort "Most played". */
+export const trendingOrder: Prisma.ListingOrderByWithRelationInput[] = [{ memberPlays: "desc" }, { createdAt: "desc" }, { id: "desc" }];
+
 export function catalogOrder(sort?: string): Prisma.ListingOrderByWithRelationInput[] {
   if (sort === "newest") return [{ createdAt: "desc" }, { id: "desc" }];
   if (sort === "popular") return [{ plays: "desc" }, { createdAt: "desc" }, { id: "desc" }];

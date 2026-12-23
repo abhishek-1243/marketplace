@@ -10,7 +10,8 @@ import styles from "./catalog.module.css";
 
 export type BrowseData = {
   genres: { name: string; count: number; cover: string }[];
-  selects: { eyebrow: string; title: string; items: CatalogCardItem[] } | null;
+  /** `id` is the section anchor: "featured" for Soundfuel Selects (linked from the header), "trending" for the fallback. */
+  selects: { id: "featured" | "trending"; eyebrow: string; title: string; items: CatalogCardItem[] } | null;
 };
 
 const ALL = "all-results";
@@ -40,7 +41,7 @@ export default function CatalogView({ kind, query, items, total, browse, basePat
       </ul>
     </section>}
 
-    {browse?.selects && <section className={styles.section} aria-labelledby="selects-title">
+    {browse?.selects && <section id={browse.selects.id} className={`${styles.section} ${styles.anchored}`} aria-labelledby="selects-title">
       <div className={styles.sectionHead}>
         <div><p className={styles.eyebrow}>{browse.selects.eyebrow}</p><h2 id="selects-title" className={styles.sectionTitle}>{browse.selects.title}</h2></div>
         <div className={styles.railControls}><RailArrows target="selects-rail" label={browse.selects.title.toLowerCase()} /></div>

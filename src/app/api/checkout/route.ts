@@ -6,8 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { calculateCommission } from "@/lib/utils";
 import { licenseSnapshot, renderAgreement } from "@/lib/contracts";
 import { createCashfreeOrder } from "@/lib/cashfree";
-import { buildCreateOrderRequest, normaliseIndianMobile, ORDER_LIFETIME_MS } from "@/lib/cashfree-logic";
-import { releaseExclusiveReservation } from "@/lib/orders";
+import { buildCreateOrderRequest, exclusiveBlocksLicence, normaliseIndianMobile, ORDER_LIFETIME_MS } from "@/lib/cashfree-logic";
+import { lockBeat, releaseExclusiveReservation } from "@/lib/orders";
 import { readJson, requestMetadata, sameOrigin } from "@/lib/request";
 import { rateLimited } from "@/lib/rate-limit";
 import { commerceAllowed, env } from "@/lib/env";
@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
   let order: { id: string; totalAmount: number; producerAmount: number; listingId: string; vendorId: string; expiresAt: Date; buyer: { name: string; email: string; phone: string } };
   try {
     order = await prisma.$transaction(async (tx) => {
+      await lockBeat(tx, parsed.data.listingId);
       // Prices always come from the stored licence plan, never from the request.
       const plan = await tx.beatLicensePlan.findFirst({
         where: { id: parsed.data.licensePlanId, listingId: parsed.data.listingId, active: true, beat: { listing: { ...publicCatalogWhere, kind: "BEAT" } } },
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
       if (!plan) throw new CheckoutError("Licence is unavailable");
       const listing = plan.beat.listing;
       if (listing.producerId === session.user.id) throw new CheckoutError("You cannot buy your own beat");
+      if (!plan.isExclusive && exclusiveBlocksLicence(plan.beat)) throw new CheckoutError("This beat is being sold exclusively. Licences are unavailable for now.");
       if (!listing.producer.cashfreeVendorId) throw new CheckoutError("This producer is not ready to receive payments");
       if (plan.currency !== "INR") throw new CheckoutError("This licence is not priced in INR");
       const artist = await tx.user.findUniqueOrThrow({ where: { id: session.user.id } });

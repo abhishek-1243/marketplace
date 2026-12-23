@@ -1,10 +1,17 @@
 import { NextRequest } from "next/server";
 
+/**
+ * The client address as seen by our own edge. Railway's proxy sets X-Real-IP from the TCP peer. Otherwise only the
+ * right-most X-Forwarded-For hop was added by the proxy in front of us; earlier entries are whatever the client sent.
+ */
+export function clientIp(headers: Headers) {
+  const real = headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  return headers.get("x-forwarded-for")?.split(",").map((hop) => hop.trim()).filter(Boolean).at(-1) ?? null;
+}
+
 export function requestMetadata(req: NextRequest) {
-  return {
-    ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
-    userAgent: req.headers.get("user-agent"),
-  };
+  return { ip: clientIp(req.headers), userAgent: req.headers.get("user-agent") };
 }
 
 export function isSameOrigin(headers: Headers, expectedOrigin: string) {

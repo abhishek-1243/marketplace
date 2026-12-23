@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import type { AiDisclosure, BeatLicensePlan, SampleDisclosure, SoundPackLicensePlan } from "@prisma/client";
 import { legalValues } from "./legal-config";
+import { singleLine } from "./text";
 
 // Mirrors legal-documents/04-beat-licence-agreement.md and 05-sound-pack-licence-agreement.md. Keep them in step.
 export const LICENCE_TEMPLATE_VERSION = "2026-11-draft";
@@ -60,6 +61,11 @@ export const aiStatement: Record<AiDisclosure, string> = {
   GENERATED: "AI-generated (not permitted on Soundfuel)",
 };
 
+// Names and titles come from user input; even legacy values with line breaks must not add lines to the record.
+const cleanParties = <T extends Parties>(input: T): T => ({
+  ...input, buyerName: singleLine(input.buyerName), producerName: singleLine(input.producerName), producerDisplayName: singleLine(input.producerDisplayName),
+});
+
 function finish(lines: (string | false | undefined)[]) {
   const content = lines.filter((line): line is string => typeof line === "string").join("\n");
   return { content, hash: createHash("sha256").update(content).digest("hex") };
@@ -74,7 +80,8 @@ function platformPreamble() {
   };
 }
 
-export function renderAgreement(input: Parties & { beatTitle: string; snapshot: ReturnType<typeof licenseSnapshot>; priorLicences?: PriorLicence[] }) {
+export function renderAgreement(raw: Parties & { beatTitle: string; snapshot: ReturnType<typeof licenseSnapshot>; priorLicences?: PriorLicence[] }) {
+  const input = { ...cleanParties(raw), beatTitle: singleLine(raw.beatTitle) };
   const { snapshot } = input;
   const r = snapshot.rights;
   const exclusive = r.exclusive;
@@ -82,7 +89,7 @@ export function renderAgreement(input: Parties & { beatTitle: string; snapshot: 
   const files = [snapshot.files.mp3 && "MP3", snapshot.files.wav && "WAV", snapshot.files.stems && "track stems"].filter(Boolean).join(", ");
   const term = exclusive || !r.termMonths ? "perpetual" : `${r.termMonths % 12 === 0 ? `${r.termMonths / 12} years` : `${r.termMonths} months`} from the Effective Date`;
   const share = r.producerPublishingPct;
-  const prior = input.priorLicences ?? [];
+  const prior = (input.priorLicences ?? []).map((licence) => ({ ...licence, licensee: singleLine(licence.licensee) }));
   return finish([
     `SOUNDFUEL BEAT LICENCE AGREEMENT — ${snapshot.type} (${exclusive ? "EXCLUSIVE" : "NON-EXCLUSIVE"})`,
     `Licence ID: ${input.orderId}`,
@@ -180,7 +187,8 @@ export function renderAgreement(input: Parties & { beatTitle: string; snapshot: 
   ]);
 }
 
-export function renderSoundPackAgreement(input: Parties & { packTitle: string; sampleCount: number; plan: Pick<SoundPackLicensePlan, "price" | "territory" | "commercialUse" | "redistributionAllowed" | "contentIdAllowed"> }) {
+export function renderSoundPackAgreement(raw: Parties & { packTitle: string; sampleCount: number; plan: Pick<SoundPackLicensePlan, "price" | "territory" | "commercialUse" | "redistributionAllowed" | "contentIdAllowed"> }) {
+  const input = { ...cleanParties(raw), packTitle: singleLine(raw.packTitle) };
   const { plan } = input;
   const platform = platformPreamble();
   return finish([

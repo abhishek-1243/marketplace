@@ -28,6 +28,18 @@
   AI-training crawlers only; `sitemap.ts` lists marketplace listings, approved storefronts and fixed pages. Prerendered
   pages read `APP_URL` at build time (Docker `ARG`). New top-level routes must be added to `usernames.ts` reserved names.
 - Tests use `node:test` via tsx (`src/**/*.test.ts`); keep testable helpers free of `server-only` imports.
+- Rankings: Trending (home rail, catalog "Trending now", genre/collection artwork) uses `trendingOrder` in `src/lib/catalog.ts`, which
+  sorts by `Listing.memberPlays` (signed-in listens only). Guest listens add only to `plays` (displayed count and "Most played"),
+  because the 10 s playback threshold (`src/lib/listen-policy.ts`) is client-side and guest listens are easy to fake.
+- Exclusive sales: checkout and `fulfillOrder` take `lockBeat` (beat row `FOR UPDATE`) before any order row. Non-exclusive licences are
+  refused or refunded while `exclusiveBlocksLicence` holds (`src/lib/cashfree-logic.ts`).
+- Untrusted text and media: names and titles use `singleLineString` (`src/lib/text.ts`) because they go into licence agreements;
+  images are limited to 6000 px a side and 16 MP from the header (`src/lib/image-type.ts`); profile and banner images must pass
+  `isPlatformMediaUrl` (media CDN only). The client IP comes from `clientIp` in `src/lib/request.ts` (Railway's `X-Real-IP`).
+- OG cards embed artwork at 320 px (`ART_SIDE` in `src/lib/og-card.tsx`); larger photos push PNGs past WhatsApp's ~300 KB preview limit.
+- Upload drafts in `sessionStorage` carry the producer's `ownerId` and are only restored for that account; sign-out clears them.
+- Schema changes on this laptop: write the migration SQL by hand under `prisma/migrations/`, then regenerate the client with the
+  stub-engine `prisma generate --no-engine` described below; `npm run test:db` runs in CI.
 
 ## Dependencies on the BNY laptop
 - The configured registry (`artifact.bny.net/.../bnym-npm-prod`) proxies Chainguard Libraries, which rebuilds

@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { commerceAllowed, env } from "@/lib/env";
 import CheckoutClient from "./CheckoutClient";
 import { publicCatalogWhere } from "@/lib/catalog";
+import { listingHref } from "@/lib/listing-kind";
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
 export const dynamic = "force-dynamic";
@@ -16,10 +17,12 @@ export default async function CheckoutPage({
   params: Promise<{ listingId: string }>;
 }) {
   const { listingId } = await params;
-  if (env.COMMERCE_MODE === "off") redirect(`/sounds/${listingId}`);
+  // Checkout is for beats only, so go straight to the beat page rather than through the legacy /sounds redirect.
+  const details = listingHref({ id: listingId, kind: "BEAT" });
+  if (env.COMMERCE_MODE === "off") redirect(details);
   const session = await getServerSession(authOptions);
   // In sandbox mode signed-out visitors can sign in; signed-in accounts outside the tester list never see checkout.
-  if (env.COMMERCE_MODE === "sandbox" && session && !commerceAllowed(session.user.email)) redirect(`/sounds/${listingId}`);
+  if (env.COMMERCE_MODE === "sandbox" && session && !commerceAllowed(session.user.email)) redirect(details);
   const beat = await prisma.listing.findUnique({
     where: { id: listingId, ...publicCatalogWhere, kind: "BEAT" },
     include: {

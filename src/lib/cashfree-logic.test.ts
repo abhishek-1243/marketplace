@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  attemptState, buildCreateOrderRequest, buildRefundRequest, canMovePayout, findVerifiedPayment, isFreshWebhook,
+  attemptState, buildCreateOrderRequest, buildRefundRequest, canMovePayout, exclusiveBlocksLicence, findVerifiedPayment, isFreshWebhook,
   normaliseIndianMobile, payoutStateForSettlement, refundDefinitelyRejected, refundIdFor, refundOutcome, settlementWindow, webhookEventKey,
 } from "./cashfree-logic";
 
@@ -17,6 +17,15 @@ test("only a SUCCESS payment for this order with the exact amount and currency v
     { order_amount: 100 }, { order_currency: "USD" }, { cf_payment_id: undefined }, { payment_amount: "1499" as unknown as number },
   ]) assert.equal(findVerifiedPayment([{ ...success, ...bad }], expected), null, JSON.stringify(bad));
   assert.equal(findVerifiedPayment([{ ...success, payment_status: "FAILED", cf_payment_id: 1 }, success], expected), success, "A retry after a failed attempt verifies");
+});
+
+test("a sold or live exclusive reservation blocks non-exclusive licences; a lapsed one does not", () => {
+  const now = new Date("2026-12-23T10:00:00Z");
+  assert.equal(exclusiveBlocksLicence({ exclusiveState: "AVAILABLE", exclusiveReservedUntil: null }, now), false);
+  assert.equal(exclusiveBlocksLicence({ exclusiveState: "SOLD", exclusiveReservedUntil: null }, now), true);
+  assert.equal(exclusiveBlocksLicence({ exclusiveState: "RESERVED", exclusiveReservedUntil: new Date("2026-12-23T10:05:00Z") }, now), true);
+  assert.equal(exclusiveBlocksLicence({ exclusiveState: "RESERVED", exclusiveReservedUntil: new Date("2026-12-23T09:59:00Z") }, now), false);
+  assert.equal(exclusiveBlocksLicence({ exclusiveState: "RESERVED", exclusiveReservedUntil: null }, now), false);
 });
 
 test("attempts without a verified success report pending or failed, never paid", () => {

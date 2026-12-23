@@ -1,6 +1,6 @@
-export const LISTEN_SECONDS = 30;
+export const LISTEN_SECONDS = 10;
 
-/** A listen counts after 30 seconds of actual playback, or half of a shorter preview (at least 5 seconds). */
+/** A listen counts after 10 seconds of actual playback, or half of a shorter preview (at least 5 seconds). */
 export function qualifiesAsListen(listenedSeconds: number, durationSeconds: number) {
   const needed = durationSeconds > 0 ? Math.max(5, Math.min(LISTEN_SECONDS, durationSeconds / 2)) : LISTEN_SECONDS;
   return listenedSeconds >= needed;

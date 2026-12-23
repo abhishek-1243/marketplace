@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_ASSET_BYTES, MAX_PREVIEW_BYTES } from "./catalog-policy";
+import { singleLineString } from "./text";
 import { isHttpUrl } from "./web-url";
 
 export const assetTypes = ["PREVIEW", "MP3", "WAV", "STEMS", "PACK"] as const;
@@ -19,7 +20,7 @@ export const uploadSchema = z.object({
 
 export const listingSchema = z.object({
   kind: z.enum(["BEAT", "SOUND_PACK"]).default("BEAT"),
-  title: z.string().trim().min(2).max(120), genre: z.string().trim().min(2).max(40),
+  title: singleLineString(2, 120), genre: z.string().trim().min(2).max(40),
   mood: z.string().trim().min(1).max(40), bpm: z.number().int().min(40).max(300).optional(),
   musicalKey: z.string().trim().max(8).optional(),
   tags: z.array(z.string().trim().min(1).max(30)).min(1).max(12),

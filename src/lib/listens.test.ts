@@ -3,20 +3,21 @@ import test from "node:test";
 import { addListened, qualifiesAsListen } from "./listen-policy";
 import { listenDay, listenerKey, listenRetentionCutoff } from "./listens";
 
-test("a listen needs 30 seconds of playback, or half of a short preview", () => {
-  assert.equal(qualifiesAsListen(29.9, 90), false);
-  assert.equal(qualifiesAsListen(30, 90), true);
-  assert.equal(qualifiesAsListen(9.9, 20), false, "Half of a 20 s preview is 10 s");
-  assert.equal(qualifiesAsListen(10, 20), true);
+test("a listen needs 10 seconds of playback, or half of a short preview", () => {
+  assert.equal(qualifiesAsListen(9.9, 90), false);
+  assert.equal(qualifiesAsListen(10, 90), true);
+  assert.equal(qualifiesAsListen(6.9, 14), false, "Half of a 14 s preview is 7 s");
+  assert.equal(qualifiesAsListen(7, 14), true);
   assert.equal(qualifiesAsListen(4, 6), false, "Never fewer than 5 seconds");
-  assert.equal(qualifiesAsListen(29, 0), false, "Unknown duration falls back to 30 s");
+  assert.equal(qualifiesAsListen(9, 0), false, "Unknown duration falls back to 10 s");
+  assert.equal(qualifiesAsListen(10, 0), true);
 });
 
 test("only real playback adds up; seeking forward or back does not", () => {
   let listened = 0, last = 0;
   for (const time of [0.25, 0.5, 0.75, 1, 25, 25.25, 10, 10.25]) { listened = addListened(listened, last, time); last = time; }
   assert.equal(listened, 1.5);
-  assert.equal(qualifiesAsListen(listened, 60), false, "Seeking to 25 s is not a listen");
+  assert.equal(qualifiesAsListen(listened, 60), false, "Seeking ahead is not a listen");
 });
 
 test("listener keys use the account, or a hash that hides the guest's IP and browser", () => {
