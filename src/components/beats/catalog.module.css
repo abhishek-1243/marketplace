@@ -35,8 +35,6 @@
 .rail::-webkit-scrollbar { display: none; }
 .rail > li { min-width: 0; scroll-snap-align: start; }
 
-/* Anchor targets (#all-results, #featured) land below the sticky header. */
-.all, .anchored { scroll-margin-top: calc(4.5rem + 1rem); }
 .filterBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .filters { display: flex; flex-wrap: wrap; gap: .25rem; margin-left: -.625rem; }
 .sortGroup { display: flex; align-items: center; gap: .75rem; margin-right: -.625rem; }

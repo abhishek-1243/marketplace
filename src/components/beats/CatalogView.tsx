@@ -41,7 +41,7 @@ export default function CatalogView({ kind, query, items, total, browse, basePat
       </ul>
     </section>}
 
-    {browse?.selects && <section id={browse.selects.id} className={`${styles.section} ${styles.anchored}`} aria-labelledby="selects-title">
+    {browse?.selects && <section id={browse.selects.id} className={styles.section} aria-labelledby="selects-title">
       <div className={styles.sectionHead}>
         <div><p className={styles.eyebrow}>{browse.selects.eyebrow}</p><h2 id="selects-title" className={styles.sectionTitle}>{browse.selects.title}</h2></div>
         <div className={styles.railControls}><RailArrows target="selects-rail" label={browse.selects.title.toLowerCase()} /></div>
@@ -51,7 +51,8 @@ export default function CatalogView({ kind, query, items, total, browse, basePat
       </ul>
     </section>}
 
-    <section id={ALL} className={`${styles.section} ${styles.all}`} aria-labelledby="all-title">
+    {/* Anchor targets (#all-results, #featured) land just below the sticky header via the global html scroll-padding-top. */}
+    <section id={ALL} className={styles.section} aria-labelledby="all-title">
       <div className={styles.sectionHead}>
         <h2 id="all-title" className={styles.sectionTitle}>{heading}</h2>
         {(query.q || filters > 0) && <Link href={base} className={styles.clear}><X size={14} aria-hidden="true" />{query.q && !filters ? "Clear search" : "Clear all"}</Link>}

@@ -159,6 +159,9 @@ test("browse links land on the catalog section they name", () => {
   assert.match(view, /const ALL = "all-results"/);
   assert.match(view, /<section id=\{browse\.selects\.id\}/, "The Selects rail is the #featured anchor");
   assert.match(readFileSync("src/components/beats/CatalogPage.tsx", "utf8"), /id: "featured", eyebrow: "Soundfuel Selects"/);
+  // The global scroll-padding clears the 68 px header; a section scroll-margin on top of it left a 104 px gap above the target.
+  assert.match(readFileSync("src/app/globals.css", "utf8"), /html \{ scroll-padding-top: 5\.25rem; \}/);
+  assert.doesNotMatch(readFileSync("src/components/beats/catalog.module.css", "utf8"), /scroll-margin/, "Catalog anchors must not add a second header offset");
 });
 
 test("home rails page with the same back and forward arrows", () => {
