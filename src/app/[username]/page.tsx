@@ -27,7 +27,8 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const packs = count("SOUND_PACK");
   const packsView = kind === "SOUND_PACK";
   return pageMetadata({
-    title: `${producer.displayName} – ${packsView ? "Sample Packs" : "Beats & Sample Packs"}`,
+    // Like an Apple Music artist page ("Álvaro Díaz - Apple Music").
+    title: packsView ? `${producer.displayName} - Sound Packs` : producer.displayName,
     description: producerDescription({ name: producer.displayName, bio: producer.bio, beats, packs }),
     path: packsView ? `/${username}?kind=SOUND_PACK` : `/${username}`,
     image: { url: `/og/producer/${username}?v=${producer.updatedAt.getTime()}`, alt: `${producer.displayName}, producer on Soundfuel` },

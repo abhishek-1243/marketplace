@@ -22,10 +22,10 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/** Soundfuel's commission on a sale: PLATFORM_COMMISSION_BPS basis points (default 1500 = 15%), with no cap. */
 export function calculateCommission(
   amount: number,
-  rateBps = Number(process.env.PLATFORM_COMMISSION_BPS || 1000),
-  maxCommission = Number(process.env.PLATFORM_COMMISSION_CAP_INR || 5000),
+  rateBps = Number(process.env.PLATFORM_COMMISSION_BPS || 1500),
 ): {
   commission: number;
   producerAmount: number;
@@ -33,6 +33,6 @@ export function calculateCommission(
   if (!Number.isInteger(amount) || amount < 0) {
     throw new Error("Amount must be a non-negative integer");
   }
-  const commission = Math.min(Math.round((amount * rateBps) / 10_000), maxCommission);
+  const commission = Math.round((amount * rateBps) / 10_000);
   return { commission, producerAmount: amount - commission };
 }

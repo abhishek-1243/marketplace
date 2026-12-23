@@ -5,21 +5,23 @@ import { LEGAL_SEO, legalCanonicalPath, STATIC_PAGES } from "./seo-pages";
 import { LEGAL_DOCUMENTS } from "./legal-documents";
 import { AI_TRAINING_CRAWLERS, DISALLOWED_PATHS, STATIC_SITEMAP_PATHS } from "./seo-crawl";
 
-test("titles get the brand exactly once and stay within 60 characters", () => {
-  assert.equal(composeTitle("Indian Rap & Hip-Hop Beats for Artists"), "Indian Rap & Hip-Hop Beats for Artists | Soundfuel");
-  assert.equal(composeTitle("About Soundfuel: Indian Beat & Sample Marketplace"), "About Soundfuel: Indian Beat & Sample Marketplace", "No second brand when the title already names Soundfuel");
-  assert.equal(composeTitle("Contact Soundfuel: Support, Refunds and Grievances").match(/Soundfuel/g)?.length, 1);
-  const long = composeTitle("Midnight Monsoon Drill – Desi Hip-Hop Beat by Producer With A Long Name");
+test("titles follow the Apple Music / YouTube Music pattern with the brand exactly once", () => {
+  assert.equal(composeTitle("Beats"), "Beats - Soundfuel");
+  assert.equal(composeTitle("Sell on Soundfuel"), "Sell on Soundfuel", "No second brand when the title already names Soundfuel");
+  assert.equal(composeTitle("Soundfuel - Indian Beats & Sample Packs"), "Soundfuel - Indian Beats & Sample Packs");
+  assert.equal(composeTitle("Monsoon Drill - Beat by Rhea Beats"), "Monsoon Drill - Beat by Rhea Beats - Soundfuel");
+  const long = composeTitle("Midnight Monsoon Drill Extended Mix - Beat by Producer With A Long Name");
   assert.ok(long.length <= 60, long);
   assert.doesNotMatch(long, /Soundfuel/, "A long listing title drops the brand rather than exceeding 60 characters");
   for (const title of ["Beats", "Privacy Policy", "A".repeat(80)]) assert.ok(composeTitle(title).length <= 60);
 });
 
 test("metadata titles are absolute, so the layout template can never add a second brand", () => {
-  const meta = pageMetadata({ title: "Indian Rap & Hip-Hop Beats for Artists", description: "x".repeat(130), path: "/beats" });
-  assert.deepEqual(meta.title, { absolute: "Indian Rap & Hip-Hop Beats for Artists | Soundfuel" });
-  assert.equal((meta.openGraph as { title: string }).title, "Indian Rap & Hip-Hop Beats for Artists", "Previews show the title once; og:site_name carries the brand");
-  assert.equal(socialTitle("Refund Policy | Soundfuel"), "Refund Policy");
+  const meta = pageMetadata({ title: "Beats", description: "x".repeat(130), path: "/beats" });
+  assert.deepEqual(meta.title, { absolute: "Beats - Soundfuel" });
+  assert.equal((meta.openGraph as { title: string }).title, "Beats - Soundfuel", "Previews keep the full title, as Apple Music does");
+  assert.equal((meta.twitter as { title: string }).title, "Beats - Soundfuel");
+  assert.equal(socialTitle("Refund Policy - Soundfuel"), "Refund Policy");
 });
 
 test("descriptions are 120–160 characters, cut at word boundaries, and built from real facts", () => {
@@ -53,8 +55,10 @@ test("every fixed page and legal document meets the title and description limits
   const pages = [...Object.entries(STATIC_PAGES), ...Object.entries(LEGAL_SEO)];
   for (const [name, { title, description }] of pages) {
     const full = composeTitle(title);
-    assert.ok(full.length >= 30 && full.length <= 60, `${name} title ${full.length}: ${full}`);
-    assert.ok((full.match(/Soundfuel/g)?.length ?? 0) <= 1, `${name} title never repeats the brand: ${full}`);
+    assert.ok(full.length <= 45, `${name} title is short (${full.length}): ${full}`);
+    assert.equal(full.match(/Soundfuel/g)?.length ?? 0, 1, `${name} title names the brand exactly once: ${full}`);
+    assert.match(full, /^(Soundfuel - .+|.+ - Soundfuel|.+ on Soundfuel)$/, `${name} follows "Page - Soundfuel": ${full}`);
+    assert.doesNotMatch(full, /\|/, `${name} uses the hyphen separator`);
     assert.ok(description.length >= 120 && description.length <= 160, `${name} description ${description.length}`);
     assert.ok(!description.toLowerCase().startsWith(title.toLowerCase()), `${name} description does not restate the title`);
     assert.doesNotMatch(`${title} ${description}`, /\bpreview\b|coming soon|opening later/i, `${name} has no preview-only wording`);

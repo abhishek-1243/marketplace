@@ -118,8 +118,8 @@ Every placeholder is written as `[[…]]` so it can be searched for. Main ones:
 | `[[ESCALATION CONTACT]]`, `[[HOURS]]` | Grievance escalation and support hours (14) |
 | Bracketed values such as `[[e.g. 180 days]]`, `[[N]]` | Retention periods and limits still to decide (10, 13) |
 
-Commercial figures already in the codebase and used in the drafts: platform commission **10% of the licence price,
-capped at ₹5,000 per order** (`PLATFORM_COMMISSION_BPS`, `PLATFORM_COMMISSION_CAP_INR`). Change 03 if these change.
+Commercial figures already in the codebase and used in the drafts: platform commission **15% of the licence price,
+with no cap** (`PLATFORM_COMMISSION_BPS`). Change 03 if this changes.
 
 ## Product facts the drafts rely on
 

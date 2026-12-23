@@ -7,16 +7,16 @@
 
 | Item | Amount |
 | --- | --- |
-| Commission on each licence sale | **10% of the licence price**, capped at **₹5,000 per order** |
+| Commission on each licence sale | **15% of the licence price**, with no cap |
 | GST on the commission | Charged at the applicable rate and invoiced to the Producer *(tax adviser to confirm)* |
 | Listing or subscription fee | None at launch |
 | Buyer platform fee | None at launch. If introduced, it is shown to the Buyer before payment |
 
-Example: on a ₹2,999 licence, the commission is ₹300 and the Producer's share before taxes and deductions is ₹2,699. On a
-₹1,00,000 exclusive, the commission is ₹5,000 (the cap).
+Example: on a ₹2,999 licence, the commission is ₹450 and the Producer's share before taxes and deductions is ₹2,549. On a
+₹1,00,000 exclusive, the commission is ₹15,000 and the Producer's share is ₹85,000.
 
-*[Product: these figures match the current configuration (`PLATFORM_COMMISSION_BPS = 1000`,
-`PLATFORM_COMMISSION_CAP_INR = 5000`). Update this schedule if they change.]*
+*[Product: these figures match the current configuration (`PLATFORM_COMMISSION_BPS = 1500`, no cap). Update this
+schedule if it changes.]*
 
 ## 2. What is deducted from your share
 

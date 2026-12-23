@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 // Pure functions: no server-only imports, so the rules are unit-tested.
 
 export const SITE_NAME = "Soundfuel";
-export const BRAND_SUFFIX = ` | ${SITE_NAME}`;
+// Apple Music / YouTube Music style: "Page - Brand" ("Explore - YouTube Music", "Ö.2 - Album by Fcukers - Apple Music").
+export const BRAND_SUFFIX = ` - ${SITE_NAME}`;
 export const TITLE_MAX = 60;
 export const DESCRIPTION_MIN = 120;
 export const DESCRIPTION_MAX = 160;
@@ -84,8 +85,9 @@ export function pageMetadata({ title, description, path, image, noindex = false,
     description: desc,
     ...(url ? { alternates: { canonical: url } } : {}),
     robots: noindex ? { index: false, follow: true } : { index: true, follow: true },
-    openGraph: { type: type === "music.song" ? "music.song" : type, siteName: SITE_NAME, locale: "en_IN", ...(url ? { url } : {}), title: socialTitle(fullTitle), description: desc, images: [ogImage] },
-    twitter: { card: "summary_large_image", title: socialTitle(fullTitle), description: desc, images: [{ url: ogImage.url, alt: ogImage.alt }] },
+    // Previews keep the full title ("Beats - Soundfuel"), as Apple Music does; a bare "Beats" would say nothing.
+    openGraph: { type: type === "music.song" ? "music.song" : type, siteName: SITE_NAME, locale: "en_IN", ...(url ? { url } : {}), title: fullTitle, description: desc, images: [ogImage] },
+    twitter: { card: "summary_large_image", title: fullTitle, description: desc, images: [{ url: ogImage.url, alt: ogImage.alt }] },
   };
 }
 

@@ -508,8 +508,7 @@ Copy variable names from [`.env.example`](../.env.example). Values belong in an 
 | `COMMERCE_LAUNCH_APPROVED` | Keep literal `false`; independent safety gate |
 | `CASHFREE_ENVIRONMENT`, `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Sandbox keys for testing; production keys only for the public launch. The secret also verifies webhooks |
 | `CASHFREE_SANDBOX_CHECKOUT`, `CASHFREE_SANDBOX_TESTERS` | Sandbox checkout for the listed accounts only; keep false in production |
-| `PLATFORM_COMMISSION_BPS` | Dormant commission setting; default 1000 basis points, or 10 percent |
-| `PLATFORM_COMMISSION_CAP_INR` | Dormant cap; default INR 5000 |
+| `PLATFORM_COMMISSION_BPS` | Commission in basis points; default 1500, or 15 percent, with no cap |
 | `LEGAL_TEMPLATE_VERSION` | Parsed legacy setting; new plans currently use schema defaults rather than automatically taking this variable |
 | `ADMIN_EMAIL` | Optional seed input identifying the Google account to promote |
 | `ADMIN_USERNAME`, `ADMIN_DISPLAY_NAME` | Optional seed inputs for a newly created admin |

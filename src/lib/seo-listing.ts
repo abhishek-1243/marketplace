@@ -24,12 +24,12 @@ const firstSentence = (text?: string | null) => {
   return (match ? match[1] : clean).slice(0, 140);
 };
 
-export function listingTitle(input: Pick<ListingSeoInput, "kind" | "title" | "genre" | "producer">) {
-  const noun = input.kind === "SOUND_PACK" ? "Sample Pack" : "Beat";
+/** "Monsoon Drill - Beat by Rhea Beats", like Apple Music's "Ö.2 - Album by Fcukers". */
+export function listingTitle(input: Pick<ListingSeoInput, "kind" | "title" | "producer">) {
+  const noun = input.kind === "SOUND_PACK" ? "Sound Pack" : "Beat";
   const candidates = [
-    `${input.title} – ${input.genre} ${noun} by ${input.producer}`,
-    `${input.title} – ${input.genre} ${noun}`,
-    `${input.title} by ${input.producer}`,
+    `${input.title} - ${noun} by ${input.producer}`,
+    `${input.title} - ${noun}`,
     input.title,
   ];
   // The first candidate that fits; composeTitle() later adds "| Soundfuel" only if it still fits within 60.

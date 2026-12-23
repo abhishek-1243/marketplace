@@ -13,9 +13,8 @@ export const dynamic = "force-dynamic";
 const percent = (bps: number) => `${(bps / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`;
 
 export default function PricingPage() {
-  const rateBps = Number(process.env.PLATFORM_COMMISSION_BPS || 1000);
-  const capInr = Number(process.env.PLATFORM_COMMISSION_CAP_INR || 5000);
-  const example = calculateCommission(2999, rateBps, capInr);
+  const rateBps = Number(process.env.PLATFORM_COMMISSION_BPS || 1500);
+  const example = calculateCommission(2999, rateBps);
   return <PolicyPage title="Pricing" updated="19 December 2026" eyebrow="Prices and fees">
     <section>
       <h2>For buyers</h2>
@@ -33,7 +32,7 @@ export default function PricingPage() {
       <h2>For producers</h2>
       <ul>
         <li><strong>Free to list.</strong> No listing or subscription fee.</li>
-        <li><strong>Commission on sales:</strong> {percent(rateBps)} of the licence price, capped at {formatPrice(capInr)} per order.</li>
+        <li><strong>Commission on sales:</strong> {percent(rateBps)} of the licence price, with no cap.</li>
         <li><strong>Example:</strong> on a {formatPrice(2999)} licence, the commission is {formatPrice(example.commission)} and the producer&apos;s share is {formatPrice(example.producerAmount)}.</li>
         <li><strong>Payouts:</strong> the producer&apos;s share is split automatically when the buyer&apos;s payment succeeds and settled to the producer&apos;s bank account through Cashfree Easy Split.</li>
       </ul>

@@ -16,8 +16,7 @@ const serverEnvSchema = z.object({
   AWS_SES_FROM_EMAIL: z.union([z.string().email(), z.literal("")]).default(""),
   APP_URL: z.string().url(),
   NEXT_PUBLIC_SUPPORT_EMAIL: z.string().email(),
-  PLATFORM_COMMISSION_BPS: z.coerce.number().int().min(0).max(10000).default(1000),
-  PLATFORM_COMMISSION_CAP_INR: z.coerce.number().int().positive().default(5000),
+  PLATFORM_COMMISSION_BPS: z.coerce.number().int().min(0).max(10000).default(1500),
   LEGAL_TEMPLATE_VERSION: z.string().default("2026-01"),
 });
 

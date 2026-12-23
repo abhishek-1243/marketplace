@@ -18,7 +18,8 @@ test("listing titles fit 60 characters with the brand added at most once", () =>
     assert.ok(full.length <= 60, `${full.length}: ${full}`);
     assert.ok((full.match(/Soundfuel/g)?.length ?? 0) <= 1, full);
   }
-  assert.equal(composeTitle(listingTitle(beat)), "Monsoon Drill – Desi Hip-Hop Beat by Rhea Beats | Soundfuel");
+  assert.equal(composeTitle(listingTitle(beat)), "Monsoon Drill - Beat by Rhea Beats - Soundfuel", "Like \"Ö.2 - Album by Fcukers - Apple Music\"");
+  assert.equal(composeTitle(listingTitle({ ...beat, kind: "SOUND_PACK", title: "Tabla Grooves" })), "Tabla Grooves - Sound Pack by Rhea Beats - Soundfuel");
 });
 
 test("listing and producer descriptions are 120–160 characters, factual, with no preview-only wording", () => {
