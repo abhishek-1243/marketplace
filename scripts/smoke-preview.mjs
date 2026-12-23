@@ -40,7 +40,8 @@ try {
   }
   const checkout = await request("/checkout/smoke-listing", { redirect: "manual" });
   assert.equal(checkout.status, 307);
-  assert.ok(checkout.headers.get("location")?.endsWith("/sounds/smoke-listing"));
+  // Checkout is beat-only, so it redirects straight to the beat page rather than through the legacy /sounds route.
+  assert.ok(checkout.headers.get("location")?.endsWith("/beats/smoke-listing"), `Unexpected checkout redirect: ${checkout.headers.get("location")}`);
   const blocked = await request("/api/listings", { method: "POST", headers: { Origin: "https://untrusted.invalid", "Content-Type": "application/json" }, body: "{}" });
   assert.equal(blocked.status, 403, "Cross-origin listing writes must be rejected");
   console.log("Preview smoke checks passed: payment gates, static pages, checkout redirect and origin guard.");
