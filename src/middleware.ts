@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalHostRedirect } from "@/lib/seo-host";
 
-// One public origin: the Railway URL, www and http serve the same pages, so Google files them as duplicates. They
-// permanently redirect to APP_URL (https://soundfuel.in). API routes are never redirected. (RSC payloads are marked
-// noindex in next.config.mjs, because Next removes their markers before middleware runs.)
+// One public origin: www and http serve the same pages, so Google files them as duplicates. They permanently redirect
+// to APP_URL (https://soundfuel.in). The Railway URL is not redirected (its canonical tags point to APP_URL), and API
+// routes never are. (RSC payloads are marked noindex in next.config.mjs, because Next removes their markers before
+// middleware runs.)
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const target = canonicalHostRedirect({
