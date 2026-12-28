@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { catalogOrder, catalogSelect, marketplaceWhere, serializeCatalogItem, trendingOrder } from "@/lib/catalog";
 import { CATALOG_PAGE_SIZE, catalogWhere, parseCatalogParams, showsResultsFirst, type CatalogParams } from "@/lib/catalog-filters";
@@ -20,6 +21,8 @@ export default async function CatalogPage({ kind, filters }: { kind: ListingKind
     browse ? prisma.listing.findMany({ where: base, orderBy: trendingOrder, take: 12, select: catalogSelect }) : [],
     browse ? prisma.listing.groupBy({ by: ["genre"], where: base, _count: { _all: true } }) : [],
   ]);
+  // A page number past the last page has no results: a real 404, not an empty 200 page (a soft 404 to Google).
+  if (query.page > 1 && !items.length) notFound();
 
   let data: BrowseData | null = null;
   if (browse) {

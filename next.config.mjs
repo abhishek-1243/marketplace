@@ -34,6 +34,16 @@ const nextConfig = {
         ...(isProduction ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }] : []),
       ],
     }, {
+      // React Server Component payloads (?_rsc=… or the RSC request header) are fetched by crawlers from client
+      // navigation links. They are not pages: keep them out of the index. Middleware cannot see these, Next strips them first.
+      source: '/:path*',
+      has: [{ type: 'query', key: '_rsc' }],
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    }, {
+      source: '/:path*',
+      has: [{ type: 'header', key: 'rsc' }],
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    }, {
       source: '/api/:path*',
       headers: [{ key: 'Cache-Control', value: 'no-store' }],
     }, {

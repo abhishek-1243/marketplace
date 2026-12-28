@@ -1,7 +1,8 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 import { catalogHref } from "@/lib/listing-kind";
 
-// Preserve incoming searches, but never render a mixed catalog.
+// Preserve incoming searches, but never render a mixed catalog. A real permanent redirect (no loading.tsx: streaming
+// would send a 200 page with the redirect inside it, which search engines file as a duplicate or soft 404).
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = await searchParams;
   const params = new URLSearchParams();
@@ -9,5 +10,5 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     if (key !== "kind" && typeof value === "string") params.set(key, value);
   }
   const suffix = params.size ? `?${params}` : "";
-  redirect(`${catalogHref(typeof filters.kind === "string" ? filters.kind : undefined)}${suffix}`);
+  permanentRedirect(`${catalogHref(typeof filters.kind === "string" ? filters.kind : undefined)}${suffix}`);
 }

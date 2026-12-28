@@ -1,11 +1,7 @@
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  if (process.env.NODE_ENV === "production") {
-    const { startListenPruneSchedule } = await import("./lib/listen-prune-schedule");
-    startListenPruneSchedule();
+  // The import must sit inside this check (not after an early return) so the Edge build drops it.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { registerNode } = await import("./instrumentation-node");
+    await registerNode();
   }
-  const minutes = Number(process.env.UPLOAD_CLEANUP_INTERVAL_MINUTES || (process.env.NODE_ENV === "production" ? 15 : 0));
-  if (!Number.isFinite(minutes) || minutes <= 0) return;
-  const { startUploadCleanupSchedule } = await import("./lib/upload-cleanup-schedule");
-  startUploadCleanupSchedule(Math.max(1, minutes) * 60_000);
 }
