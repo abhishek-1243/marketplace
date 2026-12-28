@@ -59,8 +59,16 @@
 .footer :focus-visible { outline-color: rgb(var(--ink)); }
 .footerTop { display: grid; gap: 2.5rem; padding-bottom: 3rem; }
 @media (min-width: 1000px) { .footerTop { grid-template-columns: 1.15fr repeat(3, minmax(0, 1fr)); gap: 2rem; } }
-.about { max-width: 24rem; font-size: 1rem; line-height: 1.6; }
-.about p + p { margin-top: .75rem; color: rgb(var(--slate)); font-size: .875rem; }
+/* Brand column: social icons, then a two-line tagline, the description and the "not scraped" promise under a hairline. */
+.about { display: flex; flex-direction: column; align-items: flex-start; max-width: 22rem; }
+.tagline { font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
+.blurb { margin-top: .75rem; font-size: .9375rem; line-height: 1.55; text-wrap: pretty; }
+.promise { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid color-mix(in oklab, rgb(var(--ink)) 14%, transparent); align-self: stretch; font-size: .8125rem; font-weight: 600; line-height: 1.5; letter-spacing: .01em; }
+/* Social icons (Envato-style): black marks in 44 px round targets, filled on hover. The negative margin lines the first
+   mark up with the text below. */
+.socials { display: flex; flex-wrap: wrap; gap: .25rem; margin: -.625rem 0 1rem -.625rem; }
+.socials a { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; color: rgb(var(--ink)); transition: background-color .15s ease, color .15s ease; }
+.socials svg { width: 1.375rem; height: 1.375rem; }
 .col h2 { margin-bottom: .75rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
 .col ul { display: grid; gap: .25rem; }
 .col a { display: inline-flex; align-items: center; min-height: 1.75rem; color: rgb(var(--ink)); font-size: 1rem; }
@@ -71,12 +79,14 @@
   .searchGo:hover { opacity: .72; }
   .signOut:hover { color: rgb(var(--foreground)); }
   .col a:hover { text-decoration: underline; text-underline-offset: .2em; }
+  .socials a:hover { background: rgb(var(--ink)); color: rgb(var(--cream)); }
 }
+@media (prefers-reduced-motion: reduce) { .socials a { transition: none; } }
 /* Footer links are 32 px tall on touch screens: compact lists as on Envato, still above the 24 px minimum target size. */
 @media (pointer: coarse) { .col a { min-height: 2rem; } .col ul { gap: 0; } }
 @media (max-width: 999px) {
   .footerTop { gap: 2.25rem; padding-bottom: 2.5rem; }
-  .about { font-size: .9375rem; line-height: 1.5; }
+  .tagline { font-size: 1.25rem; }
   .col h2 { margin-bottom: .375rem; font-size: .9375rem; font-weight: 700; }
   .col a { min-height: 2rem; font-size: .9375rem; }
   .bottom { gap: 1.5rem; padding-top: 1.5rem; }

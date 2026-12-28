@@ -8,6 +8,7 @@ import { env } from "@/lib/env";
 import { legalValues } from "@/lib/legal-config";
 import { pageMetadata } from "@/lib/seo";
 import { STATIC_PAGES } from "@/lib/seo-pages";
+import { officialProfileUrls } from "@/lib/social-links";
 import { organization, website } from "@/lib/structured-data";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,8 @@ export function generateMetadata(): Metadata {
   return pageMetadata(homeSeo());
 }
 
-/** Official profiles for Organization.sameAs, from SEO_SAME_AS (comma-separated https URLs). */
-const sameAs = () => (process.env.SEO_SAME_AS ?? "").split(",").map((url) => url.trim()).filter((url) => /^https:\/\/[^\s]+$/.test(url));
+/** Official profiles for Organization.sameAs, from SEO_SAME_AS (comma-separated https URLs); the footer icons use the same list. */
+const sameAs = () => officialProfileUrls(process.env.SEO_SAME_AS);
 
 // Instruments shown in the "Instruments" tab; counts come from listings whose instruments mention them.
 const INSTRUMENTS = ["Tabla", "Dhol", "Sitar", "Sarangi", "Bansuri", "Shehnai", "Santoor", "Veena", "Harmonium", "Ghatam", "Tumbi", "Nadaswaram"];

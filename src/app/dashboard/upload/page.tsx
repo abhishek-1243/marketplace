@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ArrowLeft, ArrowUpRight, Check, CheckCircle2, ChevronRight, Disc3, FileArchive, Headphones, ImagePlus, Info, Loader2, LockKeyhole, Music2, Plus, ShieldCheck, Upload, X } from "lucide-react";
 import { GENRES, KEYS, MAX_ASSET_BYTES, MAX_PREVIEW_BYTES, MOODS } from "@/lib/catalog-policy";
-import { getUploadErrors, type UploadForm } from "@/lib/upload-form";
+import { DEFAULT_UPLOAD_FORM, getUploadErrors, type UploadForm } from "@/lib/upload-form";
 import { createUploadSession, fetchUploadSession, isUploadCancelled, publishListing, resumePoint, uploadAudio, uploadCover, UploadRequestError, type RemoteFile, type ResumePoint } from "@/lib/upload-client";
 import { clearUploadDraft, loadUploadDraft, saveUploadDraft } from "@/lib/upload-draft";
 import styles from "./upload.module.css";
@@ -18,12 +18,6 @@ type AssetType = (typeof AUDIO_SLOTS)[number];
 type Slot = AssetType | "COVER";
 type UploadState = { status: "uploading" | "done" | "error"; progress: number; error?: string };
 type UploadTask = { file: File; promise: Promise<void>; controller: AbortController };
-
-const DEFAULT_FORM: UploadForm = {
-  kind: "BEAT", title: "", genre: "", mood: "", bpm: "", musicalKey: "", tags: "", description: "", region: "", instruments: "",
-  sampleCount: "", aiDisclosure: "NONE", rightsEvidence: "", sampleDisclosure: "NO_SAMPLES", rightsWarranty: false,
-  basicPrice: 999, premiumPrice: 2999, exclusivePrice: 25000,
-};
 
 function uploadLabel(upload?: UploadState) {
   if (upload?.status === "uploading") return ` · Uploading ${Math.round(upload.progress * 100)}%`;
@@ -81,7 +75,7 @@ export default function UploadPage() {
   const [keyboardNavigation, setKeyboardNavigation] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const artworkInputRef = useRef<HTMLInputElement>(null);
-  const [form, setForm] = useState<UploadForm>(DEFAULT_FORM);
+  const [form, setForm] = useState<UploadForm>(DEFAULT_UPLOAD_FORM);
 
   const [uploads, setUploads] = useState<Partial<Record<Slot, UploadState>>>({});
   const [remote, setRemote] = useState<Partial<Record<Slot, RemoteFile>>>({});
@@ -99,7 +93,7 @@ export default function UploadPage() {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    const draft = loadUploadDraft(DEFAULT_FORM, userId);
+    const draft = loadUploadDraft(DEFAULT_UPLOAD_FORM, userId);
     if (draft) setForm(draft.form);
     if (!draft?.sessionId) {
       setDraftReady(true);

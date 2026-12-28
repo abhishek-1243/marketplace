@@ -7,6 +7,12 @@ export type UploadForm = {
   basicPrice: number; premiumPrice: number; exclusivePrice: number;
 };
 
+export const DEFAULT_UPLOAD_FORM: UploadForm = {
+  kind: "BEAT", title: "", genre: "", mood: "", bpm: "", musicalKey: "", tags: "", description: "", region: "", instruments: "",
+  sampleCount: "", aiDisclosure: "NONE", rightsEvidence: "", sampleDisclosure: "NO_SAMPLES", rightsWarranty: false,
+  basicPrice: 999, premiumPrice: 2999, exclusivePrice: 25000,
+};
+
 // Use the same field constraints as publication, with messages suited to inline feedback.
 export function getUploadErrors(form: UploadForm, assetTypes: readonly string[], hasArtwork: boolean): Record<string, string> {
   const errors: Record<string, string> = {};
