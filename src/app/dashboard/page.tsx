@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Upload } from "lucide-react";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { scoreReadiness } from "@/lib/catalog-policy";
@@ -11,7 +11,6 @@ import { fallbackCover } from "@/lib/cover-art";
 import { listingState, releaseChecklist } from "@/lib/studio";
 import StudioDashboard, { type StudioItem } from "./StudioDashboard";
 import StudioHero, { type HeroProps } from "./StudioHero";
-import DraftHero from "./DraftHero";
 import styles from "./studio.module.css";
 export const metadata: Metadata = { title: "Creator studio", robots: { index: false } };
 
@@ -45,7 +44,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       rightsNote: item.rightsStatus === "DECLARED" ? "Rights declaration recorded. It does not certify ownership or clearance." : state.detail,
       reviewFeedback: item.reviewFeedback,
       suggestions: scoreReadiness({ ...item, ...item.beat, ...item.soundPack, tags, assetTypes }).suggestions,
-      editable: approved && item.status !== "SOLD" ? { title: item.title, description: item.description, region: item.region, instruments: item.instruments, tags } : null,
+      editable: approved && item.status !== "SOLD" ? { title: item.title, description: item.description ?? "", region: item.region ?? "", instruments: item.instruments ?? "", tags: tags.join(", ") } : null,
     };
   });
 
@@ -61,21 +60,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           : null;
   const fallback = hero ? <StudioHero {...hero} /> : null;
 
+  // Greeting first, then the question, with the one primary action beside it. The storefront link lives in the site header.
   const header = <header className={styles.header}>
-    <div>
-      <p className={styles.eyebrow}>Creator studio</p>
+    <p className={styles.eyebrow}>Creator studio</p>
+    <p className={styles.welcome}>{approved || producer.producerStatus === "SUSPENDED" ? "Welcome back" : "Welcome"}, {producer.displayName}.</p>
+    <div className={styles.titleRow}>
       <h1 className={styles.title}>{approved ? "Ready for your next release?" : producer.producerStatus === "SUSPENDED" ? "Your studio" : "Your studio is almost ready"}</h1>
-      <p className={styles.welcome}>{approved || producer.producerStatus === "SUSPENDED" ? "Welcome back" : "Welcome"}, {producer.displayName}.</p>
-    </div>
-    <div className={styles.headerActions}>
-      {approved ? <>
-        <Link href={`/${producer.username}`} className={styles.ghostButton}>View storefront</Link>
-        <Link href="/dashboard/upload" className="soundfuel-button"><Plus size={18} strokeWidth={2.25} aria-hidden="true" />Upload</Link>
-      </> : <Link href="/dashboard/settings" className={styles.ghostButton}>Profile settings</Link>}
+      {approved && <Link href="/dashboard/upload" className={`soundfuel-button ${styles.uploadButton}`}><Upload size={18} strokeWidth={2.25} aria-hidden="true" />Upload</Link>}
     </div>
   </header>;
 
   return <div className={styles.page}>
-    <StudioDashboard kind={kind} items={items} producer={{ displayName: producer.displayName, username: producer.username }} header={header} hero={approved ? <DraftHero>{fallback}</DraftHero> : fallback} />
+    <StudioDashboard kind={kind} items={items} producer={{ displayName: producer.displayName, username: producer.username }} header={header} fallbackHero={fallback} drafts={approved} />
   </div>;
 }

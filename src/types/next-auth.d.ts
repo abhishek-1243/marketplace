@@ -8,6 +8,9 @@ declare module "next-auth" {
       role: "ARTIST" | "PRODUCER" | "ADMIN";
       username: string;
       onboardingComplete: boolean;
+      displayName?: string | null;
+      profileImage?: string | null;
+      producerStatus?: "APPLIED" | "APPROVED" | "SUSPENDED" | null;
       name?: string | null;
       email?: string | null;
       image?: string | null;
@@ -21,5 +24,8 @@ declare module "next-auth/jwt" {
     role: "ARTIST" | "PRODUCER" | "ADMIN";
     username: string;
     onboardingComplete: boolean;
+    displayName?: string | null;
+    profileImage?: string | null;
+    producerStatus?: "APPLIED" | "APPROVED" | "SUSPENDED" | null;
   }
 }

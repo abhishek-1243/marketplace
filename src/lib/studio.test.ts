@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { draftProgress, joinList, listingState, releaseChecklist } from "./studio";
+import { draftProgress, joinList, listingState, releaseChecklist, sameEditValues, tagList, validateListingEdit, type EditValues } from "./studio";
 import type { UploadForm } from "./upload-form";
 
 const live = { status: "PUBLISHED", rightsStatus: "DECLARED", aiDisclosure: "NONE", discoveryTier: "MARKETPLACE", producerStatus: "APPROVED" };
@@ -13,7 +13,7 @@ test("listing state follows the public catalogue rules, most serious first", () 
   assert.equal(listingState({ ...live, rightsStatus: "REVIEW_REQUIRED" }).label, "On hold");
   assert.equal(listingState({ ...live, rightsStatus: "RESTRICTED" }).tone, "danger");
   assert.equal(listingState({ ...live, aiDisclosure: "GENERATED" }).group, "private");
-  assert.equal(listingState({ ...live, status: "DRAFT" }).label, "Draft");
+  assert.deepEqual([listingState({ ...live, status: "DRAFT" }).label, listingState({ ...live, status: "DRAFT" }).group], ["Draft", "draft"]);
   assert.equal(listingState({ ...live, status: "UNPUBLISHED" }).label, "Unpublished");
   assert.equal(listingState({ ...live, producerStatus: "APPLIED" }).label, "Awaiting approval");
   assert.equal(listingState({ ...live, producerStatus: "SUSPENDED", rightsStatus: "RESTRICTED" }).label, "Paused");
@@ -22,8 +22,8 @@ test("listing state follows the public catalogue rules, most serious first", () 
 test("release checklist: required files for each kind, WAV and stems optional for beats", () => {
   const beat = releaseChecklist("BEAT", ["PREVIEW", "MP3"], true);
   assert.deepEqual(beat.map((item) => [item.id, item.done, item.optional]), [["artwork", true, false], ["preview", true, false], ["mp3", true, false], ["wav", false, true], ["stems", false, true]]);
-  assert.equal(beat[3].label, "WAV unlocks Premium");
-  assert.equal(releaseChecklist("BEAT", ["WAV"], false)[3].label, "WAV, for Premium");
+  assert.deepEqual([beat[3].label, beat[4].label], ["WAV · Premium licence", "Stems · Exclusive licence"]);
+  assert.equal(releaseChecklist("BEAT", ["WAV"], false)[3].done, true);
   assert.deepEqual(releaseChecklist("SOUND_PACK", ["PACK"], false).map((item) => item.id), ["artwork", "preview", "pack"]);
 });
 
@@ -60,4 +60,21 @@ test("draft progress for packs, and whether anything was started", () => {
   assert.equal(pack.started, false);
   assert.equal(draftProgress({ ...form, title: "" }, ["PREVIEW"]).started, true);
   assert.equal(draftProgress(form, []).started, true);
+});
+
+const edit: EditValues = { title: "Midnight Raga", description: "", region: "Pune", instruments: "Sitar, 808", tags: "raga, night" };
+
+test("edit validation returns one plain message per invalid field", () => {
+  assert.deepEqual(validateListingEdit(edit), {});
+  const errors = validateListingEdit({ ...edit, title: " a ", instruments: "", tags: " , ", region: "x".repeat(81), description: "y".repeat(2001) });
+  assert.deepEqual(Object.keys(errors).sort(), ["description", "instruments", "region", "tags", "title"]);
+  assert.equal(errors.title, "Enter a title with 2–120 characters.");
+  assert.ok(validateListingEdit({ ...edit, tags: "a, ".repeat(13) }).tags, "More than 12 tags");
+  assert.ok(validateListingEdit({ ...edit, tags: "x".repeat(31) }).tags, "Tag over 30 characters");
+});
+
+test("edit helpers: tag lists and change detection", () => {
+  assert.deepEqual(tagList(" raga,, night , "), ["raga", "night"]);
+  assert.equal(sameEditValues(edit, { ...edit }), true);
+  assert.equal(sameEditValues(edit, { ...edit, region: "Delhi" }), false);
 });

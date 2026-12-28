@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Heart, LayoutGrid, LogIn, LogOut, Menu, Music2, Package, Search, Sparkles, TrendingUp, Upload, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight, Heart, LayoutGrid, LogIn, LogOut, Menu, Music2, Package, Search, Shield, Sparkles, TrendingUp, Upload, UserRound, X } from "lucide-react";
 import { GENRES } from "@/lib/catalog-policy";
 import { clearUploadDraft } from "@/lib/upload-draft";
 import { currentPath, useSignIn } from "@/store/sign-in";
@@ -23,6 +23,12 @@ const signOutAndForget = () => { clearUploadDraft(); void signOut(); };
 
 const supportsPopover = () => typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
 
+/** Profile photo, or the first letter of the name on a neutral disc. Decorative: the name is always shown beside it. */
+function Avatar({ src, name, size }: { src?: string | null; name: string; size: "small" | "large" }) {
+  const className = `${styles.avatar} ${size === "large" ? styles.avatarLarge : ""}`;
+  return src ? <img src={src} alt="" className={className} width={40} height={40} referrerPolicy="no-referrer" /> : <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase() || "?"}</span>;
+}
+
 /**
  * Header menus are native popovers (popover="auto" + popovertarget): the browser handles light dismiss, Escape and
  * returning focus to the trigger. Script only mirrors the open state for aria-expanded and the menu icon, closes menus
@@ -37,9 +43,10 @@ export default function Navbar() {
   const headerRef = useRef<HTMLElement>(null);
   const showSignIn = useSignIn((state) => state.show);
   const user = session?.user;
-  const workspace = user?.role === "ADMIN" ? "/admin" : user?.role === "PRODUCER" ? "/dashboard" : "/library";
-  const workspaceLabel = user?.role === "ADMIN" ? "Admin" : user?.role === "PRODUCER" ? "Creator studio" : "Saved sounds";
-  const cta = user?.role === "PRODUCER" ? { href: "/dashboard/upload", label: "Upload" } : user?.role === "ADMIN" ? null : { href: "/apply", label: "Sell your sound" };
+  const name = user?.displayName || user?.name || user?.username || "Account";
+  const avatar = user?.profileImage || user?.image;
+  const producer = user?.role === "PRODUCER";
+  const storefront = producer && user?.producerStatus === "APPROVED" && user.username ? `/${user.username}` : null;
 
   function closeMenus() {
     headerRef.current?.querySelectorAll<HTMLElement>("[popover]").forEach((menu) => {
@@ -59,7 +66,9 @@ export default function Navbar() {
       setOpen((current) => (opening ? id : current === id ? null : current));
       const menu = event.currentTarget, trigger = menu.previousElementSibling as HTMLElement | null;
       if (opening && trigger && id !== "mobile" && !CSS.supports("position-area", "block-end")) {
-        const left = Math.min(trigger.getBoundingClientRect().left, innerWidth - menu.offsetWidth - 16);
+        // The account menu hangs from the right edge of its trigger; the browse menus from the left.
+        const rect = trigger.getBoundingClientRect();
+        const left = id === "account" ? rect.right - menu.offsetWidth : Math.min(rect.left, innerWidth - menu.offsetWidth - 16);
         menu.style.setProperty("--menu-left", `${Math.max(16, left)}px`);
       }
     };
@@ -82,6 +91,25 @@ export default function Navbar() {
     router.push(query.trim() ? `${base}?q=${encodeURIComponent(query.trim())}` : base);
     closeMenus();
   }
+
+  // One list of account destinations, used by the desktop drawer and the phone menu.
+  const accountLinks = user ? [
+    ...(producer ? [{ href: "/dashboard", label: "Creator studio", Icon: LayoutGrid }] : []),
+    ...(producer && user.producerStatus === "APPROVED" ? [{ href: "/dashboard/upload", label: "Upload", Icon: Upload }] : []),
+    ...(user.role === "ADMIN" ? [{ href: "/admin", label: "Admin", Icon: Shield }] : []),
+    { href: "/library", label: "Saved sounds", Icon: Heart },
+    { href: "/dashboard/settings", label: "Profile settings", Icon: UserRound },
+    ...(user.role === "ARTIST" ? [{ href: "/apply", label: "Sell your sound", Icon: Upload }] : []),
+  ] : [];
+  const accountCard = user && <div className={styles.accountCard}>
+    <Avatar src={avatar} name={name} size="large" />
+    <div className="min-w-0"><p className={styles.accountCardName}>{name}</p>{user.username && <p className={styles.accountCardMeta}>@{user.username}</p>}</div>
+  </div>;
+  const accountItems = <>
+    {accountLinks.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}><span className={styles.menuItem}><Icon size={16} aria-hidden="true" />{label}</span></Link>)}
+    <hr />
+    <button type="button" onClick={() => { closeMenus(); signOutAndForget(); }}><span className={styles.menuItem}><LogOut size={16} aria-hidden="true" />Sign out</span></button>
+  </>;
 
   return <header ref={headerRef} data-authenticated={!!session} className={styles.header}>
     <div className={styles.row}>
@@ -111,28 +139,33 @@ export default function Navbar() {
         <button type="submit" className={styles.searchGo} aria-label="Search"><Search size={16} aria-hidden="true" /></button>
       </form>
       <div className={styles.account}>
-        {status === "loading" ? <span className="h-10 w-40 rounded-full bg-raised" aria-label="Loading account" /> : session ? <>
-          <Link href={workspace} className={styles.navLink} aria-current={pathname.startsWith(workspace) ? "page" : undefined}>{workspaceLabel}</Link>
-          {workspace !== "/library" && <Link href="/library" className={styles.navLink} aria-current={pathname === "/library" ? "page" : undefined}>Saved sounds</Link>}
-          {cta && <Link href={cta.href} className={`soundfuel-button ${styles.cta}`}>{cta.label}</Link>}
-          <button type="button" onClick={signOutAndForget} aria-label="Sign out" className={styles.signOut}><LogOut size={16} aria-hidden="true" /></button>
+        {status === "loading" ? <span className="h-10 w-40 rounded-full bg-raised" aria-label="Loading account" /> : user ? <>
+          {storefront && <a href={storefront} target="_blank" rel="noopener noreferrer" className={styles.storefrontLink}>View storefront<ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>}
+          <div className={styles.navItem}>
+            <button type="button" className={styles.accountButton} popoverTarget="menu-account" aria-expanded={open === "account"} aria-controls="menu-account" aria-label={`Account: ${name}`} onClick={fallbackToggle("account")}>
+              <Avatar src={avatar} name={name} size="small" /><span className={styles.accountName}>{name}</span><ChevronDown size={14} aria-hidden="true" />
+            </button>
+            <div id="menu-account" popover="auto" className={`${styles.popover} ${styles.accountMenu}`} onToggle={onToggle("account")} onClick={closeOnLink}>
+              {accountCard}
+              <hr />
+              {accountItems}
+            </div>
+          </div>
         </> : <>
           <button type="button" className={styles.navLink} aria-haspopup="dialog" onClick={() => showSignIn(currentPath())}>Sign in</button>
           <Link href="/apply" className={`soundfuel-button ${styles.cta}`}>Sell your sound</Link>
         </>}
       </div>
-      <button type="button" className={styles.menuButton} popoverTarget="menu-mobile" onClick={fallbackToggle("mobile")} aria-label={open === "mobile" ? "Close menu" : "Open menu"} aria-expanded={open === "mobile"} aria-controls="menu-mobile">{open === "mobile" ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}</button>
+      {/* Phones: one menu for everything (Beats, Sound packs and the account), so the trigger is the menu icon, not the avatar. */}
+      <button type="button" className={styles.menuButton} popoverTarget="menu-mobile" onClick={fallbackToggle("mobile")} aria-label={open === "mobile" ? "Close menu" : "Open menu"} aria-expanded={open === "mobile"} aria-controls="menu-mobile">
+        {open === "mobile" ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+      </button>
       <nav id="menu-mobile" popover="auto" aria-label="Menu" className={`${styles.popover} ${styles.mobileMenu}`} onToggle={onToggle("mobile")} onClick={closeOnLink}>
+        {accountCard && <>{accountCard}{storefront && <a href={storefront} target="_blank" rel="noopener noreferrer"><span className={styles.menuItem}><ArrowUpRight size={18} aria-hidden="true" />View storefront<span className="sr-only"> (opens in a new tab)</span></span></a>}<hr /></>}
         <Link href="/beats"><span className={styles.menuItem}><Music2 size={18} aria-hidden="true" />Beats</span><ChevronRight size={16} aria-hidden="true" /></Link>
         <Link href="/sound-packs"><span className={styles.menuItem}><Package size={18} aria-hidden="true" />Sound packs</span><ChevronRight size={16} aria-hidden="true" /></Link>
         <hr />
-        {session ? <>
-          <Link href={workspace}><span className={styles.menuItem}><LayoutGrid size={18} aria-hidden="true" />{workspaceLabel}</span></Link>
-          {workspace !== "/library" && <Link href="/library"><span className={styles.menuItem}><Heart size={18} aria-hidden="true" />Saved sounds</span></Link>}
-          {cta && <Link href={cta.href}><span className={styles.menuItem}><Upload size={18} aria-hidden="true" />{cta.label}</span></Link>}
-          <hr />
-          <button type="button" onClick={() => { closeMenus(); signOutAndForget(); }}><span className={styles.menuItem}><LogOut size={18} aria-hidden="true" />Sign out</span></button>
-        </> : <>
+        {user ? accountItems : <>
           <button type="button" aria-haspopup="dialog" onClick={() => { closeMenus(); showSignIn(currentPath()); }}><span className={styles.menuItem}><LogIn size={18} aria-hidden="true" />Sign in</span></button>
           <Link href="/apply"><span className={styles.menuItem}><Upload size={18} aria-hidden="true" />Sell your sound</span></Link>
         </>}

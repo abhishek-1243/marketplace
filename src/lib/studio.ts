@@ -1,8 +1,9 @@
 // Creator studio rules: what state a listing is in, which release files it has, and how far an unfinished upload has
 // got. Pure, so the dashboard and its tests share one source of truth.
 import { getUploadErrors, type UploadForm } from "./upload-form";
+import { listingMetadataSchema } from "./listing-metadata";
 
-export type StudioGroup = "published" | "private" | "sold";
+export type StudioGroup = "published" | "draft" | "private" | "sold";
 export type StudioTone = "live" | "neutral" | "warning" | "danger";
 export type ListingState = { key: string; label: string; group: StudioGroup; tone: StudioTone; detail: string };
 
@@ -12,7 +13,7 @@ export function listingState(item: { status: string; rightsStatus: string; aiDis
   if (item.rightsStatus === "REVIEW_REQUIRED") return { key: "hold", label: "On hold", group: "private", tone: "warning", detail: "On hold: our team asked for rights evidence. This listing is private until it is resolved." };
   if (item.rightsStatus === "RESTRICTED") return { key: "restricted", label: "Restricted", group: "private", tone: "danger", detail: "Restricted: contact the team about the rights concern." };
   if (item.aiDisclosure === "GENERATED") return { key: "declined", label: "Not accepted", group: "private", tone: "danger", detail: "Substantially generated audio is not accepted, so this listing is private." };
-  if (item.status === "DRAFT") return { key: "draft", label: "Draft", group: "private", tone: "neutral", detail: "A private draft. Only you and our team can see it." };
+  if (item.status === "DRAFT") return { key: "draft", label: "Draft", group: "draft", tone: "neutral", detail: "A private draft. Only you and our team can see it." };
   if (item.status === "UNPUBLISHED") return { key: "unpublished", label: "Unpublished", group: "private", tone: "neutral", detail: "Unpublished. Contact the team to make it public again." };
   if (item.producerStatus !== "APPROVED") return { key: "pending", label: "Awaiting approval", group: "private", tone: "neutral", detail: "Goes live once your producer account is approved." };
   if (item.discoveryTier === "STOREFRONT") return { key: "storefront", label: "Storefront only", group: "published", tone: "live", detail: "Live on your storefront. Marketplace placement follows complete files and accurate details." };
@@ -34,8 +35,8 @@ export function releaseChecklist(kind: string, assetTypes: readonly string[], ha
     { id: "artwork", label: "Artwork", done: hasArtwork, optional: false },
     { id: "preview", label: "Listening preview", done: has("PREVIEW"), optional: false },
     { id: "mp3", label: "Untagged MP3", done: has("MP3"), optional: false },
-    { id: "wav", label: has("WAV") ? "WAV, for Premium" : "WAV unlocks Premium", done: has("WAV"), optional: true },
-    { id: "stems", label: has("STEMS") ? "Stems, for Exclusive" : "Stems unlock Exclusive", done: has("STEMS"), optional: true },
+    { id: "wav", label: "WAV · Premium licence", done: has("WAV"), optional: true },
+    { id: "stems", label: "Stems · Exclusive licence", done: has("STEMS"), optional: true },
   ];
 }
 
@@ -69,4 +70,33 @@ export function draftProgress(form: UploadForm, completedSlots: readonly string[
     ? `${added.length ? `${sentence(joinList(added))} added. ` : ""}Add the ${joinList(missing)} to finish your release.`
     : detailsDone ? "Everything is in place. Review it and publish when you are ready." : "Files are in. Add the remaining details to publish.";
   return { title: form.title.trim(), kind: pack ? "SOUND_PACK" : "BEAT", steps, current: steps.findIndex((step) => !step.done), message, started: Boolean(form.title.trim()) || completedSlots.length > 0 };
+}
+
+// ---------- Editing published listing info ----------
+
+/** What producers can change after publishing. Artwork, BPM, key, prices and audio go through the team. */
+export type EditValues = { title: string; description: string; region: string; instruments: string; tags: string };
+export const EDIT_FIELDS = ["title", "description", "region", "instruments", "tags"] as const;
+export type EditField = (typeof EDIT_FIELDS)[number];
+
+export const tagList = (value: string) => value.split(",").map((tag) => tag.trim()).filter(Boolean);
+export const sameEditValues = (a: EditValues, b: EditValues) => EDIT_FIELDS.every((field) => a[field] === b[field]);
+
+const EDIT_MESSAGES: Record<EditField, string> = {
+  title: "Enter a title with 2–120 characters.",
+  description: "Keep the description within 2,000 characters.",
+  region: "Keep the regional influence within 80 characters.",
+  instruments: "Name the instruments or textures, up to 160 characters.",
+  tags: "Add 1–12 tags separated by commas, each up to 30 characters.",
+};
+
+/** Field-level messages, using the same limits as the server (listingMetadataSchema). */
+export function validateListingEdit(values: EditValues): Partial<Record<EditField, string>> {
+  const shape = listingMetadataSchema.shape;
+  const errors: Partial<Record<EditField, string>> = {};
+  for (const field of EDIT_FIELDS) {
+    const valid = field === "tags" ? shape.tags.safeParse(tagList(values.tags)).success : shape[field].safeParse(values[field]).success;
+    if (!valid) errors[field] = EDIT_MESSAGES[field];
+  }
+  return errors;
 }

@@ -50,13 +50,17 @@ export const authOptions: NextAuthOptions = {
       if (email) {
         const dbUser = await prisma.user.findUnique({
           where: { email: email.toLowerCase() },
-          select: { id: true, role: true, username: true, onboardingComplete: true },
+          select: { id: true, role: true, username: true, onboardingComplete: true, displayName: true, profileImage: true, producerStatus: true },
         });
         if (dbUser) {
           token.id = dbUser.id;
           token.role = dbUser.role;
           token.username = dbUser.username;
           token.onboardingComplete = dbUser.onboardingComplete;
+          // Read on every session check, so a new avatar, name or approval shows in the header without signing in again.
+          token.displayName = dbUser.displayName;
+          token.profileImage = dbUser.profileImage;
+          token.producerStatus = dbUser.producerStatus;
         }
       }
       return token;
@@ -67,6 +71,9 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role;
         session.user.username = token.username;
         session.user.onboardingComplete = token.onboardingComplete;
+        session.user.displayName = token.displayName ?? null;
+        session.user.profileImage = token.profileImage ?? null;
+        session.user.producerStatus = token.producerStatus ?? null;
       }
       return session;
     },

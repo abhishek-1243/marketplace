@@ -38,10 +38,16 @@
   `isPlatformMediaUrl` (media CDN only). The client IP comes from `clientIp` in `src/lib/request.ts` (Railway's `X-Real-IP`).
 - Footer social icons (Instagram, Facebook, Reddit, X) come from `SEO_SAME_AS` via `src/lib/social-links.ts`, the same list as the
   homepage's Organization.sameAs; a network without a URL shows no icon. Marks are Simple Icons (CC0) paths in `SocialIcons.tsx`.
-- Creator studio (`src/app/dashboard/`): `layout.tsx` adds the studio rail for producers on every studio page; the overview is
-  `StudioDashboard.tsx` (filters, cards, details panel at >=1200 px, bottom sheet below). Listing state, release checklist and
-  draft progress rules are pure in `src/lib/studio.ts` (tested). The "Finish draft" card reads the browser upload draft
-  (`DEFAULT_UPLOAD_FORM` in `upload-form.ts`) plus the server upload session's files.
+- Header (`Navbar.tsx`): signed in, it shows "View storefront ↗" (approved producers, new tab) and an account button (avatar +
+  name) opening the account menu (Creator studio, Upload, Saved sounds, Profile settings, Sign out); phones keep the menu icon,
+  since that one menu also holds Beats and Sound packs. The session carries `displayName`, `profileImage` and `producerStatus`, read in the jwt callback (`src/lib/auth.ts`).
+- Creator studio (`src/app/dashboard/`): no sidebar; `FooterSwitch` swaps in the compact `StudioFooter`. `StudioDashboard.tsx` shows
+  details only for a chosen release: a pane that slides in on the right at >=1200 px (X button or Escape closes it, sliding out) or
+  a bottom sheet below, never both. Editing state (`EditState` in `EditListingForm.tsx`) lives in the dashboard, with an
+  unsaved-changes guard for selection changes, closing, links and unload. Rules (listing state/groups incl. Drafts, required vs
+  optional files, edit validation, draft progress) are pure in `src/lib/studio.ts` (tested). `useUploadDraft` reads the browser
+  upload draft plus the server upload session's files; it feeds both the hero and the Drafts group. `PATCH /api/listings/[id]`
+  returns `fields` (one message per field) on 400.
 - OG cards embed artwork at 320 px (`ART_SIDE` in `src/lib/og-card.tsx`); larger photos push PNGs past WhatsApp's ~300 KB preview limit.
 - Upload drafts in `sessionStorage` carry the producer's `ownerId` and are only restored for that account; sign-out clears them.
 - Schema changes on this laptop: write the migration SQL by hand under `prisma/migrations/`, then regenerate the client with the
