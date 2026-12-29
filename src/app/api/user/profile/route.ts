@@ -8,6 +8,7 @@ import { profileSchema } from "@/lib/profile-schema";
 import { deleteOwnProfileMedia } from "@/lib/storage";
 import { env } from "@/lib/env";
 import { isPlatformMediaUrl } from "@/lib/web-url";
+import { advisoryLock } from "@/lib/db-locks";
 
 export async function PATCH(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
@@ -31,7 +32,7 @@ export async function PATCH(req: NextRequest) {
 
   const previous = await prisma.user.findUnique({ where: { id: userId }, select: { profileImage: true, banner: true } });
   const user = await prisma.$transaction(async tx => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+    await advisoryLock(tx, userId);
     const current = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { legalName: true, role: true } });
     const identityChanged = parsed.data.legalName !== undefined && parsed.data.legalName !== current.legalName;
     if (identityChanged && await tx.payout.count({ where: { order: { producerId: userId }, status: "PROCESSING" } })) throw new Error("Resolve transfers before changing legal identity");

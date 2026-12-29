@@ -7,6 +7,7 @@ import { readJson, sameOrigin, requestMetadata } from "@/lib/request";
 import { COMMERCE_TERMS_VERSION } from "@/lib/commerce-policy";
 import { singleLineString } from "@/lib/text";
 import { rateLimited } from "@/lib/rate-limit";
+import { advisoryLock } from "@/lib/db-locks";
 const input = z.object({
   accepted: z.literal(true), version: z.literal(COMMERCE_TERMS_VERSION),
   businessAddress: z.string().trim().min(12).max(600).optional(),
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (producer) for (const disclosure of [...data.data.disclosures].sort((a, b) => a.id.localeCompare(b.id))) {
       await tx.$queryRaw`SELECT 1 FROM "Listing" WHERE "id" = ${disclosure.id} AND "producerId" = ${session.user.id} FOR UPDATE`;
     }
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${session.user.id}))`;
+    await advisoryLock(tx, session.user.id);
     if (producer && await tx.payout.count({ where: { order: { producerId: session.user.id }, status: "PROCESSING" } })) throw new Error("Resolve in-flight transfers before changing seller details");
     await tx.user.update({ where: { id: session.user.id }, data: { termsVersion: COMMERCE_TERMS_VERSION, termsAcceptedAt: new Date(), ...(producer ? { producerAgreementVersion: COMMERCE_TERMS_VERSION, producerAgreementAcceptedAt: new Date(), businessAddress: data.data.businessAddress, sellerEmail: data.data.sellerEmail, sellerPhone: data.data.sellerPhone, payoutVerifiedAt: null } : {}) } });
     if (producer) for (const disclosure of data.data.disclosures) {

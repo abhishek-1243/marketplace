@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { advisoryLock } from "../src/lib/db-locks";
 
 // Never point this verifier at an application database. Every case rolls back,
 // but a dedicated test database also protects against future test changes.
@@ -38,6 +39,11 @@ async function check(name: string, run: (tx: Prisma.TransactionClient, producerI
 const listing = (producerId: string, kind: "BEAT" | "SOUND_PACK") => ({ producerId, kind, title: "Test listing", slug: crypto.randomUUID(), genre: "Test" });
 
 async function main() {
+  await check("advisory locks used by payouts, refunds and profile saves run through Prisma", async (tx, producerId) => {
+    // Regression: SELECT pg_advisory_xact_lock(...) returns void, which $queryRaw cannot read, so every caller failed.
+    await advisoryLock(tx, producerId);
+    await advisoryLock(tx, producerId);
+  });
   await check("manual proceeds preserve quote consent, paise deductions and unique bank references", async (tx, producerId) => {
     const item = await tx.listing.create({ data: { ...listing(producerId, "BEAT"), beat: { create: { licensePlans: { create: { type: "BASIC", price: 1000 } } } } }, include: { beat: { include: { licensePlans: true } } } });
     const order = await tx.order.create({ data: { artistId: producerId, producerId, totalAmount: 1000, commission: 150, producerAmount: 850, expiresAt: new Date(), item: { create: { listingId: item.id, beatLicensePlanId: item.beat!.licensePlans[0].id, price: 1000, licenseSnapshot: { files: { mp3: true }, assets: { MP3: "private/test.mp3" } } } }, agreement: { create: { templateVersion: "test", content: "review before acceptance", contentHash: "a".repeat(64), producerLegalName: "Producer", artistLegalName: "Buyer", acceptedAt: null } }, payout: { create: { amount: 850, withheldPaise: 125 } } }, include: { agreement: true, payout: true } });

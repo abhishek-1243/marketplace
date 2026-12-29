@@ -8,13 +8,14 @@ import {
   refundIdFor, refundOutcome, settlementWindow, type PayoutState,
 } from "@/lib/cashfree-logic";
 import { CashfreeApiError, createCashfreeRefund, fetchCashfreeOrder, fetchCashfreePayments, fetchCashfreeRefund, type CashfreeRefund } from "@/lib/cashfree";
+import { advisoryLock } from "@/lib/db-locks";
 
 export async function lockOrderFinance(tx: Prisma.TransactionClient, orderId: string) {
   const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { item: true } });
   if (!order.item) throw new Error("Order item missing");
   await lockBeat(tx, order.item.listingId);
   await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${order.producerId}))`;
+  await advisoryLock(tx, order.producerId);
 }
 
 type Fulfilment = { orderId: string; providerPaymentId: string; method?: string };
