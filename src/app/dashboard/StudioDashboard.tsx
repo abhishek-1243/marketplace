@@ -300,6 +300,26 @@ function DraftCard({ draft, selected, menuOpen, setMenuKey, onDetails }: { draft
 function CardMenu({ id, title, open, setMenuKey, entries }: { id: string; title: string; open: boolean; setMenuKey: (key: string | null) => void; entries: MenuEntry[] }) {
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ x: "start" | "end"; y: "above" | "below" }>({ x: "end", y: "above" });
+  // Open toward the room on screen: hang from the right edge of the button unless that would cross the left edge of the
+  // viewport (left-hand cards on phones), and drop below the button when there is no room above it (under the header).
+  function toggle() {
+    if (open) { setMenuKey(null); return; }
+    const button = trigger.current?.getBoundingClientRect();
+    const menu = menuRef.current;
+    if (button && menu) {
+      const gutter = 12;
+      const width = Math.min(menu.scrollWidth || 192, window.innerWidth - gutter * 2);
+      const height = entries.length * 44 + 12;
+      const header = document.querySelector("body > header")?.getBoundingClientRect().bottom ?? 0;
+      setPlace({
+        x: button.right - width >= gutter || button.left + width > window.innerWidth - gutter ? "end" : "start",
+        y: button.top - height - 6 >= header + gutter ? "above" : "below",
+      });
+    }
+    setMenuKey(id);
+  }
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => { if (!wrap.current?.contains(event.target as Node)) setMenuKey(null); };
@@ -318,8 +338,8 @@ function CardMenu({ id, title, open, setMenuKey, entries }: { id: string; title:
     if (event.key === "Tab") setMenuKey(null);
   }
   return <div className={styles.menuWrap} ref={wrap}>
-    <button ref={trigger} type="button" className={styles.menuButton} aria-haspopup="menu" aria-expanded={open} aria-controls={`menu-${id}`} aria-label={`More for ${title}`} onClick={() => setMenuKey(open ? null : id)}><Ellipsis size={20} aria-hidden="true" /></button>
-    <div id={`menu-${id}`} role="menu" aria-label={title} className={styles.menu} data-open={open ? "" : undefined} onKeyDown={keys}>
+    <button ref={trigger} type="button" className={styles.menuButton} aria-haspopup="menu" aria-expanded={open} aria-controls={`menu-${id}`} aria-label={`More for ${title}`} onClick={toggle}><Ellipsis size={20} aria-hidden="true" /></button>
+    <div ref={menuRef} id={`menu-${id}`} role="menu" aria-label={title} className={styles.menu} data-open={open ? "" : undefined} data-x={place.x} data-y={place.y} onKeyDown={keys}>
       {entries.map((entry) => "href" in entry
         ? <Link key={entry.label} role="menuitem" href={entry.href} className={styles.menuItem} onClick={() => setMenuKey(null)}>{entry.icon}{entry.label}</Link>
         : <button key={entry.label} type="button" role="menuitem" className={styles.menuItem} onClick={() => { setMenuKey(null); if (trigger.current) entry.onSelect(trigger.current); }}>{entry.icon}{entry.label}</button>)}
