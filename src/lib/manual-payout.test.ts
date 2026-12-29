@@ -53,3 +53,13 @@ test("stopping new checkout does not disable reconciliation of existing customer
   }
   assert.ok(!adapter.includes('env.COMMERCE_MODE === "off"'));
 });
+test("both checkout stages stop closed commerce before origin checks, authentication or database access", () => {
+  for (const file of ["src/app/api/checkout/route.ts", "src/app/api/checkout/prepare/route.ts"]) {
+    const handler = readFileSync(file, "utf8").split("export async function POST(req: NextRequest) {")[1];
+    const gate = handler.indexOf('env.COMMERCE_MODE === "off"');
+    assert.ok(gate >= 0, file);
+    for (const guard of ["sameOrigin(req)", "getServerSession(", "readJson(req)", "prisma.$transaction("]) {
+      assert.ok(handler.indexOf(guard) > gate, `${file}: closed-commerce gate precedes ${guard}`);
+    }
+  }
+});

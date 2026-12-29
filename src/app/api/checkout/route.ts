@@ -14,6 +14,7 @@ import { legalLaunchReady } from "@/lib/legal-config";
 
 const schema = z.object({ orderId: z.string().cuid(), agreementHash: z.string().regex(/^[a-f0-9]{64}$/), acceptedAgreement: z.literal(true), phone: z.string().max(30) });
 export async function POST(req: NextRequest) {
+  if (env.COMMERCE_MODE === "off") return NextResponse.json({ error: "Payments are not available", code: "PAYMENTS_DISABLED" }, { status: 503 });
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);
   if (!session?.user.onboardingComplete) return NextResponse.json({ error: "Sign in and complete your profile" }, { status: 401 });
