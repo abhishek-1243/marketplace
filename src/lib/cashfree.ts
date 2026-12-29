@@ -14,7 +14,8 @@ export class CashfreeApiError extends Error {
 const baseUrl = () => (env.CASHFREE_ENVIRONMENT === "production" ? "https://api.cashfree.com/pg" : "https://sandbox.cashfree.com/pg");
 
 function assertEnabled() {
-  if (env.COMMERCE_MODE === "off") throw new Error("Payments are disabled");
+  // Stopping NEW checkouts must not strand existing captures, refunds or webhook retries.
+  if (!env.CASHFREE_CLIENT_ID || !env.CASHFREE_CLIENT_SECRET) throw new Error("Payment credentials are unavailable");
 }
 
 async function request<T>(path: string, init: { method?: "GET" | "POST"; body?: unknown; idempotencyKey?: string } = {}): Promise<T> {

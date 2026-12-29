@@ -25,6 +25,17 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [phone, setPhone] = useState(savedPhone);
+  const [quote, setQuote] = useState<{ orderId: string; content: string; hash: string; expiresAt: string } | null>(null);
+  const prepareAgreement = async () => {
+    setBusyPreparing(true); setAgreed(false); setError("");
+    try {
+      const response = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId: beat.id, licensePlanId: selectedPlan.id, kind: beat.kind }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not prepare agreement");
+      setQuote(result); setStep("agreement");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare agreement"); } finally { setBusyPreparing(false); }
+  };
+  const [busyPreparing, setBusyPreparing] = useState(false);
 
   if (paymentsEnabled && !session) {
     return (
@@ -44,7 +55,7 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
   }
 
   const beginPayment = async () => {
-    if (!paymentsEnabled || !selectedPlan) return;
+    if (!paymentsEnabled || !selectedPlan || !quote || !agreed) return;
     if (!window.Cashfree) {
       setError("The secure payment page is still loading. Please try again in a moment.");
       return;
@@ -55,7 +66,7 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId: beat.id, licensePlanId: selectedPlan.id, acceptedAgreement: true, phone }),
+        body: JSON.stringify({ orderId: quote!.orderId, agreementHash: quote!.hash, acceptedAgreement: true, phone }),
       });
       const checkout = await response.json();
       if (!response.ok) throw new Error(checkout.error || "Checkout failed");
@@ -104,6 +115,7 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
         </div>
       </div>
 
+      <p className="mb-5 text-xs text-secondary">Seller/licensor: {beat.producer.legalName} · {beat.producer.businessAddress} · {beat.producer.sellerEmail} · {beat.producer.sellerPhone}</p>
       {error && <div className="mb-4 p-3 rounded-lg bg-red-500/10 text-red-300 text-sm">{error}</div>}
 
       {step === "license" && (
@@ -113,7 +125,7 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
             {beat.licensePlans.map((plan: any) => (
               <button
                 key={plan.id}
-                onClick={() => setSelectedPlan(plan)}
+                onClick={() => { setSelectedPlan(plan); setQuote(null); setAgreed(false); }}
                 className={`w-full p-4 rounded-xl text-left border transition-all ${
                   selectedPlan?.id === plan.id ? "bg-accent-400/[0.08] border-accent-400/40" : "surface hover:bg-foreground/[0.06]"
                 }`}
@@ -139,8 +151,8 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
               </button>
             ))}
           </div>
-          <button onClick={() => selectedPlan && setStep("agreement")} disabled={!selectedPlan} className="soundfuel-button w-full mt-5 disabled:opacity-40">
-            {paymentsEnabled ? "Review agreement" : "Review licence details"}
+          <button onClick={prepareAgreement} disabled={!selectedPlan || busyPreparing} className="soundfuel-button w-full mt-5 disabled:opacity-40">
+            {busyPreparing ? "Preparing…" : "Review full agreement"}
           </button>
         </div>
       )}
@@ -157,11 +169,13 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
             <p><strong className="text-foreground">Content ID:</strong> {selectedPlan.isExclusive || selectedPlan.contentIdAllowed ? "Allowed for the finished recording" : "Not allowed"}</p>
             <p><strong className="text-foreground">Producer publishing share:</strong> {selectedPlan.producerPublishingPct}%</p>
           </div>
-          {paymentsEnabled && <label className="flex items-start gap-3 mt-4 cursor-pointer">
+          {quote && <section className="mt-5"><h3 className="font-semibold">Full licence agreement</h3><pre className="mt-3 max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-xl border border-foreground/20 p-4 text-xs leading-relaxed" tabIndex={0}>{quote.content}</pre><a className="mt-3 inline-block text-sm underline" download={`soundfuel-${quote.orderId}-agreement.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(quote.content)}`}>Download agreement before payment</a><p className="mt-2 text-xs text-muted">Quote expires {new Date(quote.expiresAt).toLocaleString()}. Agreement fingerprint: <span className="break-all">{quote.hash}</span></p></section>}
+          <p className="mt-4 text-xs"><Link href="/legal/terms" target="_blank" className="underline">Terms</Link> · <Link href="/legal/refunds" target="_blank" className="underline">Refunds</Link> · <Link href="/legal/delivery" target="_blank" className="underline">Delivery</Link> · <Link href="/seller-setup" className="underline">Accept current account terms</Link></p>
+          {paymentsEnabled && quote && <label className="flex items-start gap-3 mt-4 cursor-pointer">
             <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="w-4 h-4 mt-0.5 accent-accent-400" />
             <span className="text-[13px] text-secondary">I have reviewed and accept this licence. My acceptance, IP address, agreement version and transaction record will be retained.</span>
           </label>}
-          <button onClick={() => paymentsEnabled && agreed && setStep("payment")} disabled={!paymentsEnabled || !agreed} className="soundfuel-button w-full mt-5 disabled:opacity-40">
+          <button onClick={() => paymentsEnabled && agreed && setStep("payment")} disabled={!paymentsEnabled || !agreed || !quote} className="soundfuel-button w-full mt-5 disabled:opacity-40">
             {paymentsEnabled ? "Accept and continue" : "Payments unavailable"}
           </button>
           {!paymentsEnabled && <button onClick={() => setStep("license")} className="mt-4 w-full text-sm text-secondary hover:text-foreground">Back to licences</button>}

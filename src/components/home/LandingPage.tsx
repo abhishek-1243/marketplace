@@ -36,7 +36,7 @@ const faqs: [string, string][] = [
   ["Who uses Soundfuel?", "Independent artists, songwriters and content creators looking for beats with regional character, and producers who want a storefront for their work."],
   ["What can I find on Soundfuel?", "Beats across hip-hop, trap, R&B, lo-fi, Punjabi, cinematic and Indian classical styles, plus sound packs of original one-shots, loops and textures recorded on Indian instruments."],
   ["Is the music on Soundfuel created by AI?", "Substantially AI-generated audio is not accepted. Producers must disclose any AI assistance, and every listing carries the producer's rights declaration."],
-  ["How does licensing work?", "Beats offer up to three licence tiers (Basic, Premium and Exclusive, depending on the files the producer provides), with the terms shown before checkout. Sound packs come with a single royalty-free licence. Purchases aren't open yet; you can listen and save favourites."],
+  ["How does licensing work?", "Beats offer up to three licence tiers (Basic, Premium and Exclusive, depending on the files the producer provides). Sound packs use one royalty-free licence. Purchase availability is shown on each listing. Where checkout is available, read the full agreement before paying; your licence and files unlock after payment confirmation."],
   ["How do producers join?", "Producers apply once with a portfolio link. After approval, every beat or sound pack they upload goes live on their storefront and in the marketplace."],
 ];
 

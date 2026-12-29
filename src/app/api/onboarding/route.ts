@@ -7,6 +7,7 @@ import { readJson, sameOrigin } from "@/lib/request";
 import { singleLineString } from "@/lib/text";
 import { isReservedUsername } from "@/lib/usernames";
 import { isHttpUrl } from "@/lib/web-url";
+import { COMMERCE_TERMS_VERSION } from "@/lib/commerce-policy";
 
 const schema = z.object({
   role: z.enum(["ARTIST", "PRODUCER"]),
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
       applicationNote: parsed.data.applicationNote,
       producerStatus: "APPLIED",
       termsAcceptedAt: new Date(),
-      termsVersion: "2026-10-20",
+      termsVersion: COMMERCE_TERMS_VERSION,
       onboardingComplete: true,
     },
   });

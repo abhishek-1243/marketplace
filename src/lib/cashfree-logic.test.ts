@@ -34,7 +34,7 @@ test("attempts without a verified success report pending or failed, never paid",
   assert.equal(attemptState([{ payment_status: "FAILED" }, { payment_status: "PENDING" }]), "PENDING");
 });
 
-test("orders are created from stored whole-rupee prices with the producer's exact share split to their vendor", () => {
+test("manual collection orders never send split instructions, even with legacy vendor input", () => {
   const request = buildCreateOrderRequest({
     orderId: "order123", amountInr: 1499, producerAmountInr: 1349, vendorId: "producer_1",
     customer: { id: "user1", name: "Test Artist", email: "artist@test.dev", phone: "9999999999" },
@@ -42,7 +42,7 @@ test("orders are created from stored whole-rupee prices with the producer's exac
   });
   assert.equal(request.order_amount, 1499);
   assert.equal(request.order_currency, "INR");
-  assert.deepEqual(request.order_splits, [{ vendor_id: "producer_1", amount: 1349 }]);
+  assert.equal("order_splits" in request, false);
   assert.equal(request.order_expiry_time, "2026-12-19T10:20:00.000Z");
   const base = { orderId: "o", vendorId: "v", customer: { id: "u", name: "n", email: "e", phone: "9999999999" }, returnUrl: "r", expiresAt: new Date(), listingId: "l" };
   assert.throws(() => buildCreateOrderRequest({ ...base, amountInr: 14.99, producerAmountInr: 1 }));

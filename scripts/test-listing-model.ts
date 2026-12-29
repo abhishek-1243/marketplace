@@ -38,6 +38,19 @@ async function check(name: string, run: (tx: Prisma.TransactionClient, producerI
 const listing = (producerId: string, kind: "BEAT" | "SOUND_PACK") => ({ producerId, kind, title: "Test listing", slug: crypto.randomUUID(), genre: "Test" });
 
 async function main() {
+  await check("manual proceeds preserve quote consent, paise deductions and unique bank references", async (tx, producerId) => {
+    const item = await tx.listing.create({ data: { ...listing(producerId, "BEAT"), beat: { create: { licensePlans: { create: { type: "BASIC", price: 1000 } } } } }, include: { beat: { include: { licensePlans: true } } } });
+    const order = await tx.order.create({ data: { artistId: producerId, producerId, totalAmount: 1000, commission: 150, producerAmount: 850, expiresAt: new Date(), item: { create: { listingId: item.id, beatLicensePlanId: item.beat!.licensePlans[0].id, price: 1000, licenseSnapshot: { files: { mp3: true }, assets: { MP3: "private/test.mp3" } } } }, agreement: { create: { templateVersion: "test", content: "review before acceptance", contentHash: "a".repeat(64), producerLegalName: "Producer", artistLegalName: "Buyer", acceptedAt: null } }, payout: { create: { amount: 850, withheldPaise: 125 } } }, include: { agreement: true, payout: true } });
+    assert.equal(order.settlementMode, "MANUAL");
+    assert.equal(order.agreement!.acceptedAt, null);
+    assert.equal(order.payout!.withheldPaise, 125);
+    await tx.agreement.update({ where: { orderId: order.id }, data: { acceptedAt: new Date() } });
+    await tx.payout.update({ where: { orderId: order.id }, data: { status: "PAID", paidPaise: 84875, manualTransferRef: crypto.randomUUID(), paidAt: new Date(), recoveryDuePaise: 85000 } });
+    const recorded = await tx.payout.findUniqueOrThrow({ where: { orderId: order.id } });
+    assert.equal(recorded.paidPaise, 84875);
+    assert.equal(recorded.recoveryDuePaise, 85000);
+    assert.equal(recorded.status, "PAID", "A refund recovery must not erase the completed bank payment");
+  });
   await check("beats and packs have independent details, licence tables and filtered queries", async (tx, producerId) => {
     const beat = await tx.listing.create({ data: { ...listing(producerId, "BEAT"), beat: { create: { bpm: 100, licensePlans: { create: { type: "BASIC", price: 999 } } } } } });
     const pack = await tx.listing.create({ data: { ...listing(producerId, "SOUND_PACK"), soundPack: { create: { sampleCount: 20, licensePlans: { create: { price: 599 } } } } } });

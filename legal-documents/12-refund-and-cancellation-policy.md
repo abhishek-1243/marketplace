@@ -86,7 +86,7 @@ Email [[SUPPORT EMAIL]] from the email address on your Soundfuel account, or use
 - the Work and the problem, with screenshots or a description where helpful;
 - whether you would prefer a fix or a refund.
 
-We acknowledge your request within **2 business days** and decide within **[[REFUND DECISION DAYS, default 5]]
+We acknowledge your request within **24 hours**, including weekends and decide within **[[REFUND DECISION DAYS, default 5]]
 business days** of receiving everything we need. If we refuse, we explain why, and you can escalate under the
 Grievance Redressal Policy.
 
@@ -103,16 +103,19 @@ Grievance Redressal Policy.
 ## 9. What happens to the licence
 
 When an order is refunded or a chargeback succeeds:
-- **the licence ends** and download access is disabled as soon as the refund is requested;
+- merely submitting a support/refund request does not terminate a licence;
+- after we approve and initiate a refund with the payment partner, downloads may be suspended while it is pending;
+- the licence terminates when the refund succeeds or a payment is finally reversed, not merely when you ask;
 - you must stop using the Work and delete the files;
-- any recording already released using the Work must be taken down.
+- uses depending on the refunded licence, including already-released productions, must cease and be taken down, except to the extent a non-excludable legal right or a competent authority requires otherwise.
 
 If a refund request is rejected by the payment partner, your access is restored and we contact you.
 
 ## 10. Chargebacks
 
-Please contact us before raising a chargeback with your bank; most issues are resolved quickly. Accounts with open
-chargebacks may be restricted until the dispute is resolved.
+Please contact us so we can help resolve payment issues quickly. This does not require you to delay or waive any
+lawful bank or consumer remedy. Restrictions must be proportionate to a genuine fraud or payment risk, not imposed
+merely because you exercised a right. A finally successful reversal ends the affected licence as described above.
 
 ## 11. Producers
 

@@ -15,9 +15,14 @@
   The browser-tab favicon deliberately keeps the original tangerine `#FF852E` (clearer at 16/32 px); everything else uses `#FF5E1F`.
 - Hero tiles come from `src/lib/hero-images.json`; `npm run images:hero` rebuilds it from `public/images/background-animation`
   (seeded shuffle, so adding or removing originals changes the tile order).
-- Payments: Cashfree (`src/lib/cashfree.ts` adapter, pure rules in `src/lib/cashfree-logic.ts`). Sandbox end-to-end checklist:
+- Payments: ordinary Cashfree PG with MANUAL producer transfers for new orders (no Easy Split). See `docs/MANUAL_PAYOUT_LAUNCH.md`.
+  Prepare the immutable agreement at `/api/checkout/prepare`, then accept its hash at `/api/checkout`. Producers complete `/seller-setup`
+  and admin verification. `/admin/payouts` is the complete outstanding ledger; reserve before the external bank transfer, mark paid
+  only after confirmation. Eligibility: first Friday IST strictly after 14 days. Historic orders remain LEGACY_SPLIT.
+  Keep payment/producer acceptance versions in `commerce-policy.ts` consistent with policies. No automatic tax remittance or filing.
+  Cashfree adapter: `src/lib/cashfree.ts`; pure rules: `src/lib/cashfree-logic.ts`. Sandbox checklist:
   `npx tsx --env-file=.env scripts/test-payments.ts` (running server, `_test` DB, `CASHFREE_SANDBOX_CHECKOUT=true`,
-  `PAYMENT_TEST_VENDOR_ID`, the script's buyer emails in `CASHFREE_SANDBOX_TESTERS`). The `cashfree-pg` SDK is used only for
+  an effective legal-publication date and the script's buyer emails in `CASHFREE_SANDBOX_TESTERS`; no vendor ID). The `cashfree-pg` SDK is used only for
   webhook signatures, always with error analytics off (it otherwise reports to Cashfree's Sentry). `@sentry/*` and
   `es-module-lexer` are pinned in `overrides` to versions over 7 days old.
 - SEO: public pages build metadata with `pageMetadata()` (`src/lib/seo.ts`), which returns an absolute title so the brand

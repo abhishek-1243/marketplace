@@ -24,7 +24,7 @@ type Payload = {
  * and every handler is idempotent: duplicate, delayed or out-of-order deliveries produce one outcome.
  */
 export async function POST(req: NextRequest) {
-  if (env.COMMERCE_MODE === "off") return NextResponse.json({ error: "Payments are disabled", code: "PAYMENTS_DISABLED" }, { status: 503 });
+  if (!env.CASHFREE_CLIENT_ID || !env.CASHFREE_CLIENT_SECRET) return NextResponse.json({ error: "Payment credentials unavailable" }, { status: 503 });
   const rawBody = await readText(req, MAX_WEBHOOK_BYTES).catch(() => null);
   if (rawBody === null) return NextResponse.json({ error: "Payload too large" }, { status: 413 });
   const signature = req.headers.get("x-webhook-signature");

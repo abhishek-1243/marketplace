@@ -19,7 +19,7 @@
 | Email | [[GRIEVANCE OFFICER EMAIL]] |
 | Phone | [[GRIEVANCE OFFICER PHONE]] (Monday to Friday, [[HOURS, default 10:00–18:00]] IST, except public holidays) |
 
-These details are also shown on the [Contact](/contact) page.
+The [Contact](/contact) page links to these grievance details.
 
 ## 2. What you can complain about
 
@@ -38,7 +38,7 @@ Email the grievance officer at the address above. Include:
 - a description of the issue and any evidence;
 - the outcome you want.
 
-We acknowledge your complaint by email with a reference number.
+We acknowledge your complaint by email with a reference number and a copy of the complaint as recorded.
 
 ## 4. Timelines
 
@@ -59,7 +59,7 @@ You may:
 - approach the **Grievance Appellate Committee** under the IT Rules 2021 (for content and intermediary matters), within
   30 days of the grievance officer's decision;
 - file a complaint with the consumer commissions or the National Consumer Helpline (consumer matters);
-- complain to the **Data Protection Board of India** (personal data matters, after using our grievance process).
+- use any applicable statutory personal-data complaint remedy, including the Data Protection Board when the relevant provisions and procedures are in force, after using our grievance process.
 
 ## 6. Good faith
 

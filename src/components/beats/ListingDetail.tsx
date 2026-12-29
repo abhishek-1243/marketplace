@@ -8,6 +8,8 @@ import BeatCard from "@/components/beats/BeatCard";
 import SaveSoundButton from "@/components/beats/SaveSoundButton";
 import { formatPrice } from "@/lib/utils";
 import { commerceAllowed, env } from "@/lib/env";
+import { producerReady } from "@/lib/commerce-policy";
+import { legalLaunchReady } from "@/lib/legal-config";
 import { Prisma } from "@prisma/client";
 import { listingHref } from "@/lib/listing-kind";
 import { pageMetadata } from "@/lib/seo";
@@ -18,19 +20,19 @@ import type { Metadata } from "next";
 
 const seoSelect = {
   id: true, title: true, kind: true, genre: true, mood: true, description: true, instruments: true, coverArt: true, updatedAt: true, discoveryTier: true, startingPrice: true,
-  producer: { select: { displayName: true, username: true } },
+  producer: { select: { displayName: true, username: true, producerStatus: true, producerAgreementVersion: true, payoutVerifiedAt: true, businessAddress: true, sellerEmail: true, sellerPhone: true } },
   beat: { select: { bpm: true, musicalKey: true } }, soundPack: { select: { sampleCount: true } },
 } satisfies Prisma.ListingSelect;
 type SeoListing = Prisma.ListingGetPayload<{ select: typeof seoSelect }>;
 
-/** Purchasable by the public: beats only, and only once live payments are switched on. */
-const publiclyPurchasable = (kind: string) => env.COMMERCE_MODE === "live" && kind === "BEAT";
+/** Public offers exist only after live launch; individual seller readiness is checked by each caller. */
+const publiclyPurchasable = (kind: string) => env.COMMERCE_MODE === "live" && legalLaunchReady() && ["BEAT", "SOUND_PACK"].includes(kind);
 
 function seoInput(listing: SeoListing) {
   return {
     kind: listing.kind, title: listing.title, genre: listing.genre, mood: listing.mood, producer: listing.producer.displayName,
     description: listing.description, instruments: listing.instruments, bpm: listing.beat?.bpm, musicalKey: listing.beat?.musicalKey,
-    sampleCount: listing.soundPack?.sampleCount, lowestPrice: listing.startingPrice, purchasable: publiclyPurchasable(listing.kind),
+    sampleCount: listing.soundPack?.sampleCount, lowestPrice: listing.startingPrice, purchasable: publiclyPurchasable(listing.kind) && producerReady(listing.producer),
   };
 }
 
@@ -53,18 +55,18 @@ export async function listingMetadata(listingId: string, kind: "BEAT" | "SOUND_P
 export default async function ListingDetail({ listingId, kind }: { listingId: string; kind: "BEAT" | "SOUND_PACK" }) {
   const session = await getServerSession(authOptions);
   const access = session?.user.role === "ADMIN" ? {} : session ? { OR: [publicCatalogWhere, { producerId: session.user.id }] } : publicCatalogWhere;
-  const record = await prisma.listing.findFirst({ where: { id: listingId, kind, ...access }, select: { ...catalogSelect, status: true, rightsStatus: true, producer: { select: { ...catalogSelect.producer.select, producerStatus: true, role: true } } } });
+  const record = await prisma.listing.findFirst({ where: { id: listingId, kind, ...access }, select: { ...catalogSelect, status: true, rightsStatus: true, producer: { select: { ...catalogSelect.producer.select, producerStatus: true, role: true, legalName: true, businessAddress: true, sellerEmail: true, sellerPhone: true, producerAgreementVersion: true, payoutVerifiedAt: true } } } });
   if (!record) notFound();
   const sound = serializeCatalogItem(record);
   const saved = session ? await prisma.favorite.findUnique({ where: { userId_listingId: { userId: session.user.id, listingId: sound.id } }, select: { id: true } }) : null;
   const publiclyAvailable = record.status === "PUBLISHED" && record.rightsStatus === "DECLARED" && record.aiDisclosure !== "GENERATED" && record.producer.producerStatus === "APPROVED" && record.producer.role === "PRODUCER";
   const pack = sound.kind === "SOUND_PACK";
-  const canBuy = publiclyAvailable && commerceAllowed(session?.user.email) && !pack;
+  const canBuy = publiclyAvailable && legalLaunchReady() && producerReady(record.producer) && commerceAllowed(session?.user.email);
   return <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
     <Link href={pack ? "/sound-packs" : "/beats"} className="text-sm text-secondary hover:text-foreground">← Explore {pack ? "sound packs" : "beats"}</Link>
     {publiclyAvailable && <JsonLd data={[
       breadcrumbList([{ name: "Home", path: "/" }, { name: pack ? "Sound packs" : "Beats", path: pack ? "/sound-packs" : "/beats" }, { name: sound.title, path: sound.href }]),
-      listingStructuredData({ id: sound.id, kind: pack ? "SOUND_PACK" : "BEAT", title: sound.title, path: sound.href, description: sound.description || `${sound.genre} ${pack ? "sample pack" : "beat"} by ${sound.producer.displayName}`, genre: sound.genre, image: sound.coverArt, producer: { name: sound.producer.displayName, path: `/${sound.producer.username}` }, bpm: sound.bpm, musicalKey: sound.musicalKey, sampleCount: sound.sampleCount, prices: sound.licensePlans.map((plan) => plan.price), purchasable: publiclyPurchasable(sound.kind) }),
+      listingStructuredData({ id: sound.id, kind: pack ? "SOUND_PACK" : "BEAT", title: sound.title, path: sound.href, description: sound.description || `${sound.genre} ${pack ? "sample pack" : "beat"} by ${sound.producer.displayName}`, genre: sound.genre, image: sound.coverArt, producer: { name: sound.producer.displayName, path: `/${sound.producer.username}` }, bpm: sound.bpm, musicalKey: sound.musicalKey, sampleCount: sound.sampleCount, prices: sound.licensePlans.map((plan) => plan.price), purchasable: publiclyPurchasable(sound.kind) && producerReady(record.producer) }),
     ]} />}
     {!publiclyAvailable && <p role="status" className="surface mt-6 rounded-xl p-4 text-sm text-secondary">Not public · {record.status.toLowerCase()} · Only the producer and Soundfuel reviewers can see this listing.</p>}
     <div className="mt-7 grid gap-8 md:grid-cols-[280px_1fr]">
@@ -72,6 +74,7 @@ export default async function ListingDetail({ listingId, kind }: { listingId: st
       <section><p className="text-xs uppercase tracking-widest text-accent-300">{pack ? "Original sound pack" : "Independent beat"}</p>
         <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{sound.title}</h1>
         <Link href={`/${sound.producer.username}`} className="mt-2 inline-block text-secondary hover:underline underline-offset-4">By {sound.producer.displayName}</Link>
+        {publiclyAvailable && record.producer.businessAddress && <p className="mt-3 text-xs text-secondary">Seller/licensor: {record.producer.legalName} · {record.producer.businessAddress} · {record.producer.sellerEmail} · {record.producer.sellerPhone}</p>}
         <p className="mt-5 whitespace-pre-wrap leading-7 text-secondary">{sound.description}</p>
         <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
           {[["Influence / region", sound.region], ["Instruments", sound.instruments], ["Genre", sound.genre], ["Contents", pack ? `${sound.sampleCount ?? "—"} sounds` : [sound.bpm && `${sound.bpm} BPM`, sound.musicalKey].filter(Boolean).join(" · ")]].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1">{value || "Not specified"}</dd></div>)}

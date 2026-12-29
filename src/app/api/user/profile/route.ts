@@ -30,9 +30,14 @@ export async function PATCH(req: NextRequest) {
   }
 
   const previous = await prisma.user.findUnique({ where: { id: userId }, select: { profileImage: true, banner: true } });
-  const user = await prisma.user.update({
+  const user = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+    const current = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { legalName: true, role: true } });
+    const identityChanged = parsed.data.legalName !== undefined && parsed.data.legalName !== current.legalName;
+    if (identityChanged && await tx.payout.count({ where: { order: { producerId: userId }, status: "PROCESSING" } })) throw new Error("Resolve transfers before changing legal identity");
+    return tx.user.update({
     where: { id: userId },
-    data: parsed.data,
+    data: { ...parsed.data, ...(identityChanged && current.role === "PRODUCER" ? { payoutVerifiedAt: null } : {}) },
     select: {
       id: true,
       displayName: true,
@@ -47,6 +52,8 @@ export async function PATCH(req: NextRequest) {
       otherLinks: true,
     },
   });
+  }).catch(() => null);
+  if (!user) return NextResponse.json({ error: "Could not update. Resolve in-flight transfers before changing your legal name." }, { status: 409 });
 
   const replaced = (["profileImage", "banner"] as const)
     .map((field) => (field in parsed.data && previous?.[field] !== user[field] ? previous?.[field] : null))

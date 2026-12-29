@@ -2,6 +2,8 @@
 // Operator facts are deliberately unset until confirmed: they render as "to be confirmed" on the site.
 // Set them through the matching environment variables once they are final.
 
+import { COMMERCE_TERMS_VERSION, LICENCE_VERSION, PAYOUT_SCHEDULE } from "./commerce-policy";
+
 const env = (name: string) => process.env[name]?.trim() || undefined;
 const host = (url?: string) => { try { return url ? new URL(url).host : undefined; } catch { return undefined; } };
 
@@ -22,16 +24,25 @@ export const operatorName = () => env("LEGAL_OPERATOR_NAME") || env("LEGAL_COMPA
  */
 export function legalEffectiveDate() {
   const value = env("LEGAL_EFFECTIVE_DATE");
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) return null;
-  return new Date(`${value}T00:00:00Z`);
+  if (!value || value < "2026-12-29" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return parsed.toISOString().slice(0, 10) === value ? parsed : null;
 }
 
 export const legalDocumentsPublished = () => legalEffectiveDate() !== null;
 
+/** Publication is not legal advice: this only checks required operator facts and the effective date. */
+export function legalLaunchReady(now = new Date()) {
+  const date = legalEffectiveDate();
+  if (!date || date > now) return false;
+  const values = legalValues();
+  return ["OPERATOR IDENTITY", "REGISTERED ADDRESS", "SUPPORT EMAIL", "CONTACT PHONE", "GRIEVANCE OFFICER NAME", "GRIEVANCE OFFICER EMAIL", "GRIEVANCE OFFICER PHONE", "CITY"].every(key => Boolean(values[key]));
+}
+
 const formatDate = (date: Date) => date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-export const LEGAL_TEMPLATE_VERSION = "2026-12";
-export const LEGAL_DRAFT_VERSION = "Draft 2026-12 (under legal review)";
+export const LEGAL_TEMPLATE_VERSION = COMMERCE_TERMS_VERSION;
+export const LEGAL_DRAFT_VERSION = `Draft ${COMMERCE_TERMS_VERSION} (under legal review)`;
 
 /** "Version 2026-12, effective 1 January 2027" once published, otherwise the draft label. */
 export function legalVersionLabel() {
@@ -85,15 +96,15 @@ export function legalValues(): Record<string, string | undefined> {
     "ESCALATION EMAIL": env("LEGAL_ESCALATION_EMAIL") || env("LEGAL_EMAIL") || support,
     CITY: env("LEGAL_SEAT_CITY"),
     HOURS: env("LEGAL_SUPPORT_HOURS"),
-    "PAYOUT SCHEDULE": env("LEGAL_PAYOUT_SCHEDULE"),
+    "PAYOUT SCHEDULE": PAYOUT_SCHEDULE,
     "PAYMENT PROVIDER": "Cashfree Payments",
-    "PAYOUT PROVIDER": "Cashfree Easy Split",
+    "PAYOUT PROVIDER": "Soundfuel manual bank/UPI transfers",
     "HOSTING PROVIDER": "Railway",
     "AWS REGION": env("AWS_REGION"),
     VERSION: effective ? LEGAL_TEMPLATE_VERSION : LEGAL_DRAFT_VERSION,
     "EFFECTIVE DATE": effective ? formatDate(effective) : "not yet in force",
     // Licence agreement template version; must match LICENCE_TEMPLATE_VERSION in contracts.ts.
-    "TEMPLATE VERSION": "2026-11-draft",
+    "TEMPLATE VERSION": LICENCE_VERSION,
   };
 }
 

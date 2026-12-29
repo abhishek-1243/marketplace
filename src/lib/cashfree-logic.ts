@@ -53,15 +53,16 @@ export function attemptState(payments: CashfreePayment[]): "PENDING" | "FAILED" 
 export function buildCreateOrderRequest(input: {
   orderId: string;
   amountInr: number;
-  producerAmountInr: number;
-  vendorId: string;
+  // Legacy callers may pass these; manual-collection orders NEVER send order_splits.
+  producerAmountInr?: number;
+  vendorId?: string;
   customer: { id: string; name: string; email: string; phone: string };
   returnUrl: string;
   expiresAt: Date;
   listingId: string;
 }) {
   if (!Number.isInteger(input.amountInr) || input.amountInr < 1) throw new Error("Order amount must be a whole rupee amount of at least 1");
-  if (!Number.isInteger(input.producerAmountInr) || input.producerAmountInr < 0 || input.producerAmountInr > input.amountInr) throw new Error("Producer share is invalid");
+  if (input.producerAmountInr !== undefined && (!Number.isInteger(input.producerAmountInr) || input.producerAmountInr < 0 || input.producerAmountInr > input.amountInr)) throw new Error("Producer share is invalid");
   return {
     order_id: input.orderId,
     order_amount: input.amountInr,
@@ -77,7 +78,6 @@ export function buildCreateOrderRequest(input: {
     order_expiry_time: input.expiresAt.toISOString(),
     order_note: "Soundfuel beat licence",
     order_tags: { soundfuel_order_id: input.orderId, listing_id: input.listingId },
-    order_splits: input.producerAmountInr > 0 ? [{ vendor_id: input.vendorId, amount: input.producerAmountInr }] : [],
   };
 }
 

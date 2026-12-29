@@ -66,7 +66,7 @@ export const legalCanonicalPath = (slug: string) => LEGAL_SHORT_PATHS[slug] ?? `
 export const LEGAL_SEO: Record<string, { title: string; description: string }> = {
   terms: { title: "Terms of Service", description: "The terms for using Soundfuel: accounts, buying beat licences, payments through Cashfree, producer listings, content rules and dispute resolution." },
   "producer-agreement": { title: "Producer Agreement", description: "The agreement producers accept to sell on Soundfuel: rights you keep, the promises you make about your music, licensing, payouts and account rules." },
-  "fees-and-payouts": { title: "Fees & Payouts", description: "Soundfuel's commission on each sale, how your share is split at payment and settled to your bank through Cashfree Easy Split, refunds and holds." },
+  "fees-and-payouts": { title: "Fees & Payouts", description: "Soundfuel's 15% commission, manual producer payments after the review window, verified bank details, tax deductions, refunds, recoveries and holds." },
   "beat-licence": { title: "Beat Licence", description: "What a Soundfuel beat licence lets you do: files, term, territory, streams and videos, YouTube monetisation, publishing splits and exclusive rights." },
   "sound-pack-licence": { title: "Sound Pack Licence", description: "How you may use sounds from a Soundfuel sample pack in your own music: royalty-free use, what you cannot redistribute, credits and content ID rules." },
   "preview-licence": { title: "Listening Licence", description: "What you can and cannot do with the tagged audio you listen to on Soundfuel before buying a licence, and why recordings need a purchased licence." },

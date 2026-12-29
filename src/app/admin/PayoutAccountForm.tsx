@@ -12,14 +12,15 @@ export default function PayoutAccountForm({ userId, initialValue }: { userId: st
     event.preventDefault();
     setBusy(true);
     setMessage("");
-    const response = await fetch(`/api/admin/users/${userId}/payout-account`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vendorId: value }) });
+    const response = await fetch(`/api/admin/users/${userId}/payout-account`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reference: value, verified: true }) });
     const result = await response.json().catch(() => null);
     setBusy(false);
     if (response.ok) router.refresh();
-    else setMessage(result?.error || "Could not save the vendor");
+    else setMessage(result?.error || "Could not save verification");
   }}>
-    <input value={value} onChange={(event) => setValue(event.target.value)} placeholder="Easy Split vendor ID" pattern="[A-Za-z0-9_]{3,50}" required className="soundfuel-input py-1.5" aria-label="Cashfree Easy Split vendor ID" />
-    <button disabled={busy} aria-busy={busy} className="soundfuel-button !px-4 !text-xs">{busy ? "Checking…" : "Save"}</button>
+    <label className="w-full text-xs"><input type="checkbox" required /> I verified identity, PAN/tax status and the producer-owned bank/UPI account through our private process. The reference below identifies that record, not a full bank number or PAN.</label>
+    <input value={value} onChange={(event) => setValue(event.target.value)} placeholder="Private KYC/bank verification record reference" minLength={5} maxLength={120} required className="soundfuel-input py-1.5" aria-label="Private verification record reference" />
+    <button disabled={busy} aria-busy={busy} className="soundfuel-button !px-4 !text-xs">{busy ? "Saving…" : "Confirm verified"}</button>
     {message && <p className="w-full text-xs text-red-300" role="alert">{message}</p>}
   </form>;
 }

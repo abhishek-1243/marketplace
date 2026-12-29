@@ -74,10 +74,10 @@ Content ID allowed, to match 04.
 | # | File | Who accepts it | Where in the product |
 | --- | --- | --- | --- |
 | 01 | `01-terms-of-service.md` | Everyone | Sign-up (checkbox), footer link |
-| 02 | `02-producer-agreement.md` | Producers | Producer application and before first payout (checkbox; record version and timestamp) |
+| 02 | `02-producer-agreement.md` | Producers | Producer application and before first sale at /seller-setup (explicit acceptance; record version and timestamp) |
 | 03 | `03-fees-and-payouts-schedule.md` | Producers | Part of 02; linked from the creator studio |
 | 04 | `04-beat-licence-agreement.md` | Buyer and producer, per purchase | Checkout for beats; rendered per order with a content hash (`src/lib/contracts.ts`) |
-| 05 | `05-sound-pack-licence-agreement.md` | Buyer and producer, per purchase | Checkout for sound packs (**no renderer exists yet**) |
+| 05 | `05-sound-pack-licence-agreement.md` | Buyer and producer, per purchase | Prepared-agreement checkout for sound packs, generated and stored per order |
 | 06 | `06-preview-licence.md` | Anyone who streams or downloads a preview | Listing page footnote; preview player |
 | 07 | `07-acceptable-use-and-content-policy.md` | Everyone (part of 01) | Footer link; upload form |
 | 08 | `08-copyright-and-takedown-policy.md` | Everyone (part of 01) | `/copyright` page; report button |
@@ -130,14 +130,14 @@ with no cap** (`PLATFORM_COMMISSION_BPS`). Change 03 if this changes.
 - An exclusive purchase reserves the beat during checkout, then marks it sold and withdraws it; earlier non-exclusive licences continue.
 - Sound pack plans have: price, territory, commercial use, redistribution allowed, Content ID allowed.
 - Files unlock only after payment is captured. Downloads use short-lived signed links. Each order's licence text is stored with a SHA-256 hash.
-- Payments are planned through Cashfree Payments, with producer shares paid through Cashfree Easy Split; public payments are currently disabled behind `PAYMENTS_ENABLED` / `COMMERCE_LAUNCH_APPROVED`.
+- New orders use ordinary Cashfree PG with manual producer transfers (no Easy Split for this individual account); see docs/MANUAL_PAYOUT_LAUNCH.md. Public payments remain gated behind `PAYMENTS_ENABLED` / `COMMERCE_LAUNCH_APPROVED`.
 - An internal completeness score affects ranking only and is not shown to producers or the public.
 
 If any of these change, update the matching documents.
 
 ## Questions for counsel
 
-1. **Entity and role:** is Soundfuel an intermediary (IT Act s.79) or does it act as the seller's agent for payments, and does the payments wording in 01/02 match the Cashfree product used (Payment Gateway with Easy Split vendors)? Confirm payment-aggregator compliance sits with the gateway.
+1. **Entity and role:** is Soundfuel an intermediary (IT Act s.79) or does it act as the seller's agent for payments, and does the payments wording in 01/02/03 match the arrangement Cashfree approved in writing (ordinary Payment Gateway; buyer payments settle to the operator's approved settlement account; producers are paid manually, 85% less lawful deductions; Easy Split is unavailable to individuals)? Confirm that collecting on producers' behalf and paying them out manually needs no further payment-aggregator, escrow or nodal-account arrangement, and how long proceeds may be held.
 2. **Consumer Protection (E-Commerce) Rules 2020:** marketplace disclosures (seller details on listings, grievance officer, refund terms, no manipulated ranking). Is the ranking disclosure in 01 sufficient?
 3. **IT (Intermediary Guidelines and Digital Media Ethics Code) Rules 2021:** prohibited-content list (07), grievance timelines (14), takedown on orders.
 4. **Copyright Rules 2013, Rule 75:** confirm the notice, disable and 21-day court-order process in 08 and how it interacts with the intermediary safe harbour.
@@ -155,12 +155,13 @@ If any of these change, update the matching documents.
 
 ## Product work needed before these can be accepted
 
-- Record acceptance (document, version, timestamp, IP/user agent). The `User` model already stores `termsAcceptedAt` and
-  `termsVersion` for 01; there is no equivalent yet for 02 (Producer Agreement) or for privacy-notice consent.
-- Sound pack checkout: the agreement renderer exists (`renderSoundPackAgreement`), but the checkout route only sells
-  beats so far.
+Done in the manual-payout release (`docs/MANUAL_PAYOUT_LAUNCH.md`): acceptance of the current bundle is recorded for
+buyers (01) and producers (02/03, via `/seller-setup`); beat and sound-pack checkout both show 04/05 and store the
+rendered agreement with its hash; listings show the seller/licensor's name, address, email and phone; grievance details
+appear on the contact page.
+
+Still open:
+- Privacy-notice consent is recorded only as part of the terms bundle; confirm with counsel whether DPDP needs a separate
+  consent record.
 - Collect the producer's copyright-society/IPI number (optional) so it can appear in the writer's-share table.
-- Show 04/05 before checkout and store the rendered text per order (already done for beats; packs need a renderer).
-- Show the producer's display name and, where required, seller contact details on listings.
-- A "Report this listing" control linked to 08.
-- Grievance officer details in the footer or contact page (14).
+- A "Report this listing" control linked to 08 (today reports go through support or the grievance route).

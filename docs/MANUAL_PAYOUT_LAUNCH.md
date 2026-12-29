@@ -1,0 +1,42 @@
+# Individual Cashfree account: manual-payout launch
+
+This release keeps Soundfuel a collection-agent marketplace. Producers license to buyers; Cashfree settles the whole payment to the approved Soundfuel settlement account. Soundfuel pays producers manually. No Easy Split subscription, vendor account or split instruction is needed for new orders.
+
+## Deploy safely on Railway
+
+1. Back up the production database. Deploy the code and run `npm run db:deploy` as the Railway pre-deploy command (once per deployment, not per replica). The additive migration is `202612290001_manual_settlements`. Do not use reset, db push or migrate dev on production.
+2. Leave `PAYMENTS_ENABLED=false` and `COMMERCE_LAUNCH_APPROVED=false` while verifying the release. Existing records remain LEGACY_SPLIT; new orders are MANUAL. Nothing sends outbound producer transfers automatically.
+3. Set a real `LEGAL_EFFECTIVE_DATE` no earlier than 2026-12-29 after accepting the revised documents. The prior December 1 date deliberately leaves this new bundle unpublished. Set operator/address/support/grievance values and redeploy: legal pages are prerendered. This is not permission to backdate the new terms.
+4. Keep `PLATFORM_COMMISSION_BPS=1500`. Prices/proceeds currently use whole rupees: commission is rounded to the nearest rupee and the producer receives the remainder. This rounding is disclosed; do not promise exact paise-level 85% arithmetic. Withholding and bank-reconciliation amounts use paise.
+5. Test on a separate Railway environment with a dedicated database whose name ends in `_test`, a test bucket and Cashfree sandbox keys. Never copy production personal data into it. Run migrations there, then `npm run test:db`, normal checks and the sandbox payment script. A client generated with `--no-engine` can typecheck/build but cannot perform database tests.
+6. Sandbox server variables: `CASHFREE_ENVIRONMENT=sandbox`, TEST client ID/secret, `CASHFREE_SANDBOX_CHECKOUT=true`, and tester emails in `CASHFREE_SANDBOX_TESTERS`. Both public launch switches remain false. The legal publication date must already be effective. No PAYMENT_TEST_VENDOR_ID is needed. Run `npx tsx --env-file=.env scripts/test-payments.ts` against that server and _test database.
+7. Configure Cashfree's payment/refund webhooks to the approved public origin at `/api/webhooks/cashfree`. Ensure APP_URL, NEXTAUTH_URL, Google callbacks and Cashfree's approved website/return URLs match the actual public site. Keep signed delivery objects private; the public media CDN must not expose full beat/pack files.
+8. After the release gates below pass, set production keys, `CASHFREE_ENVIRONMENT=production`, `CASHFREE_SANDBOX_CHECKOUT=false`, and only then both public switches true. Redeploy. Conduct one authorised controlled purchase/refund before announcing launch. Do not use self-purchases to create fake marketplace activity.
+
+## Producer onboarding and manual payment
+
+- All existing and new producers visit `/seller-setup`: accept the current bundle, supply accurate public seller address/email/phone, and declare off-platform prior licences separately for each beat offered exclusively. They must not put bank numbers, PAN or identity documents in public fields.
+- Agree a private, access-restricted process for PAN/tax/identity and bank-beneficiary verification. Do not collect it casually in public listings. Keep supporting records securely; store only the record reference in the app.
+- In `/admin`, verify the producer and record the private verification reference. This unlocks purchases only after current agreement acceptance and public seller details are complete. Re-saving seller setup resets verification.
+- The review window is 14 calendar days; eligibility is the first Friday (IST) strictly after it ends. Process eligible cleared, undisputed proceeds each Friday, or the next bank working day for a bank holiday. Inform producers of delays. Confirm that Cashfree settlement actually cleared before transferring; payment capture is not settlement.
+- Use `/admin/payouts` for the paginated outstanding ledger, including older orders and recoveries. Reserve/start an order before making its transfer. Enter CA-determined withholding in rupees (paise precision supported).
+- Transfer from the approved settlement account to the verified producer beneficiary. This MVP records one transfer per order: do not combine orders into a single bank transfer/reference. Only after bank success, record the actual net amount and unique UTR/transaction reference. A button does not move money.
+- If the bank response is uncertain, keep PROCESSING and reconcile with the bank; never retry blindly. Mark failed only after confirmation. Resolve in-flight transfers promptly before refund initiation.
+- Successful refunds cancel unpaid proceeds. Already-paid orders retain PAID and create a recovery due. Recover it from the producer, record the actual incoming reference and full amount, and separately reconcile withholding/tax credits. Further payouts are blocked until recoveries resolve. No automatic tax remittance or filing is performed.
+- Produce statutory returns/certificates, seller tax invoices and commission invoices with the CA's process. The downloadable payment receipt is expressly not a GST tax invoice.
+
+## Required release gates — not certified by code
+
+- Retain Cashfree's written approval and the proposal it answers. Use the approved collection-agent/manual-transfer arrangement, not a newly invented royalty/reseller model.
+- Lawyer accepts the revised licence/agency terms, exclusive assignment/formality questions, sample rights, dispute and refund wording. CA confirms GST/TCS/withholding registration, rates, timing, invoices and filings for this individual operator.
+- For the rules commencing 1 January 2027, arrange NCH convergence participation, grievance acknowledgement and recorded complaint copies, required seller/invoice disclosures, ranking explanations, genuine prior-price records if discounts are introduced, and an actual dark-pattern self-audit/certificate. Do not publish a false compliance certificate.
+- Support/legal/grievance mailboxes work and are monitored on the promised timelines, including weekends. Review DPDP phased commencement and actual data retention practices. If you use an employer-managed laptop/account, separately check applicable outside-business, conflict-of-interest and data-handling policies before storing customer or producer financial/identity information on it.
+- Sandbox tests cover full agreement preparation, bad-hash refusal, acceptance persistence, capture, duplicate notifications, closed-browser fulfilment, wrong-buyer download refusal, correct tier files, pack ZIPs, exclusive concurrency, late payment refund and refunded access.
+- Verify an unpaid refund and an already-paid refund recovery, duplicate payout/reference rejection, holds and bank reconciliation. Review daily Cashfree chargeback notifications. For a final FULL chargeback already completed externally, use the payout ledger's chargeback action with the FULL buyer amount and dispute reference; it revokes access and records producer recovery without sending another refund. Do not use it for an open dispute. Partial/contested reversals need separate provider/CA reconciliation. Use All payment history for older paid orders.
+- Do not enable commerce solely because typecheck/unit tests pass. The operator selected CI for database verification; no test writes were run against the configured local database. CI must migrate its disposable PostgreSQL database and pass `npm run test:db`. Cashfree end-to-end checks still require an isolated sandbox environment before launch.
+
+## Limits and rollback
+
+This implementation does not provide an escrow account, automated outgoing transfers, tax filings, bank API confirmation or a legal compliance certificate. Existing historical split orders retain their previous settlement/refund path.
+
+Rollback new purchases by turning the public launch switches off and redeploying. Existing-order verification, signed webhooks, refunds and admin reconciliation remain available with the same configured Cashfree keys/environment: the switches stop new purchases, not existing financial obligations. Do not remove keys or change provider environment while payments are in flight. Prefer leaving the additive schema in place rather than rolling it back. Retain all order, licence, payout and audit records.

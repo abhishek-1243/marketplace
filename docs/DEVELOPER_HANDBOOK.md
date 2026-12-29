@@ -1,5 +1,7 @@
 # Soundfuel Developer Handbook
 
+Payment update (2026-12-29): [Individual-account manual-payout launch](MANUAL_PAYOUT_LAUNCH.md) supersedes legacy Easy Split setup below. Both beats and packs have prepared-agreement checkout and manual producer proceeds; preserve historical split orders.
+
 Soundfuel is a curated discovery platform for Indian beats and original sound packs. The current release lets artists listen, save sounds and follow creators, while approved producers publish to storefronts and editors select marketplace inventory. Listening, saving and following are open to everyone. Beat licence checkout through Cashfree is built (section 18) and can be tested in sandbox by listed accounts; public purchases open only when both launch switches are set. Paid advertising and subscriptions do not exist.
 
 This handbook explains how to run, trace, change and deploy the application. Start with the architecture and publication rules before changing a route: a listing being published does not automatically mean it belongs in marketplace search. Preserve the payment gates and private media boundaries throughout development.

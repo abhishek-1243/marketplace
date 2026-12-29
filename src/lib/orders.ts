@@ -1,4 +1,5 @@
 import "server-only";
+import { payoutEligibleAt } from "./commerce-policy";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendPurchaseEmail } from "@/lib/email";
@@ -7,6 +8,14 @@ import {
   refundIdFor, refundOutcome, settlementWindow, type PayoutState,
 } from "@/lib/cashfree-logic";
 import { CashfreeApiError, createCashfreeRefund, fetchCashfreeOrder, fetchCashfreePayments, fetchCashfreeRefund, type CashfreeRefund } from "@/lib/cashfree";
+
+export async function lockOrderFinance(tx: Prisma.TransactionClient, orderId: string) {
+  const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { item: true } });
+  if (!order.item) throw new Error("Order item missing");
+  await lockBeat(tx, order.item.listingId);
+  await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${order.producerId}))`;
+}
 
 type Fulfilment = { orderId: string; providerPaymentId: string; method?: string };
 
@@ -18,6 +27,7 @@ const TX_OPTIONS = { maxWait: 5_000, timeout: 15_000 };
  * cannot interleave. Take it before any order row lock to keep the lock order consistent.
  */
 export async function lockBeat(tx: Prisma.TransactionClient, listingId: string) {
+  await tx.$queryRaw`SELECT 1 FROM "Listing" WHERE "id" = ${listingId} FOR UPDATE`;
   await tx.$queryRaw`SELECT 1 FROM "Beat" WHERE "listingId" = ${listingId} FOR UPDATE`;
 }
 
@@ -92,12 +102,15 @@ export async function fulfillOrder(input: Fulfilment) {
       }
     }
 
+    if (order.settlementMode === "MANUAL" && !await tx.agreement.findFirst({ where: { orderId: order.id, acceptedAt: { not: null } } })) throw new Error("Agreement acceptance required");
+    const manual = order.settlementMode === "MANUAL";
+    const payoutData = { status: manual ? "PENDING" as const : "PROCESSING" as const, eligibleAt: manual ? payoutEligibleAt(captured.capturedAt) : null };
     const paid = await tx.order.update({
       where: { id: order.id },
       data: {
         payment: { update: captured },
         entitlement: { create: { active: true } },
-        payout: { upsert: { create: { amount: order.producerAmount, currency: order.currency, status: "PROCESSING" }, update: { status: "PROCESSING" } } },
+        payout: { upsert: { create: { amount: order.producerAmount, currency: order.currency, ...payoutData }, update: payoutData } },
       },
     });
     await tx.auditLog.create({ data: { action: "ORDER_PAID", entityType: "Order", entityId: order.id, actorId: order.artistId, metadata: { providerPaymentId: input.providerPaymentId } } });
@@ -128,6 +141,8 @@ export async function requestRefund(orderId: string, reason: string, actorId?: s
   const remote = await fetchCashfreeOrder(order.providerOrderId);
   const body = buildRefundRequest({ refundId: refundIdFor(order.id), amountInr: order.totalAmount, splits: remote.order_splits ?? [], note: reason });
   const started = await prisma.$transaction(async (tx) => {
+    await lockOrderFinance(tx, order.id);
+    if (await tx.payout.findFirst({ where: { orderId, status: "PROCESSING", order: { settlementMode: "MANUAL" } } })) throw new Error("Resolve the in-flight manual bank transfer before refunding this order");
     const claimed = await tx.payment.updateMany({
       where: { orderId: order.id, providerPaymentId: { not: null }, OR: [{ refundStatus: null }, { refundStatus: "FAILED" }] },
       data: { refundId: body.refund_id, refundStatus: "PENDING", refundRequestedAt: new Date() },
@@ -181,17 +196,19 @@ export async function applyRefund(refund: Pick<CashfreeRefund, "refund_id" | "or
 
 async function settleRefund(orderId: string, outcome: "SUCCESS" | "FAILED") {
   await prisma.$transaction(async (tx) => {
+    await lockOrderFinance(tx, orderId);
     // Conditional claim: the refund webhook and an admin status check can arrive together; only one settles it.
     const claimed = await tx.payment.updateMany({
       where: { orderId, refundStatus: "PENDING" },
       data: outcome === "SUCCESS" ? { status: "REFUNDED", refundStatus: "SUCCESS", refundedAt: new Date() } : { refundStatus: "FAILED" },
     });
     if (claimed.count !== 1) return;
-    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true, producerAmount: true, payout: { select: { status: true } } } });
+    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true, settlementMode: true, producerAmount: true, payout: { select: { status: true } } } });
     if (outcome === "SUCCESS") {
       if (order.status === "PAID") await tx.order.update({ where: { id: orderId }, data: { status: "REFUNDED" } });
       await tx.entitlement.updateMany({ where: { orderId }, data: { active: false, revokedAt: new Date() } });
-      if (order.payout && canMovePayout(order.payout.status, "REVERSED", false)) await tx.payout.update({ where: { orderId }, data: { status: "REVERSED" } });
+      if (order.settlementMode === "MANUAL" && order.payout?.status === "PAID") await tx.payout.update({ where: { orderId }, data: { recoveryDuePaise: order.producerAmount * 100 } });
+      else if (order.payout && canMovePayout(order.payout.status, "REVERSED", false)) await tx.payout.update({ where: { orderId }, data: { status: "REVERSED" } });
       await tx.auditLog.create({ data: { action: "ORDER_REFUNDED", entityType: "Order", entityId: orderId, metadata: { producerAdjustment: order.producerAmount } } });
     } else {
       if (order.status === "PAID") await tx.entitlement.updateMany({ where: { orderId }, data: { active: true, revokedAt: null } });
@@ -216,7 +233,7 @@ export async function applyVendorSettlement(eventType: string, settlement: Settl
 
   const payouts = await prisma.payout.findMany({
     where: {
-      order: { producer: { cashfreeVendorId: settlement.vendor_id } },
+      order: { settlementMode: "LEGACY_SPLIT", producer: { cashfreeVendorId: settlement.vendor_id } },
       // Unsettled payouts in the window, or ones whose earlier settlement failed (Cashfree pays them in a later one).
       OR: [{ providerRef: settlementId }, ...(window ? [{ OR: [{ providerRef: null }, { status: "FAILED" as const }], order: { status: "PAID" as const, payment: { capturedAt: { gte: window.from, lte: window.till } } } }] : [])],
     },

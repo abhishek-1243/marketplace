@@ -17,7 +17,7 @@ information.
 1.2 Once approved, you may publish Works to your storefront and the marketplace **without per-listing review**. Your
 approval does not mean that Soundfuel has verified the ownership, originality or clearance of any Work.
 
-1.3 Before your first payout you must complete identity verification, provide your legal name, PAN, a bank or payout
+1.3 Before your first sale you must complete identity verification, provide your legal name, PAN, a bank or payout
 account in your own name and, where applicable, your GSTIN (see the Fees and Payouts Schedule). The details must be
 accurate and kept up to date.
 
@@ -117,7 +117,7 @@ the Refund and Cancellation Policy or the Copyright and Takedown Policy).
 the Platform is configured to add them.
 
 6.2 Soundfuel collects each payment **as your limited agent**, solely to receive payment from Buyers and pass it to you
-after deducting the amounts in the Fees and Payouts Schedule. Payment by a Buyer to Soundfuel or its payment partner
+after deducting the amounts in the Fees and Payouts Schedule. Cashfree settles to Soundfuel; Soundfuel transfers your proceeds manually. This is not Easy Split, and your receipt of proceeds is not a new licence grant to Soundfuel. Payment by a Buyer to Soundfuel or its payment partner
 satisfies the Buyer's obligation to you. *[Counsel: confirm against the payment product used.]*
 
 6.3 Fees, the buyer review window, payout timing, holds, reserves and tax deductions are set out in the **Fees and
@@ -207,5 +207,4 @@ date means you accept the change; otherwise you may terminate under 11.3.
 I confirm that I have read and accept this Producer Agreement, the Fees and Payouts Schedule and the AI and Sample
 Disclosure Policy.
 
-Name: __________ · Legal name (if different): __________ · Date: __________ · Accepted electronically on the Platform
-(version, timestamp and account recorded).
+Accepted electronically on the Platform with the current document-bundle version, account, timestamp and audit record. Seller contact details are published before purchase. Payout details are verified privately.

@@ -3,76 +3,52 @@
 > **DRAFT for review by Indian counsel and a tax adviser. Not in force.**
 > Version [[VERSION]] · Effective [[EFFECTIVE DATE]]
 
-## 1. Platform commission
+## 1. Commission and producer proceeds
 
-| Item | Amount |
-| --- | --- |
-| Commission on each licence sale | **15% of the licence price**, with no cap |
-| GST on the commission | Charged at the applicable rate and invoiced to the Producer *(tax adviser to confirm)* |
-| Listing or subscription fee | None at launch |
-| Buyer platform fee | None at launch. If introduced, it is shown to the Buyer before payment |
+Soundfuel is your limited collection agent, not the buyer or owner of your Work. You remain the seller/licensor to the Buyer. There is no listing/subscription fee and no additional buyer platform fee at launch.
 
-Example: on a ₹2,999 licence, the commission is ₹450 and the Producer's share before taxes and deductions is ₹2,549. On a
-₹1,00,000 exclusive, the commission is ₹15,000 and the Producer's share is ₹85,000.
+Soundfuel retains **15% of the displayed licence price**, rounded to the nearest whole rupee. Your gross proceeds are the remainder (approximately 85%, subject to that rounding), before applicable tax withholding, refunds and other expressly permitted deductions. Prices paid by Buyers include any applicable seller taxes.
 
-*[Product: these figures match the current configuration (`PLATFORM_COMMISSION_BPS = 1500`, no cap). Update this
-schedule if it changes.]*
+Example: a ₹2,999 licence produces ₹450 commission and ₹2,549 gross producer proceeds. A ₹1,00,000 licence produces ₹15,000 commission and ₹85,000 gross proceeds. Processing and normal outbound transfer charges are borne by Soundfuel from its commission.
 
-## 2. What is deducted from your share
+These sale proceeds are not a music publishing royalty. Any writer/publishing share in the Buyer's musical release is governed separately by the purchased licence.
 
-Your share of each order is the licence price less the commission above. In addition:
-1. if Soundfuel becomes legally required to deduct or collect tax on your sales (for example income-tax TDS under
-   section 194-O, or GST TCS under section 52 of the CGST Act), that amount is deducted from your share and shown in
-   your statement *(tax adviser to confirm rates and thresholds)*;
-2. refunds and successful chargebacks on your orders are recovered from you as described in section 3.4;
-3. any amount set off under the Producer Agreement.
+## 2. Taxes and invoices
 
-Payment-processing charges for successful orders, and the charges for settling your share to your bank, are borne by
-Soundfuel out of its commission unless this schedule is changed with notice.
+Producers must provide accurate legal name, PAN/tax status and GSTIN where applicable through our private verification process, and issue legally required seller invoices. Soundfuel issues its commission invoice where required. No GST is represented as collected by an unregistered person.
 
-## 3. How and when you are paid
+Soundfuel deducts/collects and remits applicable e-commerce withholding and GST TCS where legally required, at the rates, thresholds and times applicable to the transaction (including section 393(1), Table 8(v) of the Income-tax Act, 2025, formerly section 194-O). Applicable deductions appear in the producer statement and statutory certificates are provided where required. Your gross proceeds and your net bank payment may therefore differ.
 
-3.1 **Split at payment.** When a Buyer's payment succeeds, our payment partner splits it automatically: your share is
-credited to your account with [[PAYOUT PROVIDER]], and Soundfuel receives its commission. You do not need to request
-payouts.
+The operator must determine the tax treatment and arrange statutory remittance and filing with its tax adviser before live sales. Recording a withholding amount in the ledger does not remit or file tax. A Cashfree payment acknowledgement or Soundfuel receipt does not replace a legally required tax invoice.
 
-3.2 **Settlement to your bank.** [[PAYOUT PROVIDER]] settles your balance to your verified bank account (or UPI ID)
-in a single transfer covering all your orders in the period, on the settlement schedule set for your account
-(currently **[[PAYOUT SCHEDULE, default weekly]]**). Settlement times depend on bank working days.
+## 3. Manual settlement schedule
 
-3.3 **Method.** Settlements are made to an Indian bank account or UPI ID in your own name. International payouts are not
-available.
+3.1 Cashfree collects Buyer's payments and settles them to Soundfuel's approved settlement account. **Easy Split is not used**. Soundfuel, not Cashfree, owes and manages your producer proceeds. There is no producer wallet or Cashfree vendor balance under this arrangement.
 
-3.4 **Review window and refunds.** Each order has a Buyer review window of **[[REVIEW WINDOW DAYS, default 14]] days**
-from payment, during which the Buyer may report missing, corrupted or materially incorrect files, or a rights problem,
-under the Refund and Cancellation Policy. If an order is refunded (during or after the window) or a chargeback
-succeeds, your share for that order is debited from your [[PAYOUT PROVIDER]] balance. If your balance is too low, the
-amount is recovered from your next settlements.
+3.2 Each order has a **14-calendar-day review window from confirmed payment**. Orders become eligible for the first Friday (IST) starting after that window has ended. Eligible, cleared and undisputed proceeds are paid manually under this schedule: **[[PAYOUT SCHEDULE]]**. If settlement from Cashfree has not cleared, we will inform you of the delay and expected payment date. Refunds and rights claims can arise after this window.
 
-## 4. Holds
+3.3 Transfers go to your verified Indian bank account or UPI ID in your own name. No international producer payouts at launch. Identity, tax details, beneficial ownership of the payout account and current producer-document acceptance must be verified **before your listings can accept payment**. Changing details requires re-verification.
 
-4.1 While a refund request, chargeback or rights complaint about one of your orders is open, Soundfuel may ask
-[[PAYOUT PROVIDER]] to hold the settlement of your share for that order until it is resolved.
+3.4 We record the orders covered, gross proceeds, deductions, net payment, date and bank/UPI transaction reference. A transfer is not paid until bank success is confirmed. An uncertain bank response is reconciled before another transfer is attempted.
 
-4.2 Wider holds during an investigation are limited as set out in the Producer Agreement.
+3.5 The settlement account is used for Soundfuel business, not personal spending. It is not described as a producer escrow or deposit account. You do not earn interest on held proceeds.
 
-4.3 For new Producers or unusual activity (for example a sudden spike in sales or high refund rates), Soundfuel may
-delay settlements for up to **[[RISK HOLD DAYS, e.g. 30]] days**. We will tell you the reason and the release date.
+## 4. Refunds, chargebacks and recovery
 
-4.4 Held funds are not interest-bearing.
+Buyer refunds are not conditional on recovering money from you. Soundfuel remains responsible for arranging refunds under the Refund and Cancellation Policy.
 
-## 5. Statements and records
+An unpaid order's proceeds are cancelled on a successful refund. If proceeds have already been paid, the paid-transfer history is retained and a recovery is recorded against you. You must repay the notified amount within 14 calendar days unless we agree a lawful adjustment in writing. Future payouts can be held until recovery is resolved. Tax credit/withholding adjustments are reconciled separately with the tax adviser; they are not silently treated as a second bank payment.
 
-On request, we provide a statement of your orders showing the date, licence tier, price, commission, any tax deducted,
-refunds and settlement status. [[PAYOUT PROVIDER]] also records each settlement to your account with its bank
-reference (UTR). Tax certificates (for example Form 16A for TDS) are issued where required by law.
-## 6. Verification needed before payouts
+Where a refund arises from your breach, non-recoverable processing charges may be recovered as permitted by the Producer Agreement. A claim unrelated to you does not permit an unrelated deduction. We explain disputed deductions and provide a grievance route.
 
-- Legal name, matching your PAN and bank account;
-- PAN;
-- bank account (account number, IFSC) or UPI ID in your name, verified through the payout provider;
-- GSTIN, if you are registered or required to register;
-- a valid email address and mobile number.
+## 5. Holds
 
-*[Counsel: confirm whether Aadhaar-based e-KYC is needed. If so, use only permitted methods, such as DigiLocker or
-offline verification, and do not store Aadhaar numbers.]*
+We may hold affected proceeds during a refund, chargeback, rights or identity investigation, with reasons and an expected release date. New-producer/unusual-activity risk holds last up to 30 days; investigation holds follow the Producer Agreement's 90-day limit, except where law or an authority requires longer. Undisputed amounts are not held unnecessarily.
+
+Before an outbound transfer is initiated we check current payment/refund status, holds, verification and outstanding recoveries. If a bank transfer is already in progress, we reconcile it promptly rather than initiate duplicate or conflicting transactions. This does not extend statutory consumer refund deadlines.
+
+## 6. Statements and verification
+
+On request, we provide an order-by-order statement showing licence price, commission, gross proceeds, withholding, refund/recovery, eligibility, holds, net payment and the bank reference. Contact [[SUPPORT EMAIL]] to correct discrepancies or use the Grievance Redressal Policy.
+
+Provide PAN, bank-account proof and identity evidence only through the private process agreed with Soundfuel support, not public profiles or listing fields. The application stores a private verification-record reference rather than full bank credentials or PAN. Access to supporting records is restricted; retention follows the Privacy Policy.

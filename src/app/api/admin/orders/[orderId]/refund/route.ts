@@ -4,7 +4,6 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readJson, sameOrigin } from "@/lib/request";
-import { env } from "@/lib/env";
 import { requestRefund, syncRefund } from "@/lib/orders";
 
 const schema = z.union([
@@ -17,7 +16,6 @@ const schema = z.union([
  * status check) finalises it. `{ check: true }` re-reads a pending refund from Cashfree.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
-  if (env.COMMERCE_MODE === "off") return NextResponse.json({ code: "PAYMENTS_DISABLED", error: "Payments are disabled" }, { status: 503 });
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });

@@ -23,8 +23,8 @@ Rules:
 - **Uncleared samples are not allowed.** A beat that contains a sample or interpolation you have not licensed or
   cleared may not be listed on Soundfuel. Because sample clearance is the producer's responsibility, Buyers are
   entitled to a full refund if an uncleared or undisclosed sample is found (Beat Licence Agreement, clause 9.4).
-- **Sound packs may not contain any third-party samples**, cleared or not, unless you hold an explicit right to
-  redistribute them in a pack.
+- **Sound packs may not contain any third-party samples**, cleared or not. A redistribution permission does not
+  qualify under the original-only pack product.
 - Keep evidence of your sources (session files, receipts, licence pages, clearance emails) for as long as the Work has
   active licences. Soundfuel may ask for it at any time.
 

@@ -55,13 +55,11 @@ licence, throughout the Territory, to:
   combined with substantial other material and are not offered in a form that allows them to be extracted and used as
   stand-alone sounds.
 
-2.2 **Royalty-free.** The Licence Fee is the only payment for uses within this licence. The Licensor's writer's share
-in New Compositions is **{{packPublishingPct, default 0}}%**, and the Licensor receives no share of income from
-Productions, except as follows: **{{splitTerms or "None"}}**.
+2.2 **Royalty-free.** The Licence Fee is the only payment for uses within this licence. The Licensor's writer/publishing
+share in Productions is **0%**, and the Licensor receives no share of income from them. There is no major-label
+exception or later split negotiation under this product. Statutory rights that cannot lawfully be waived are unaffected.
 
-2.3 **Major releases.** If a Production is to be released by a major record label or publisher and a split was shown
-on the listing in clause 2.2, the Parties will agree the split in writing before release. No split may be claimed that
-was not shown on the listing at the time of purchase.
+2.3 These zero-share terms also apply to major-label releases within this licence.
 
 2.4 **Non-exclusive.** The Licensor may license the Sound Pack to anyone else on the same or different terms. This
 Agreement gives no rights in works created by other licensees.
@@ -90,7 +88,7 @@ forms part of this Agreement.
 4.2 Payment to Soundfuel or its payment partner is payment to the Licensor.
 
 4.3 The licence starts when payment is captured. It ends automatically if the payment is reversed, charged back or
-refunded, and the Licensee must then stop using the Sounds in any Production not yet released.
+refunded, and the Licensee must then stop using the Sounds and cease uses of all Productions dependent on this licence, including released Productions, subject to non-excludable law.
 
 ## 5. Ownership
 
@@ -137,8 +135,7 @@ breach of its promises or of clause 3.
 ## 9. Breach
 
 9.1 If the Licensee materially breaches clause 3 and does not remedy it within **seven (7) business days** of written
-notice, the Licensor may terminate this licence for future use. Productions already released in compliance with this
-licence may remain available.
+notice, the Licensor may terminate this licence for future use. This breach remedy does not override the rules for successful refunds or final payment reversals.
 
 9.2 A Licensee who distributes Sounds in breach of clause 3(a) must pay the Licensor all amounts received from that
 distribution, in addition to other remedies.

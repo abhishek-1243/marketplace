@@ -20,7 +20,7 @@ section 11).
 | Account identity | Name, email address, profile picture, Google account identifier | Google sign-in |
 | Profile | Username, display name, bio, genres, social links (Instagram, YouTube, Spotify, others), banner image | You |
 | Producer application | Portfolio link, application note, review decision and date | You; our reviewers |
-| Producer verification and payouts | Legal name, phone number, PAN, GSTIN, bank or UPI details (held by our payout provider; we store a reference), verification status | You; payout and verification providers |
+| Producer verification and payouts | Legal name, phone number, PAN, GSTIN, private identity/tax and bank or UPI proof received by the operator through the agreed private process; the app stores a restricted verification reference and status; public seller address/email/phone are disclosed to buyers | You; payout and verification providers |
 | Listings and rights | Uploaded audio, artwork, metadata, rights declarations, private sample and source notes and evidence, AI disclosure, moderation decisions | You; our moderators |
 | Transactions | Orders, licence agreements and content hashes, payment status and provider references (no card or bank credentials), payouts, refunds | You; payment provider |
 | Activity | Saved sounds, follows, plays, downloads (with IP address and browser user agent), terms acceptance (version and time) | Your use of the Platform |
@@ -39,7 +39,7 @@ We process personal data:
   payouts and support.
 - **To comply with law:** tax and accounting records, responses to lawful requests, intermediary and e-commerce
   obligations, and copyright notice handling.
-- **For legitimate uses permitted by the DPDP Act:**
+- **For necessary security, operational and dispute-handling purposes, on a lawful basis applicable at the time (not a blanket claim of DPDP “legitimate interest”):**
   - preventing fraud, abuse and payment risk;
   - securing the Platform;
   - resolving disputes;
@@ -58,7 +58,7 @@ We process personal data:
   - Google (sign-in);
   - Amazon Web Services (file storage and email; region [[AWS REGION]]);
   - [[HOSTING PROVIDER, e.g. Railway]] (application and database hosting);
-  - [[PAYMENT PROVIDER, e.g. Cashfree Payments]] (payments, refunds, producer payouts through Cashfree Easy Split, and payout account verification).
+  - [[PAYMENT PROVIDER, e.g. Cashfree Payments]] (buyer payments and refunds; producer transfers are made by the operator through its bank/UPI provider, which receives the beneficiary details and payment references).
 - **Rights holders and complainants:** limited information needed to resolve a copyright complaint, as described in
   the Copyright and Takedown Policy.
 - **Authorities:** where required by law or a lawful order.
@@ -77,16 +77,16 @@ safeguards.
 | Data | Retention |
 | --- | --- |
 | Account and profile | While your account is active; deleted or anonymised within [[ACCOUNT DELETION DAYS, default 30]] days of account closure, except as below |
-| Licence agreements, orders, payments, payouts, invoices | **8 years** from the end of the financial year of the transaction (tax and accounting law), and for the life of any licence plus the limitation period for claims *(counsel to confirm)* |
+| Licence agreements, orders, payments, payouts, invoices | **8 years** from the end of the financial year of the transaction (tax and accounting law), and longer where necessary for an active licence or a legal claim, subject to necessity review |
 | Producer verification records | For as long as you sell and for [[VERIFICATION RETENTION YEARS, default 8]] years after, as required for tax and anti-fraud purposes |
 | Listings and rights evidence | While listed; after removal, as long as any licence for the Work is active or a dispute is possible |
 | Download and security logs (IP, user agent) | [[SECURITY LOG DAYS, default 180]] days unless needed for an investigation |
 | Copyright notices and moderation records | [[MODERATION RECORD YEARS, default 3]] years after the matter is closed |
-| Marketing preferences | Until you withdraw consent |
+| Marketing preferences | Until you withdraw consent; a minimal suppression record may be retained to honour your opt-out |
 
 ## 7. Your rights
 
-Subject to the DPDP Act, you can:
+We support the following requests through our grievance contact. Statutory DPDP rights and Board remedies apply as their relevant provisions commence; until then we offer this request process without representing that every statutory provision is already in force:
 - access a summary of your personal data and how it is processed, and the identities of the processors we share it
   with;
 - correct, complete or update inaccurate or incomplete data;

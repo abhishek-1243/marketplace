@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { LEGAL_DOCUMENTS, loadLegalDocument, markdownToHtml, stripDraftingNotes } from "./legal-documents";
-import { legalValues, legalVersionLabel, operatorStatement, resolvePlaceholder } from "./legal-config";
+import { legalValues, legalVersionLabel, operatorStatement, resolvePlaceholder, legalLaunchReady } from "./legal-config";
 
 test("every published legal document exists and renders without drafting notes or raw placeholders", () => {
   for (const doc of LEGAL_DOCUMENTS) {
@@ -100,9 +100,19 @@ test("documents stay drafts until an effective date is set", () => {
   });
   withEnv({ ...individual, LEGAL_EFFECTIVE_DATE: "not-a-date" }, () => assert.match(legalVersionLabel(), /Draft/));
   withEnv(individual, () => {
-    assert.equal(legalVersionLabel(), "Version 2026-12 · Effective 1 January 2027");
+    assert.equal(legalVersionLabel(), "Version 2026-12-29-manual-v1 · Effective 1 January 2027");
     assert.match(loadLegalDocument("refunds")!.html, /original payment method/);
   });
+});
+
+test("checkout legal gate requires current effective documents and actual operator contact facts", () => {
+  withEnv(individual, () => {
+    assert.equal(legalLaunchReady(new Date("2026-12-31T12:00:00Z")), false);
+    assert.equal(legalLaunchReady(new Date("2027-01-02T12:00:00Z")), true);
+  });
+  withEnv({ ...individual, LEGAL_REGISTERED_ADDRESS: undefined }, () => assert.equal(legalLaunchReady(new Date("2027-01-02T12:00:00Z")), false));
+  withEnv({ ...individual, LEGAL_EFFECTIVE_DATE: "2026-12-01" }, () => assert.match(legalVersionLabel(), /Draft/));
+  withEnv({ ...individual, LEGAL_EFFECTIVE_DATE: "2027-02-30" }, () => assert.match(legalVersionLabel(), /Draft/));
 });
 
 test("the pages Cashfree reviews exist and are linked from the footer", () => {

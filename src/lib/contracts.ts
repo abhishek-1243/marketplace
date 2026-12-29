@@ -1,10 +1,11 @@
 import { createHash } from "crypto";
 import type { AiDisclosure, BeatLicensePlan, SampleDisclosure, SoundPackLicensePlan } from "@prisma/client";
+import { LICENCE_VERSION } from "./commerce-policy";
 import { legalValues } from "./legal-config";
 import { singleLine } from "./text";
 
 // Mirrors legal-documents/04-beat-licence-agreement.md and 05-sound-pack-licence-agreement.md. Keep them in step.
-export const LICENCE_TEMPLATE_VERSION = "2026-11-draft";
+export const LICENCE_TEMPLATE_VERSION = LICENCE_VERSION;
 
 export function licenseSnapshot(plan: BeatLicensePlan) {
   return {
@@ -80,7 +81,7 @@ function platformPreamble() {
   };
 }
 
-export function renderAgreement(raw: Parties & { beatTitle: string; snapshot: ReturnType<typeof licenseSnapshot>; priorLicences?: PriorLicence[] }) {
+export function renderAgreement(raw: Parties & { beatTitle: string; snapshot: ReturnType<typeof licenseSnapshot>; priorLicences?: PriorLicence[]; priorOffPlatformLicences?: string }) {
   const input = { ...cleanParties(raw), beatTitle: singleLine(raw.beatTitle) };
   const { snapshot } = input;
   const r = snapshot.rights;
@@ -181,6 +182,7 @@ export function renderAgreement(raw: Parties & { beatTitle: string; snapshot: Re
     "13.3 Soundfuel's records of acceptance, payment, delivery and this Agreement's content hash are evidence of its terms and performance.",
     exclusive && "",
     exclusive && "SCHEDULE 2 — EARLIER NON-EXCLUSIVE LICENCES RECORDED ON SOUNDFUEL",
+    exclusive && `Prior off-platform licences declared by the Licensor: ${singleLine(input.priorOffPlatformLicences ?? "Not declared; exclusive sale must not proceed")}`,
     exclusive && (prior.length
       ? prior.map((licence) => `- ${licence.licensee} · ${licence.tier} · effective ${day(licence.effective)} · ${licence.expires ? `expires ${day(licence.expires)}` : "perpetual"}`).join("\n")
       : "None."),
@@ -213,7 +215,7 @@ export function renderSoundPackAgreement(raw: Parties & { packTitle: string; sam
     "",
     "4. LICENCE FEE AND PAYMENT",
     `4.1 The Licence Fee is a one-time payment of ${inr(plan.price)}, inclusive of applicable taxes, made through Soundfuel. Payment to Soundfuel or its payment partner is payment to the Licensor. The order receipt forms part of this Agreement.`,
-    "4.2 The licence starts when payment is captured and ends automatically if the payment is reversed, charged back or refunded, after which the Licensee must stop using the Sounds in any Production not yet released.",
+    "4.2 The licence starts when payment is captured. Merely requesting a refund does not terminate it. On a successful refund or final payment reversal, the licence ends and uses of all Productions dependent on it, including released Productions, must cease, subject to non-excludable law.",
     "",
     "5. OWNERSHIP",
     "The Licensor keeps all rights in the Sound Pack and the Sounds. Productions are derivative works, not joint works of the Parties. The Licensee owns its Productions and the sound recordings of its masters, subject to the Licensor's rights in the Sounds as licensed here; the Licensor has no ownership of, or share in, those recordings.",
@@ -233,7 +235,7 @@ export function renderSoundPackAgreement(raw: Parties & { packTitle: string; sam
     "8.4 Each Party indemnifies the other against third-party claims, losses and reasonable legal costs arising from a breach of its promises or of clause 3.",
     "",
     "9. BREACH",
-    "9.1 If the Licensee materially breaches clause 3 and does not remedy it within seven (7) business days of written notice, the Licensor may terminate this licence for future use. Productions already released in compliance with this licence may remain available.",
+    "9.1 If the Licensee materially breaches clause 3 and does not remedy it within seven (7) business days of written notice, the Licensor may terminate this licence for future use. This does not override the rules for successful refunds or final payment reversals.",
     "9.2 A Licensee who distributes Sounds in breach of clause 3(a) must pay the Licensor all amounts received from that distribution, in addition to other remedies.",
     "",
     "10. SOUNDFUEL'S ROLE AND GENERAL",

@@ -3,169 +3,62 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateCommission } from "@/lib/utils";
-import { licenseSnapshot, renderAgreement } from "@/lib/contracts";
-import { createCashfreeOrder } from "@/lib/cashfree";
-import { buildCreateOrderRequest, exclusiveBlocksLicence, normaliseIndianMobile, ORDER_LIFETIME_MS } from "@/lib/cashfree-logic";
-import { lockBeat, releaseExclusiveReservation } from "@/lib/orders";
+import { createCashfreeOrder, fetchCashfreeOrder } from "@/lib/cashfree";
+import { buildCreateOrderRequest, normaliseIndianMobile, exclusiveBlocksLicence } from "@/lib/cashfree-logic";
+import { COMMERCE_TERMS_VERSION, producerReady, LICENCE_VERSION } from "@/lib/commerce-policy";
+import { lockBeat } from "@/lib/orders";
 import { readJson, requestMetadata, sameOrigin } from "@/lib/request";
 import { rateLimited } from "@/lib/rate-limit";
 import { commerceAllowed, env } from "@/lib/env";
-import { publicCatalogWhere } from "@/lib/catalog";
+import { legalLaunchReady } from "@/lib/legal-config";
 
-const schema = z.object({
-  listingId: z.string().cuid(),
-  licensePlanId: z.string().cuid(),
-  acceptedAgreement: z.literal(true),
-  phone: z.string().trim().max(20).optional(),
-});
-
-class CheckoutError extends Error {}
-
-const disabled = () => NextResponse.json({ error: "Payments are not available right now", code: "PAYMENTS_DISABLED" }, { status: 503 });
-
+const schema = z.object({ orderId: z.string().cuid(), agreementHash: z.string().regex(/^[a-f0-9]{64}$/), acceptedAgreement: z.literal(true), phone: z.string().max(30) });
 export async function POST(req: NextRequest) {
-  if (env.COMMERCE_MODE === "off") return disabled();
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const session = await getServerSession(authOptions);
-  if (!commerceAllowed(session?.user.email)) return disabled();
-  if (!session?.user.onboardingComplete) return NextResponse.json({ error: "Complete your account first" }, { status: 401 });
-  const limited = rateLimited(`checkout:${session.user.id}`, 10, 10 * 60 * 1000);
+  if (!session?.user.onboardingComplete) return NextResponse.json({ error: "Sign in and complete your profile" }, { status: 401 });
+  if (!commerceAllowed(session.user.email) || !legalLaunchReady()) return NextResponse.json({ error: "Payments are not available", code: "PAYMENTS_DISABLED" }, { status: 503 });
+  const limited = rateLimited(`pay:${session.user.id}`, 10, 600_000);
   if (limited) return limited;
-  const parsed = schema.safeParse(await readJson(req));
-  if (!parsed.success) return NextResponse.json({ error: "Invalid checkout request" }, { status: 400 });
+  const input = schema.safeParse(await readJson(req));
+  if (!input.success) return NextResponse.json({ error: "Review and accept the full agreement first" }, { status: 400 });
+  const phone = normaliseIndianMobile(input.data.phone);
+  if (!phone) return NextResponse.json({ error: "Enter a valid Indian mobile number" }, { status: 400 });
   const meta = requestMetadata(req);
-
-  let order: { id: string; totalAmount: number; producerAmount: number; listingId: string; vendorId: string; expiresAt: Date; buyer: { name: string; email: string; phone: string } };
   try {
-    order = await prisma.$transaction(async (tx) => {
-      await lockBeat(tx, parsed.data.listingId);
-      // Prices always come from the stored licence plan, never from the request.
-      const plan = await tx.beatLicensePlan.findFirst({
-        where: { id: parsed.data.licensePlanId, listingId: parsed.data.listingId, active: true, beat: { listing: { ...publicCatalogWhere, kind: "BEAT" } } },
-        include: { beat: { include: { listing: { include: { producer: true } } } } },
-      });
-      if (!plan) throw new CheckoutError("Licence is unavailable");
-      const listing = plan.beat.listing;
-      if (listing.producerId === session.user.id) throw new CheckoutError("You cannot buy your own beat");
-      if (!plan.isExclusive && exclusiveBlocksLicence(plan.beat)) throw new CheckoutError("This beat is being sold exclusively. Licences are unavailable for now.");
-      if (!listing.producer.cashfreeVendorId) throw new CheckoutError("This producer is not ready to receive payments");
-      if (plan.currency !== "INR") throw new CheckoutError("This licence is not priced in INR");
-      const artist = await tx.user.findUniqueOrThrow({ where: { id: session.user.id } });
-      if (!artist.legalName || !listing.producer.legalName) throw new CheckoutError("Legal names are required before checkout");
-      const phone = normaliseIndianMobile(parsed.data.phone || artist.phone);
-      if (!phone) throw new CheckoutError("Add a 10-digit Indian mobile number for payment receipts");
-      if (phone !== artist.phone) await tx.user.update({ where: { id: artist.id }, data: { phone } });
-      const snapshot = licenseSnapshot(plan);
-      const amounts = calculateCommission(plan.price);
-      const expiresAt = new Date(Date.now() + ORDER_LIFETIME_MS);
-      const created = await tx.order.create({
-        data: {
-          artistId: artist.id,
-          producerId: listing.producerId,
-          totalAmount: plan.price,
-          commission: amounts.commission,
-          producerAmount: amounts.producerAmount,
-          item: { create: { listingId: listing.id, beatLicensePlanId: plan.id, price: plan.price, currency: plan.currency, licenseSnapshot: snapshot } },
-          expiresAt,
-          payment: { create: { amount: plan.price, provider: "CASHFREE" } },
-        },
-      });
-      // An exclusive licence discloses the non-exclusive licences already sold (names and dates only; no contact details).
-      const priorLicences = plan.isExclusive
-        ? (await tx.order.findMany({
-            where: { status: "PAID", item: { listingId: listing.id, beatLicensePlan: { isExclusive: false } } },
-            select: { agreement: { select: { artistLegalName: true } }, item: { select: { beatLicensePlan: { select: { type: true, termMonths: true } } } }, payment: { select: { capturedAt: true } }, createdAt: true },
-            orderBy: { createdAt: "asc" },
-          })).map((prior) => {
-            const effective = prior.payment?.capturedAt ?? prior.createdAt;
-            const months = prior.item?.beatLicensePlan?.termMonths;
-            const expires = months ? new Date(effective) : null;
-            expires?.setMonth(expires.getMonth() + months!);
-            return { licensee: prior.agreement?.artistLegalName ?? "Licensee", tier: prior.item?.beatLicensePlan?.type ?? "Non-exclusive", effective, expires };
-          })
-        : [];
-      const agreement = renderAgreement({
-        orderId: created.id,
-        beatTitle: listing.title,
-        buyerName: artist.legalName,
-        producerName: listing.producer.legalName,
-        producerDisplayName: listing.producer.displayName,
-        sampleDisclosure: listing.sampleDisclosure,
-        aiDisclosure: listing.aiDisclosure,
-        snapshot,
-        priorLicences,
-      });
-      await tx.agreement.create({
-        data: {
-          orderId: created.id,
-          templateVersion: snapshot.templateVersion,
-          content: agreement.content,
-          contentHash: agreement.hash,
-          artistLegalName: artist.legalName,
-          producerLegalName: listing.producer.legalName,
-          acceptedAt: new Date(),
-          acceptedIp: meta.ip,
-          acceptedUserAgent: meta.userAgent,
-        },
-      });
-
-      if (plan.isExclusive) {
-        // A buyer returning after abandoning Cashfree's page takes over their own unpaid reservation. If the old
-        // session is paid later anyway, fulfilment finds that order cancelled and refunds it in full.
-        const ownPending = (await tx.order.findMany({
-          where: { artistId: artist.id, status: "PENDING_PAYMENT", id: { not: created.id }, item: { listingId: listing.id, beatLicensePlan: { isExclusive: true } } },
-          select: { id: true },
-        })).map((pending) => pending.id);
-        // One conditional update per beat: of two simultaneous buyers, only one can hold the reservation.
-        const reserved = await tx.beat.updateMany({
-          where: {
-            listingId: listing.id,
-            OR: [
-              { exclusiveState: "AVAILABLE" },
-              { exclusiveState: "RESERVED", exclusiveReservedUntil: { lt: new Date() } },
-              ...(ownPending.length ? [{ exclusiveState: "RESERVED" as const, exclusiveOrderId: { in: ownPending } }] : []),
-            ],
-          },
-          data: { exclusiveState: "RESERVED", exclusiveOrderId: created.id, exclusiveReservedAt: new Date(), exclusiveReservedUntil: expiresAt },
-        });
-        if (reserved.count !== 1) throw new CheckoutError("The exclusive licence is currently reserved or sold");
-        if (ownPending.length) await tx.order.updateMany({ where: { id: { in: ownPending }, status: "PENDING_PAYMENT" }, data: { status: "CANCELLED" } });
+    const order = await prisma.$transaction(async tx => {
+      const initial = await tx.order.findFirst({ where: { id: input.data.orderId, artistId: session.user.id }, include: { item: true } });
+      if (!initial?.item) throw new Error("Order unavailable");
+      await lockBeat(tx, initial.item.listingId);
+      await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${initial.id} FOR UPDATE`;
+      const current = await tx.order.findUniqueOrThrow({ where: { id: initial.id }, include: { agreement: true, artist: true, producer: true, item: { include: { listing: true, beatLicensePlan: { include: { beat: true } } } } } });
+      if (current.status !== "PENDING_PAYMENT" || current.expiresAt <= new Date() || current.settlementMode !== "MANUAL") throw new Error("Order expired or no longer payable");
+      if (!current.agreement || current.agreement.contentHash !== input.data.agreementHash || current.agreement.templateVersion !== LICENCE_VERSION) throw new Error("Agreement changed");
+      if (current.artist.termsVersion !== COMMERCE_TERMS_VERSION || !producerReady(current.producer)) throw new Error("Current terms and seller verification required");
+      const listing = current.item!.listing;
+      if (listing.status !== "PUBLISHED" || listing.rightsStatus !== "DECLARED" || listing.aiDisclosure === "GENERATED") throw new Error("Listing unavailable");
+      const plan = current.item!.beatLicensePlan;
+      if (plan?.isExclusive && (plan.beat.exclusiveOrderId !== current.id || plan.beat.exclusiveState !== "RESERVED")) throw new Error("Exclusive reservation lost");
+      if (plan && !plan.isExclusive && exclusiveBlocksLicence(plan.beat)) throw new Error("Beat reserved or sold exclusively");
+      if (!current.agreement.acceptedAt) {
+        await tx.agreement.update({ where: { orderId: current.id }, data: { acceptedAt: new Date(), acceptedIp: meta.ip, acceptedUserAgent: meta.userAgent } });
+        await tx.auditLog.create({ data: { actorId: session.user.id, action: "LICENCE_ACCEPTED", entityType: "Order", entityId: current.id, metadata: { hash: current.agreement.contentHash, version: LICENCE_VERSION } } });
       }
-      return { ...created, listingId: listing.id, vendorId: listing.producer.cashfreeVendorId, expiresAt, buyer: { name: artist.legalName, email: artist.email, phone } };
-    }, { maxWait: 5_000, timeout: 15_000 });
+      await tx.user.update({ where: { id: session.user.id }, data: { phone } });
+      await tx.order.update({ where: { id: current.id }, data: { providerOrderId: current.id } });
+      return current;
+    }, { maxWait: 5000, timeout: 15000 });
+    if (!await prisma.agreement.findFirst({ where: { orderId: order.id, acceptedAt: { not: null }, contentHash: input.data.agreementHash } })) throw new Error("Acceptance could not be saved");
+    const request = buildCreateOrderRequest({ orderId: order.id, amountInr: order.totalAmount, customer: { id: session.user.id, name: order.artist.legalName!, email: order.artist.email, phone }, returnUrl: `${env.APP_URL}/checkout/complete?order_id={order_id}`, expiresAt: order.expiresAt, listingId: order.item!.listingId });
+    // Unique provider order IDs make retries reuse the same payment, including after ambiguous timeouts.
+    let remote;
+    try { remote = await createCashfreeOrder(request); }
+    catch { remote = await fetchCashfreeOrder(order.id); }
+    if (remote.order_id !== order.id || !remote.payment_session_id || remote.order_currency !== "INR" || Math.round(remote.order_amount * 100) !== order.totalAmount * 100 || remote.order_splits?.length) throw new Error("Payment order mismatch");
+    await prisma.order.update({ where: { id: order.id }, data: { providerOrderId: remote.order_id } });
+    return NextResponse.json({ orderId: order.id, paymentSessionId: remote.payment_session_id, mode: env.CASHFREE_ENVIRONMENT });
   } catch (error) {
-    if (error instanceof CheckoutError) return NextResponse.json({ error: error.message }, { status: 409 });
-    console.error("Checkout validation error", error instanceof Error ? error.message : "unknown error");
-    return NextResponse.json({ error: "Checkout is unavailable. Please try again." }, { status: 500 });
-  }
-
-  // Prisma 5 can report success when a commit fails in a deferred trigger (prisma#17303); never create a
-  // Cashfree order for an order that is not actually in the database.
-  if (!(await prisma.order.findUnique({ where: { id: order.id }, select: { id: true } }))) {
-    console.error("Checkout transaction did not commit");
-    return NextResponse.json({ error: "Checkout was interrupted. Please try again." }, { status: 409 });
-  }
-
-  try {
-    const providerOrder = await createCashfreeOrder(buildCreateOrderRequest({
-      orderId: order.id,
-      amountInr: order.totalAmount,
-      producerAmountInr: order.producerAmount,
-      vendorId: order.vendorId,
-      customer: { id: session.user.id, ...order.buyer },
-      returnUrl: `${env.APP_URL}/checkout/complete?order_id={order_id}`,
-      expiresAt: order.expiresAt,
-      listingId: order.listingId,
-    }));
-    if (providerOrder.order_id !== order.id || !providerOrder.payment_session_id || Math.round(providerOrder.order_amount * 100) !== order.totalAmount * 100) {
-      throw new Error("Cashfree returned an order that does not match");
-    }
-    await prisma.order.update({ where: { id: order.id }, data: { providerOrderId: providerOrder.order_id } });
-    return NextResponse.json({ orderId: order.id, paymentSessionId: providerOrder.payment_session_id, mode: env.CASHFREE_ENVIRONMENT });
-  } catch (error) {
-    await releaseExclusiveReservation(order.id);
-    console.error("Checkout provider error", error instanceof Error ? error.message : "unknown error");
-    return NextResponse.json({ error: "Payment checkout is temporarily unavailable" }, { status: 502 });
+    console.error("Checkout unavailable", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Checkout could not complete. Review a fresh agreement or contact support; do not pay outside checkout." }, { status: 409 });
   }
 }

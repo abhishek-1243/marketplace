@@ -107,6 +107,7 @@ export default function LibraryBeatRow({ order }: LibraryBeatRowProps) {
             </a>
           )}
         </div>
+        <a href={`/api/orders/${order.id}/receipt`} className="text-xs underline">Receipt</a>
         {order.agreement && (
           <a href={`/api/orders/${order.id}/agreement`} className="icon-button" aria-label={`Download agreement for ${order.beat.title}`} title="Download agreement">
             <FileText className="w-4 h-4" />

@@ -142,6 +142,12 @@ model User {
   legalName          String?
   payoutAccountId    String?    @unique
   cashfreeVendorId   String?    @unique
+  producerAgreementVersion String?
+  producerAgreementAcceptedAt DateTime?
+  businessAddress    String?
+  sellerEmail        String?
+  sellerPhone        String?
+  payoutVerifiedAt   DateTime?
   verified           Boolean    @default(false)
   producerStatus     ProducerStatus @default(APPLIED)
   portfolioUrl       String?
@@ -175,6 +181,7 @@ model Listing {
   startingPrice          Int              @default(0)
   aiDisclosure           AiDisclosure     @default(NONE)
   rightsEvidence         String?
+  priorLicenceDisclosure String?
   rightsStatus           RightsStatus     @default(REVIEW_REQUIRED)
   discoveryTier          DiscoveryTier    @default(STOREFRONT)
   qualityScore           Int              @default(0)
@@ -381,6 +388,7 @@ model Order {
   totalAmount     Int
   commission      Int
   producerAmount  Int
+  settlementMode  String       @default("MANUAL")
   currency        String       @default("INR")
   providerOrderId String?      @unique
   expiresAt       DateTime
@@ -408,7 +416,7 @@ model Agreement {
   contentHash       String
   artistLegalName   String
   producerLegalName String
-  acceptedAt        DateTime
+  acceptedAt        DateTime?
   acceptedIp        String?
   acceptedUserAgent String?
   artifactKey       String?
@@ -473,6 +481,13 @@ model Payout {
   amount      Int
   currency    String       @default("INR")
   providerRef String?
+  manualTransferRef String? @unique
+  paidAt DateTime?
+  eligibleAt DateTime?
+  withheldPaise Int @default(0)
+  paidPaise Int?
+  recoveryDuePaise Int @default(0)
+  holdReason String?
   orderId     String       @unique
   order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   createdAt   DateTime     @default(now())

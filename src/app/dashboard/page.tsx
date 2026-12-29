@@ -24,7 +24,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
   if (session.user.role !== "PRODUCER") redirect("/apply");
-  const producer = await prisma.user.findUnique({ where: { id: session.user.id }, select: { producerStatus: true, username: true, displayName: true, cashfreeVendorId: true } });
+  const producer = await prisma.user.findUnique({ where: { id: session.user.id }, select: { producerStatus: true, username: true, displayName: true, payoutVerifiedAt: true } });
   if (!producer) redirect("/login");
   const listings = await prisma.listing.findMany({ where: { producerId: session.user.id, kind }, include: { beat: { include: { licensePlans: { where: { active: true }, orderBy: { price: "asc" } } } }, soundPack: { include: { licensePlans: { where: { active: true }, orderBy: { price: "asc" } } } }, assets: { select: { type: true } } }, orderBy: { createdAt: "desc" }, take: 100 });
   const approved = producer.producerStatus === "APPROVED";
@@ -55,8 +55,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       ? { headline: "Let's get you back on air.", title: "Publishing is paused", text: "Your listings are hidden while your account is reviewed. The team can help you resolve it.", cta: { href: "/contact", label: "Contact the team" } }
       : !listings.length
         ? { headline: "Your sound deserves an audience.", title: "Publish your first release", text: "Add artwork, a preview and your master. It goes live on your storefront straight away.", steps: [{ label: "Files", done: false }, { label: "Details", done: false }, { label: "Publish", done: false }], cta: { href: "/dashboard/upload", label: "Start upload" } }
-        : !producer.cashfreeVendorId
-          ? { headline: "Get paid the moment you sell.", title: "Link your bank account", text: "Cashfree sends your share straight to your bank after every sale. We set it up with you.", cta: { href: "/contact", label: "Set up payouts" } }
+        : !producer.payoutVerifiedAt
+          ? { headline: "Set up your producer proceeds.", title: "Link your bank account", text: "Accept the producer terms and arrange verification. Soundfuel pays manually on the published schedule after the review window.", cta: { href: "/seller-setup", label: "Set up payouts" } }
           : null;
   const fallback = hero ? <StudioHero {...hero} /> : null;
 
@@ -70,7 +70,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     </div>
   </header>;
 
-  return <div className={styles.page}>
+  return <div className={styles.page}><Link href="/seller-setup" className="mb-4 inline-block text-sm underline">Seller details, current agreements and payout setup →</Link>
     <StudioDashboard kind={kind} items={items} producer={{ displayName: producer.displayName, username: producer.username }} header={header} fallbackHero={fallback} drafts={approved} />
   </div>;
 }

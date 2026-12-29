@@ -48,8 +48,7 @@ the transaction. Soundfuel is not a party to the licence except where that licen
 published without individual review. Soundfuel does not verify the ownership, originality or sample clearance of every
 Work. Producers make rights declarations; Soundfuel may moderate listings after publication (section 9).
 
-2.4 **Ranking.** Listings are ordered using factors such as editorial featuring, listing completeness and accuracy of
-metadata, plays, recency and moderation decisions. Soundfuel does not accept payment for ranking unless a listing is
+2.4 **Ranking.** Default Recommended results prioritise discovery/featured status, then listing-completeness score, then recency. Trending prioritises signed-in member listens, then recency. Most played uses all counted listens, then recency. Newest uses publication/creation recency; price sorting uses the starting price. Identifiers break ties. Moderation can exclude a listing from discovery regardless of these factors. Completeness describes metadata, not music quality. Soundfuel does not accept payment for ranking unless a listing is
 clearly labelled as promoted. Rankings and internal completeness scores are not a certification of quality, ownership
 or clearance.
 
@@ -119,21 +118,14 @@ servers. A success message in your browser or banking app alone does not confirm
 the payment fails or is not confirmed, it is reversed to you automatically by the payment partner or your bank,
 normally within [[5–7]] business days (see the Refund and Cancellation Policy).
 
-6.3 **Payment on behalf of the Producer.** For marketplace sales, Soundfuel collects payment **on behalf of the
-Producer** under the Producer Agreement. When the payment succeeds, the payment partner splits it: the Producer's share
-(the licence price less Soundfuel's commission) is credited to the Producer's account with [[PAYOUT PROVIDER]], and
-Soundfuel keeps its commission. A Buyer's payment to Soundfuel or our payment partner discharges the Buyer's payment
-obligation to the Producer. *[Counsel: confirm agency wording against the payment product and RBI payment-aggregator
-framework.]*
+6.3 **Collection and manual producer payments.** Soundfuel receives payment as the Producer's limited collection agent. Cashfree settles collected funds to Soundfuel's approved settlement account. Soundfuel pays the Producer manually by bank transfer or UPI under the Fees and Payouts Schedule, after its commission, applicable deductions and holds. Cashfree does not split this payment or maintain a producer balance for this arrangement. Payment successfully received by Soundfuel or its payment partner discharges the Buyer's obligation to the Producer regardless of when the Producer is paid. Soundfuel is not selling the Work as its own product, and the Producer remains the licensor.
 
-6.4 **Chargebacks.** Please contact us before raising a chargeback or payment dispute. Disputes raised without first
-contacting us may lead to suspension of the account while the dispute is resolved. If a chargeback succeeds, the
+6.4 **Chargebacks.** Please contact us before raising a chargeback or payment dispute. Nothing requires you to waive or delay a lawful bank dispute. We may restrict affected downloads where reasonably necessary to investigate fraud, not merely because you exercised a consumer right. If a chargeback succeeds, the
 licence for that order ends as described in the Refund and Cancellation Policy.
 
 ## 7. Your content
 
-7.1 "**Your Content**" means anything you upload or submit other than a Work, such as profile text, images, comments
-and messages. You keep ownership of Your Content.
+7.1 "**Your Content**" means anything you upload or submit other than a Work, such as profile text, images and support communications. You keep ownership of Your Content.
 
 7.2 You grant Soundfuel a non-exclusive, worldwide, royalty-free licence to host, store, reproduce, display and
 distribute Your Content on and in connection with the Platform, and to promote the Platform, for as long as it is on

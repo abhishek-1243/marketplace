@@ -77,7 +77,7 @@ export default function OnboardingPage() {
           <label className="block text-sm">Portfolio link<input aria-label="Portfolio link" type="url" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} placeholder="https://youtube.com/@yourchannel" required maxLength={500} className="soundfuel-input mt-1" /></label>
           <label className="block text-sm">Your sound<textarea value={applicationNote} onChange={(e) => setApplicationNote(e.target.value)} placeholder="Instruments, genres and regional influences you work with" maxLength={1000} className="soundfuel-input mt-1" /></label>
         </div>}
-        <label className="flex items-start gap-3 text-xs text-muted"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} required className="mt-0.5 accent-accent-400" /><span>I agree to the Terms, Privacy Policy and marketplace licence process.</span></label>
+        <label className="flex items-start gap-3 text-xs text-muted"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} required className="mt-0.5 accent-accent-400" /><span>I am at least 18 and agree to the <a href="/legal/terms" target="_blank" className="underline">Terms</a> and <a href="/legal/privacy" target="_blank" className="underline">Privacy Policy</a>. Producers complete separate seller agreement acceptance and payout verification before sales.</span></label>
         {error && <p role="alert" className="text-sm text-red-300 bg-red-500/10 p-3 rounded-lg">{error}</p>}
         <button disabled={loading} className="soundfuel-button w-full disabled:opacity-50">{loading && <Loader2 className="w-4 h-4 animate-spin" />} Continue</button>
       </form>

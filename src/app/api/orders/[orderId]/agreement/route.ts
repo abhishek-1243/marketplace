@@ -21,6 +21,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ orderI
       "Content-Type": "text/plain; charset=utf-8",
       "Content-Disposition": `attachment; filename="soundfuel-${order.id}-agreement.txt"`,
       "X-Content-SHA256": order.agreement.contentHash,
+      "Cache-Control": "private, no-store",
     },
   });
 }

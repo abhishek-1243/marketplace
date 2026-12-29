@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { encode } from "next-auth/jwt";
+import { COMMERCE_TERMS_VERSION } from "../src/lib/commerce-policy";
 import { CASHFREE_API_VERSION } from "../src/lib/cashfree-logic";
 
 /*
  * End-to-end Cashfree sandbox checklist. Needs a running server (npm run dev) using the same .env, a database whose
- * name ends in _test, sandbox keys with CASHFREE_SANDBOX_CHECKOUT=true and an ACTIVE sandbox Easy Split vendor:
+ * name ends in _test, sandbox keys with CASHFREE_SANDBOX_CHECKOUT=true:
  *   npx tsx --env-file=.env scripts/test-payments.ts
  */
 const env = process.env;
@@ -15,8 +16,6 @@ if (!new URL(env.DATABASE_URL || "postgresql://localhost/unset").pathname.endsWi
 if (env.CASHFREE_ENVIRONMENT !== "sandbox" || env.CASHFREE_SANDBOX_CHECKOUT !== "true" || !env.CASHFREE_CLIENT_ID?.startsWith("TEST")) throw new Error("Run against Cashfree sandbox: CASHFREE_ENVIRONMENT=sandbox, CASHFREE_SANDBOX_CHECKOUT=true and TEST keys");
 const testers = (env.CASHFREE_SANDBOX_TESTERS || "").toLowerCase();
 for (const email of BUYERS) if (!testers.includes(email)) throw new Error(`Add ${BUYERS.join(",")} to CASHFREE_SANDBOX_TESTERS (and restart the server)`);
-const vendorId = env.PAYMENT_TEST_VENDOR_ID;
-if (!vendorId) throw new Error("Set PAYMENT_TEST_VENDOR_ID to an ACTIVE sandbox Easy Split vendor ID");
 if (!env.NEXTAUTH_SECRET || !env.APP_URL || !env.CASHFREE_CLIENT_SECRET) throw new Error("NEXTAUTH_SECRET, APP_URL and CASHFREE_CLIENT_SECRET must match the running server");
 
 const base = env.APP_URL.replace(/\/$/, "");
@@ -88,7 +87,7 @@ async function step(name: string, run: () => Promise<void>) {
 }
 
 async function upsertUser(email: string, data: { username: string; displayName: string; role: "ARTIST" | "PRODUCER" | "ADMIN"; cashfreeVendorId?: string }) {
-  const fields = { ...data, legalName: data.displayName, onboardingComplete: true, producerStatus: "APPROVED" as const, phone: "9999999999", cashfreeVendorId: data.cashfreeVendorId ?? null };
+  const fields = { termsVersion: COMMERCE_TERMS_VERSION, producerAgreementVersion: COMMERCE_TERMS_VERSION, producerAgreementAcceptedAt: new Date(), payoutVerifiedAt: new Date(), businessAddress: "Test address Pune India", sellerEmail: "producer@soundfuel.test", sellerPhone: "9999999999", ...data, legalName: data.displayName, onboardingComplete: true, producerStatus: "APPROVED" as const, phone: "9999999999", cashfreeVendorId: data.cashfreeVendorId ?? null };
   const user = await db.user.upsert({ where: { email }, create: { email, ...fields }, update: fields });
   created.users.push(user.id);
   return user;
@@ -96,20 +95,27 @@ async function upsertUser(email: string, data: { username: string; displayName: 
 
 async function main() {
   const run = randomUUID().slice(0, 6);
-  await db.user.updateMany({ where: { cashfreeVendorId: vendorId }, data: { cashfreeVendorId: null } });
-  const producer = await upsertUser("payments-producer@soundfuel.test", { username: "payments-producer", displayName: "Payments Producer", role: "PRODUCER", cashfreeVendorId: vendorId });
+  const producer = await upsertUser("payments-producer@soundfuel.test", { username: "payments-producer", displayName: "Payments Producer", role: "PRODUCER" });
   const [buyer1, buyer2] = await Promise.all(BUYERS.map((email, index) => upsertUser(email, { username: `payments-buyer-${index + 1}`, displayName: `Payments Buyer ${index + 1}`, role: "ARTIST" })));
   const admin = await upsertUser("payments-admin@soundfuel.test", { username: "payments-admin", displayName: "Payments Admin", role: "ADMIN" });
   const outsider = await upsertUser(`payments-outsider-${run}@soundfuel.test`, { username: `payments-outsider-${run}`, displayName: "Not A Tester", role: "ARTIST" });
   const [c1, c2, cAdmin, cOutsider] = await Promise.all([buyer1, buyer2, admin, outsider].map(cookieFor));
   const listing = await db.listing.create({
-    data: { producerId: producer.id, kind: "BEAT", title: `Sandbox beat ${run}`, slug: `sandbox-beat-${run}`, genre: "Test", status: "PUBLISHED", rightsStatus: "DECLARED", aiDisclosure: "NONE", beat: { create: { bpm: 90, licensePlans: { create: [{ type: "BASIC", price: 499 }, { type: "EXCLUSIVE", price: 4999, isExclusive: true, masterRecordingLimit: 0 }] } } } },
+    data: { producerId: producer.id, kind: "BEAT", title: `Sandbox beat ${run}`, priorLicenceDisclosure: "None", slug: `sandbox-beat-${run}`, genre: "Test", status: "PUBLISHED", rightsStatus: "DECLARED", aiDisclosure: "NONE", beat: { create: { bpm: 90, licensePlans: { create: [{ type: "BASIC", price: 499 }, { type: "EXCLUSIVE", price: 4999, isExclusive: true, masterRecordingLimit: 0 }] } } } },
     include: { beat: { include: { licensePlans: true } } },
   });
   created.listings.push(listing.id);
   const basic = listing.beat!.licensePlans.find((plan) => plan.type === "BASIC")!;
   const exclusive = listing.beat!.licensePlans.find((plan) => plan.type === "EXCLUSIVE")!;
-  const checkout = (cookie: string, planId = basic.id) => call("/api/checkout", cookie, { listingId: listing.id, licensePlanId: planId, acceptedAgreement: true, phone: "9999999999" });
+  await db.listingAsset.create({ data: { listingId: listing.id, type: "MP3", objectKey: `beats/payment-test-${run}.mp3`, contentType: "audio/mpeg", sizeBytes: 1 } });
+  const checkout = async (cookie: string, planId = basic.id) => {
+    const quote = await call("/api/checkout/prepare", cookie, { listingId: listing.id, licensePlanId: planId });
+    if (quote.status !== 200) return quote;
+    assert.equal((await db.agreement.findUniqueOrThrow({ where: { orderId: quote.data.orderId as string } })).acceptedAt, null);
+    const bad = await call("/api/checkout", cookie, { orderId: quote.data.orderId, agreementHash: "0".repeat(64), acceptedAgreement: true, phone: "9999999999" });
+    assert.equal(bad.status, 409);
+    return call("/api/checkout", cookie, { orderId: quote.data.orderId, agreementHash: quote.data.hash, acceptedAgreement: true, phone: "9999999999" });
+  };
   const verify = (cookie: string, orderId: string) => call("/api/payments/verify", cookie, { orderId });
 
   await step("sandbox checkout is closed to accounts outside the tester list", async () => {
@@ -137,15 +143,15 @@ async function main() {
     assert.equal((await verify(c2, paidOrderId)).status, 404, "Another buyer cannot confirm or read this order");
   });
 
-  await step("split → platform keeps the commission and the producer's vendor gets the rest", async () => {
+  await step("ordinary collection → no split; producer proceeds wait for review", async () => {
     const order = await orderState(paidOrderId);
     assert.equal(order.commission + order.producerAmount, order.totalAmount);
     assert.equal(order.totalAmount, 499);
-    const remote = await cashfree<{ order_amount: number; order_splits: { vendor_id: string; amount: number }[] }>(`/orders/${paidOrderId}`);
+    const remote = await cashfree<{ order_amount: number; order_splits?: { vendor_id: string; amount: number }[] }>(`/orders/${paidOrderId}`);
     assert.equal(remote.order_amount, 499);
-    assert.deepEqual(remote.order_splits.map((split) => [split.vendor_id, split.amount]), [[vendorId, order.producerAmount]]);
+    assert.deepEqual(remote.order_splits ?? [], []);
     assert.equal(order.payout?.amount, order.producerAmount);
-    assert.equal(order.payout?.status, "PROCESSING");
+    assert.equal(order.payout?.status, "PENDING");
   });
 
   await step("failed and pending payments → no entitlement", async () => {
@@ -197,15 +203,15 @@ async function main() {
     assert.equal(await db.entitlement.count({ where: { orderId: paidOrderId } }), 1, "Payload amounts are never trusted");
   });
 
-  await step("vendor settlement → payout marked paid with the settlement reference", async () => {
-    const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-    const settlementId = `sim${run}`;
-    const payload = { type: "VENDOR_SETTLEMENT_SUCCESS", event_time: new Date().toISOString(), data: { settlement: { settlement_id: settlementId, status: "SUCCESS", utr: `UTR${run}`, vendor_id: vendorId, payment_from: today, payment_till: today, settled_on: new Date().toISOString() } } };
-    assert.equal((await sendWebhook(signedWebhook(payload, { idempotencyKey: `settle-${run}` }))).status, 200);
-    const order = await orderState(webhookOrderId);
-    assert.equal(order.payout?.status, "PAID");
-    assert.equal(order.payout?.providerRef, settlementId);
-    assert.equal((await db.vendorSettlement.findUnique({ where: { settlementId } }))?.vendorId, vendorId);
+  await step("manual payout requires review-window expiry and bank reconciliation", async () => {
+    const action = (body: unknown) => call(`/api/admin/orders/${webhookOrderId}/payout`, cAdmin, body);
+    assert.equal((await action({ action: "start", note: "Test payout" })).status, 409);
+    await db.payout.update({ where: { orderId: webhookOrderId }, data: { eligibleAt: new Date(0) } });
+    assert.equal((await action({ action: "start", note: "Verified cleared funds and fixture tax status", withheldPaise: 0 })).status, 200);
+    assert.equal((await action({ action: "start", note: "Duplicate attempt" })).status, 409);
+    const p = (await orderState(webhookOrderId)).payout!;
+    assert.equal((await action({ action: "paid", note: "Bank confirmed test transfer", reference: `SIM-${run}`, paidPaise: p.amount * 100 })).status, 200);
+    assert.equal((await action({ action: "paid", note: "Duplicate completion", reference: `SIM-${run}`, paidPaise: p.amount * 100 })).status, 409);
   });
 
   await step("refund → entitlement revoked and producer share reversed", async () => {

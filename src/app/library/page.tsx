@@ -27,11 +27,11 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     <h1 className="mb-2 text-2xl font-semibold">Saved {label}</h1>
     <HomeBeats beats={favorites.map(({ listing }) => serializeCatalogItem(listing))} />
     <h2 className="mt-10 section-title">Licensed {label}</h2>
-    {!orders.length && <p className="py-12 text-sm text-muted">No licensed {label} yet. Purchases open in a later release.</p>}
+    {!orders.length && <p className="py-12 text-sm text-muted">No licensed {label} yet.</p>}
     {orders.map((order) => {
       if (!order.item) return null;
       const { listing, beatLicensePlan } = order.item;
-      if (listing.kind === "SOUND_PACK") return <article key={order.id} className="surface mt-4 rounded-xl p-5"><p>{listing.title}</p><p className="mt-2 text-xs text-muted">Sound pack · Downloads open in a later release.</p></article>;
+      if (listing.kind === "SOUND_PACK") return <article key={order.id} className="surface mt-4 rounded-xl p-5"><p>{listing.title}</p><p className="mt-2 text-xs text-muted">Order {order.id}</p><div className="mt-3 flex gap-4"><a className="underline" href={`/api/orders/${order.id}/download/pack`}>Download sound pack</a><a className="underline" href={`/api/orders/${order.id}/agreement`}>Licence agreement</a><a className="underline" href={`/api/orders/${order.id}/receipt`}>Receipt</a></div></article>;
       if (!beatLicensePlan) return null;
       return <LibraryBeatRow key={order.id} order={{ id: order.id, createdAt: order.createdAt.toISOString(), beat: { ...listing, previewUrl: listing.assets.length ? `/api/listings/${listing.id}/preview` : null }, licensePlan: { ...beatLicensePlan, price: order.item.price }, agreement: order.agreement }} />;
     })}

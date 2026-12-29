@@ -26,7 +26,7 @@ export default function PricingPage() {
         <li><strong>One-time payment.</strong> A licence is bought once; there are no subscriptions or recurring charges.</li>
         <li><strong>Licence tiers.</strong> Beats are usually offered as Basic, Premium and Exclusive licences. Each tier lists its files (MP3, WAV and/or stems), term, territory, usage limits and the producer&apos;s publishing share. Exclusive licences remove the beat from sale once bought.</li>
         <li><strong>Payment methods.</strong> UPI, debit and credit cards, net banking and other methods offered by our payment partner, Cashfree Payments, at checkout.</li>
-        <li><strong>Sound packs.</strong> Sound pack prices are shown on their listings; purchases of sound packs open soon.</li>
+        <li><strong>Sound packs.</strong> Sound packs use one royalty-free, zero-publishing-share licence. Availability is shown on each listing.</li>
       </ul>
       <p>Files are delivered online as soon as your payment is confirmed. See the <Link href="/delivery-policy">delivery policy</Link> and the <Link href="/refund-policy">refund and cancellation policy</Link>.</p>
     </section>
@@ -36,7 +36,7 @@ export default function PricingPage() {
         <li><strong>Free to list.</strong> No listing or subscription fee.</li>
         <li><strong>Commission on sales:</strong> {percent(rateBps)} of the licence price, with no cap.</li>
         <li><strong>Example:</strong> on a {formatPrice(2999)} licence, the commission is {formatPrice(example.commission)} and the producer&apos;s share is {formatPrice(example.producerAmount)}.</li>
-        <li><strong>Payouts:</strong> the producer&apos;s share is split automatically when the buyer&apos;s payment succeeds and settled to the producer&apos;s bank account through Cashfree Easy Split.</li>
+        <li><strong>Payouts:</strong> Cashfree settles to Soundfuel. We pay producer proceeds manually from the approved settlement account, on Fridays after the 14-day review window, subject to cleared funds, verification, deductions and holds.</li>
       </ul>
       <p>Full details are in the <Link href="/legal/fees-and-payouts">fees and payouts schedule</Link>.</p>
     </section>
