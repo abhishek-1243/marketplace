@@ -10,8 +10,8 @@ export type ListingState = { key: string; label: string; group: StudioGroup; ton
 export function listingState(item: { status: string; rightsStatus: string; aiDisclosure: string; discoveryTier: string; producerStatus: string }): ListingState {
   if (item.status === "SOLD") return { key: "sold", label: "Sold", group: "sold", tone: "neutral", detail: "Sold under an exclusive licence. It no longer appears in the marketplace." };
   if (item.producerStatus === "SUSPENDED") return { key: "paused", label: "Paused", group: "private", tone: "warning", detail: "Publishing is paused for your account, so this listing is private." };
-  if (item.rightsStatus === "REVIEW_REQUIRED") return { key: "hold", label: "On hold", group: "private", tone: "warning", detail: "On hold: our team asked for rights evidence. This listing is private until it is resolved." };
-  if (item.rightsStatus === "RESTRICTED") return { key: "restricted", label: "Restricted", group: "private", tone: "danger", detail: "Restricted: contact the team about the rights concern." };
+  if (item.rightsStatus === "REVIEW_REQUIRED") return { key: "hold", label: "On hold", group: "private", tone: "warning", detail: "Our team asked for rights evidence. This listing is private until it is resolved." };
+  if (item.rightsStatus === "RESTRICTED") return { key: "restricted", label: "Restricted", group: "private", tone: "danger", detail: "There is a rights concern with this listing. Contact the team to resolve it." };
   if (item.aiDisclosure === "GENERATED") return { key: "declined", label: "Not accepted", group: "private", tone: "danger", detail: "Substantially generated audio is not accepted, so this listing is private." };
   if (item.status === "DRAFT") return { key: "draft", label: "Draft", group: "draft", tone: "neutral", detail: "A private draft. Only you and our team can see it." };
   if (item.status === "UNPUBLISHED") return { key: "unpublished", label: "Unpublished", group: "private", tone: "neutral", detail: "Unpublished. Contact the team to make it public again." };

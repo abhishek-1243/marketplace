@@ -48,15 +48,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     };
   });
 
-  const art = fallbackCover(`studio:${producer.username}`);
+  // Headlines speak to the producer; the line below says exactly what to do. None repeat the page title.
   const hero: HeroProps | null = producer.producerStatus === "APPLIED"
-    ? { art, title: "Your application is with our team", text: "We review your portfolio before enabling uploads. No payment or bank details are needed. Complete your profile while you wait.", steps: [{ label: "Apply", done: true }, { label: "Review", done: false }, { label: "Publish", done: false }], cta: { href: "/dashboard/settings", label: "Complete profile" } }
+    ? { headline: "Your studio is being tuned.", title: "Application under review", text: "We are listening to your portfolio. No payment or bank details needed; finish your profile while you wait.", steps: [{ label: "Apply", done: true }, { label: "Review", done: false }, { label: "Publish", done: false }], cta: { href: "/dashboard/settings", label: "Complete profile" } }
     : producer.producerStatus === "SUSPENDED"
-      ? { art, title: "Publishing is paused", text: "Your listings are not publicly accessible while your account is reviewed. Contact the team to resolve it.", cta: { href: "/contact", label: "Contact the team" } }
+      ? { headline: "Let's get you back on air.", title: "Publishing is paused", text: "Your listings are hidden while your account is reviewed. The team can help you resolve it.", cta: { href: "/contact", label: "Contact the team" } }
       : !listings.length
-        ? { art, title: "Publish your first release", text: "Add artwork, a listening preview and your master, then set your licence prices. It goes live on your storefront straight away.", steps: [{ label: "Files", done: false }, { label: "Details", done: false }, { label: "Publish", done: false }], cta: { href: "/dashboard/upload", label: "Start upload" } }
+        ? { headline: "Your sound deserves an audience.", title: "Publish your first release", text: "Add artwork, a preview and your master. It goes live on your storefront straight away.", steps: [{ label: "Files", done: false }, { label: "Details", done: false }, { label: "Publish", done: false }], cta: { href: "/dashboard/upload", label: "Start upload" } }
         : !producer.cashfreeVendorId
-          ? { art, title: "Set up payouts before your first sale", text: "We link your bank account through Cashfree, so your share reaches you automatically after each sale. Contact us to set it up.", cta: { href: "/contact", label: "Set up payouts" } }
+          ? { headline: "Get paid the moment you sell.", title: "Link your bank account", text: "Cashfree sends your share straight to your bank after every sale. We set it up with you.", cta: { href: "/contact", label: "Set up payouts" } }
           : null;
   const fallback = hero ? <StudioHero {...hero} /> : null;
 

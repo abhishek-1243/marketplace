@@ -4,8 +4,6 @@ import Navbar from "@/components/layout/Navbar";
 import AudioPlayer from "@/components/layout/AudioPlayer";
 import SessionProvider from "@/components/providers/SessionProvider";
 import Footer from "@/components/layout/Footer";
-import FooterSwitch from "@/components/layout/FooterSwitch";
-import StudioFooter from "@/components/layout/StudioFooter";
 import SignInDialog from "@/components/auth/SignInDialog";
 import { BRAND_SUFFIX, composeTitle, pageMetadata, SITE_NAME, siteUrl } from "@/lib/seo";
 import { STATIC_PAGES } from "@/lib/seo-pages";
@@ -48,7 +46,7 @@ export default function RootLayout({
           <Navbar />
           <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-accent-500 focus:px-5 focus:py-3 focus:font-bold focus:text-on-accent">Skip to content</a>
           <main id="main-content" tabIndex={-1} className="flex-1 pb-16 outline-none">{children}</main>
-          <FooterSwitch studio={<StudioFooter />}><Footer /></FooterSwitch>
+          <Footer />
           <AudioPlayer />
           <SignInDialog />
         </SessionProvider>

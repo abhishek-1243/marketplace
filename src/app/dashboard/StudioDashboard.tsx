@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Link2, PencilLine, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Ellipsis, Info, Link2, ListFilter, Music2, Package, PencilLine, Upload, X } from "lucide-react";
 import EditListingForm, { type EditState } from "./EditListingForm";
 import StudioHero from "./StudioHero";
 import { useUploadDraft, type UploadDraftSummary } from "./useUploadDraft";
@@ -43,6 +43,7 @@ export default function StudioDashboard({ kind, items, producer, header, fallbac
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [menuKey, setMenuKey] = useState<string | null>(null);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -194,7 +195,7 @@ export default function StudioDashboard({ kind, items, producer, header, fallbac
   }
 
   const hero = draft === undefined ? null : draft
-    ? <StudioHero art={draft.art} eyebrow="Draft" title={`Finish “${draftTitle(draft)}”`} text={draft.progress.message} steps={draft.progress.steps} cta={{ href: "/dashboard/upload", label: "Continue draft" }} />
+    ? <StudioHero headline="Almost ready to drop." title={draftTitle(draft)} text={draft.progress.message} steps={draft.progress.steps} cta={{ href: "/dashboard/upload", label: "Continue draft" }} />
     : fallbackHero;
   const filterLabel = FILTERS.find((entry) => entry.id === filter)?.label ?? "All";
   const heading = filter === "all" ? `Your ${kindName(kind, true)}` : `${filterLabel} · ${kindName(kind, true)}`;
@@ -206,13 +207,18 @@ export default function StudioDashboard({ kind, items, producer, header, fallbac
     <div className={styles.workspace} data-pane={paneOpen ? "" : undefined}>
       <div className={styles.mainColumn}>
         {header}
+        {/* One filter on the left, the release-type toggle (same pills as the homepage showcase) on the right. */}
         <div className={styles.toolbar}>
-          <div className={styles.chips} role="group" aria-label={`Filter your ${kindName(kind, true)}`}>
-            {FILTERS.filter(({ id }) => id === "all" || counts[id] > 0).map(({ id, label }) => <button key={id} type="button" className={styles.chip} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<span className={styles.chipCount}>{counts[id]}</span></button>)}
-          </div>
-          <nav className={styles.segmented} aria-label="Release type">
-            <Link href="/dashboard?kind=BEAT" className={styles.segment} aria-current={kind === "BEAT" ? "page" : undefined}>Beats</Link>
-            <Link href="/dashboard?kind=SOUND_PACK" className={styles.segment} aria-current={kind === "SOUND_PACK" ? "page" : undefined}>Sound packs</Link>
+          <label className={styles.filter}>
+            <ListFilter size={16} aria-hidden="true" />
+            <span className="sr-only">Show</span>
+            <select value={filter} onChange={(event) => setFilter(event.target.value as Filter)}>
+              {FILTERS.filter(({ id }) => id === "all" || id === filter || counts[id] > 0).map(({ id, label }) => <option key={id} value={id}>{id === "all" ? `All ${kindName(kind, true)}` : label} ({counts[id]})</option>)}
+            </select>
+          </label>
+          <nav className={styles.kindTabs} aria-label="Release type">
+            <Link href="/dashboard?kind=BEAT" className={styles.kindTab} aria-current={kind === "BEAT" ? "page" : undefined}><Music2 size={15} aria-hidden="true" />Beats</Link>
+            <Link href="/dashboard?kind=SOUND_PACK" className={styles.kindTab} aria-current={kind === "SOUND_PACK" ? "page" : undefined}><Package size={15} aria-hidden="true" />Sound packs</Link>
           </nav>
         </div>
         {hero && <div className={styles.heroSlot}>{hero}</div>}
@@ -220,15 +226,15 @@ export default function StudioDashboard({ kind, items, producer, header, fallbac
           <div className={styles.sectionHead}><h2 id="studio-catalogue" className={styles.sectionTitle}>{heading}</h2><p className={styles.sectionCount}>{items.length} of 100</p></div>
           {visible.length ? <ul className={styles.grid}>
             {visible.map((entry) => <li key={entry.key}>{entry.type === "draft"
-              ? <DraftCard draft={entry.draft} selected={entry.key === selected?.key} onDetails={(trigger) => show(entry.key, false, trigger)} />
-              : <StudioCard item={entry.item} producer={producer} selected={entry.key === selected?.key} onDetails={(trigger) => show(entry.key, false, trigger)} onEdit={(trigger) => show(entry.key, true, trigger)} />}</li>)}
+              ? <DraftCard draft={entry.draft} selected={entry.key === selected?.key} menuOpen={menuKey === entry.key} setMenuKey={setMenuKey} onDetails={(trigger) => show(entry.key, false, trigger)} />
+              : <StudioCard item={entry.item} producer={producer} selected={entry.key === selected?.key} menuOpen={menuKey === entry.key} setMenuKey={setMenuKey} onDetails={(trigger) => show(entry.key, false, trigger)} onEdit={(trigger) => show(entry.key, true, trigger)} />}</li>)}
           </ul> : <div className={styles.empty}>
             <p>{entries.length ? `No ${filterLabel.toLowerCase()} ${kindName(kind, true)}.` : `Your ${kindName(kind, true)} will appear here with their status, files and team feedback.`}</p>
             {filter !== "all" && entries.length > 0 && <button type="button" className={styles.emptyAction} onClick={() => setFilter("all")}>Show all {kindName(kind, true)}</button>}
           </div>}
         </section>
       </div>
-      {paneOpen && <aside ref={asideRef} id="studio-inspector" className={styles.panel} data-closing={closing ? "" : undefined} aria-labelledby="studio-inspector-title" onTransitionEnd={finishClosing}>{inspector}</aside>}
+      {paneOpen && <aside ref={asideRef} id="studio-inspector" data-inspector-scroll="" className={styles.panel} data-closing={closing ? "" : undefined} aria-labelledby="studio-inspector-title" onTransitionEnd={finishClosing}>{inspector}</aside>}
     </div>
     {/* Dismissing the sheet (drag, Escape, backdrop) never discards typing: with unsaved edits the release stays selected. */}
     {!wide && <Sheet open={sheetOpen} bodyRef={sheetBodyRef} onClose={() => { setSheetOpen(false); if (!dirtyRef.current) { setSelectedKey(null); setEdit(null); } }}>{selected && inspector}</Sheet>}
@@ -241,7 +247,9 @@ function StatePill({ state }: { state: Pick<ListingState, "label" | "tone"> }) {
   return <span className={styles.pill} data-tone={state.tone}>{state.label}</span>;
 }
 
-function StudioCard({ item, producer, selected, onDetails, onEdit }: { item: StudioItem; producer: { displayName: string; username: string }; selected: boolean; onDetails: (trigger: HTMLElement) => void; onEdit: (trigger: HTMLElement) => void }) {
+type MenuEntry = { label: string; icon: React.ReactNode } & ({ onSelect: (trigger: HTMLElement) => void } | { href: string });
+
+function StudioCard({ item, producer, selected, menuOpen, setMenuKey, onDetails, onEdit }: { item: StudioItem; producer: { displayName: string; username: string }; selected: boolean; menuOpen: boolean; setMenuKey: (key: string | null) => void; onDetails: (trigger: HTMLElement) => void; onEdit: (trigger: HTMLElement) => void }) {
   const { currentTrack, isPlaying, setTrack, toggle } = useAudioPlayer();
   const playing = currentTrack?.listingId === item.id && isPlaying;
   const pack = item.kind === "SOUND_PACK";
@@ -250,6 +258,11 @@ function StudioCard({ item, producer, selected, onDetails, onEdit }: { item: Stu
     if (currentTrack?.listingId === item.id) { toggle(); return; }
     setTrack(cardTrack({ id: item.id, kind: item.kind, title: item.title, coverArt: item.coverArt, previewUrl: item.previewUrl, genre: item.genre, bpm: item.bpm, musicalKey: item.musicalKey, plays: item.plays, producer, licensePlans: item.plans }, false));
   }
+  const entries: MenuEntry[] = [
+    { label: "Show details", icon: <Info size={16} aria-hidden="true" />, onSelect: onDetails },
+    ...(item.editable ? [{ label: "Edit details", icon: <PencilLine size={16} aria-hidden="true" />, onSelect: onEdit }] : []),
+    ...(item.publicHref ? [{ label: "View listing", icon: <ArrowUpRight size={16} aria-hidden="true" />, href: item.publicHref }] : []),
+  ];
   return <article className={styles.card} data-selected={selected ? "" : undefined} aria-labelledby={`card-${item.id}`}>
     <div className={`${styles.cardArt} card-art`}>
       <img src={item.coverArt} alt="" width={320} height={320} loading="lazy" />
@@ -258,31 +271,60 @@ function StudioCard({ item, producer, selected, onDetails, onEdit }: { item: Stu
     <div className={styles.cardBody}>
       <h3 id={`card-${item.id}`} className={styles.cardTitle}>{item.title}</h3>
       {meta && <p className={styles.cardMeta}>{meta}</p>}
-      <div className={styles.cardFoot}><StatePill state={item.state} /></div>
-      <div className={styles.cardActions}>
-        <button type="button" className={styles.cardAction} aria-pressed={selected} aria-label={`Details: ${item.title}`} aria-controls="studio-inspector" onClick={(event) => onDetails(event.currentTarget)}>Details</button>
-        {item.editable && <button type="button" className={styles.cardAction} aria-label={`Edit info: ${item.title}`} onClick={(event) => onEdit(event.currentTarget)}>Edit</button>}
-        {item.publicHref && <Link href={item.publicHref} className={styles.cardAction} aria-label={`View listing: ${item.title}`}>View<ArrowUpRight size={14} aria-hidden="true" /></Link>}
-      </div>
+      <div className={styles.cardFoot}><StatePill state={item.state} /><CardMenu id={item.id} title={item.title} open={menuOpen} setMenuKey={setMenuKey} entries={entries} /></div>
     </div>
   </article>;
 }
 
-function DraftCard({ draft, selected, onDetails }: { draft: UploadDraftSummary; selected: boolean; onDetails: (trigger: HTMLElement) => void }) {
+function DraftCard({ draft, selected, menuOpen, setMenuKey, onDetails }: { draft: UploadDraftSummary; selected: boolean; menuOpen: boolean; setMenuKey: (key: string | null) => void; onDetails: (trigger: HTMLElement) => void }) {
   const title = draftTitle(draft);
   const files = draft.progress.steps[0].done ? "Files added" : "Files missing";
+  const entries: MenuEntry[] = [
+    { label: "Show details", icon: <Info size={16} aria-hidden="true" />, onSelect: onDetails },
+    { label: "Continue upload", icon: <Upload size={16} aria-hidden="true" />, href: "/dashboard/upload" },
+  ];
   return <article className={styles.card} data-selected={selected ? "" : undefined} aria-labelledby="card-upload-draft">
     <div className={styles.cardArt}><img src={draft.art} alt="" width={320} height={320} /></div>
     <div className={styles.cardBody}>
       <h3 id="card-upload-draft" className={styles.cardTitle}>{title}</h3>
       <p className={styles.cardMeta}>Unfinished upload · {files}</p>
-      <div className={styles.cardFoot}><StatePill state={{ label: "Draft", tone: "neutral" }} /></div>
-      <div className={styles.cardActions}>
-        <button type="button" className={styles.cardAction} aria-pressed={selected} aria-label={`Details: ${title}`} aria-controls="studio-inspector" onClick={(event) => onDetails(event.currentTarget)}>Details</button>
-        <Link href="/dashboard/upload" className={styles.cardAction} data-primary="" aria-label={`Continue upload: ${title}`}>Continue</Link>
-      </div>
+      <div className={styles.cardFoot}><StatePill state={{ label: "Draft", tone: "neutral" }} /><CardMenu id={DRAFT_KEY} title={title} open={menuOpen} setMenuKey={setMenuKey} entries={entries} /></div>
     </div>
   </article>;
+}
+
+/**
+ * The card's actions in one place: a ⋯ button whose menu grows from the button (anchored origin) and reverses smoothly if
+ * closed mid-way. Arrow keys move through items, Escape and outside clicks close it, and focus returns to the button.
+ */
+function CardMenu({ id, title, open, setMenuKey, entries }: { id: string; title: string; open: boolean; setMenuKey: (key: string | null) => void; entries: MenuEntry[] }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!wrap.current?.contains(event.target as Node)) setMenuKey(null); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); setMenuKey(null); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", outside);
+    // Capture phase: this Escape closes only the menu, before the details pane hears it.
+    document.addEventListener("keydown", escape, true);
+    wrap.current?.querySelector<HTMLElement>("[role='menuitem']")?.focus();
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape, true); };
+  }, [open, setMenuKey]);
+  function keys(event: React.KeyboardEvent) {
+    const items = [...(wrap.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])];
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === "ArrowDown" ? (index + 1) % items.length : event.key === "ArrowUp" ? (index - 1 + items.length) % items.length : event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : -1;
+    if (next >= 0) { event.preventDefault(); items[next]?.focus(); }
+    if (event.key === "Tab") setMenuKey(null);
+  }
+  return <div className={styles.menuWrap} ref={wrap}>
+    <button ref={trigger} type="button" className={styles.menuButton} aria-haspopup="menu" aria-expanded={open} aria-controls={`menu-${id}`} aria-label={`More for ${title}`} onClick={() => setMenuKey(open ? null : id)}><Ellipsis size={20} aria-hidden="true" /></button>
+    <div id={`menu-${id}`} role="menu" aria-label={title} className={styles.menu} data-open={open ? "" : undefined} onKeyDown={keys}>
+      {entries.map((entry) => "href" in entry
+        ? <Link key={entry.label} role="menuitem" href={entry.href} className={styles.menuItem} onClick={() => setMenuKey(null)}>{entry.icon}{entry.label}</Link>
+        : <button key={entry.label} type="button" role="menuitem" className={styles.menuItem} onClick={() => { setMenuKey(null); if (trigger.current) entry.onSelect(trigger.current); }}>{entry.icon}{entry.label}</button>)}
+    </div>
+  </div>;
 }
 
 type InspectorProps = {
@@ -297,75 +339,98 @@ function Inspector(props: InspectorProps) {
   return entry.type === "draft" ? <DraftInspector key={entry.key} draft={entry.draft} onClose={props.onClose} /> : <ListingInspector key={entry.key} item={entry.item} {...props} />;
 }
 
-function InspectorTop({ label, onClose }: { label: string; onClose: () => void }) {
-  return <div className={styles.inspectorTop}>
-    <p className={styles.inspectorLabel}>{label}</p>
+/**
+ * Apple's large-title pattern: the big title sits under the artwork; once it scrolls under the pinned bar, the bar shows
+ * the name instead of its label, so the pane always says what it is showing.
+ */
+function useCollapsedTitle() {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const title = titleRef.current;
+    const root = title?.closest<HTMLElement>("[data-inspector-scroll]");
+    if (!title || !root) return;
+    const observer = new IntersectionObserver(([entry]) => setCollapsed(!entry.isIntersecting), { root, rootMargin: "-56px 0px 0px 0px" });
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, []);
+  return [titleRef, collapsed] as const;
+}
+
+function InspectorBar({ label, title, collapsed, onClose }: { label: string; title: string; collapsed: boolean; onClose: () => void }) {
+  return <div className={styles.inspectorBar} data-collapsed={collapsed ? "" : undefined}>
+    <div className={styles.barText}>
+      <p className={styles.barLabel} aria-hidden={collapsed}>{label}</p>
+      <p className={styles.barTitle} aria-hidden={!collapsed}>{title}</p>
+    </div>
     <button type="button" className={styles.inspectorClose} onClick={onClose} aria-label="Close details" title="Close"><X size={18} aria-hidden="true" /></button>
   </div>;
 }
 
 function ListingInspector({ item, edit, errors, dirty, saved, onClose, onEdit, onChange, onBlur, onSave, onCancel, onCopy }: InspectorProps & { item: StudioItem }) {
+  const [titleRef, collapsed] = useCollapsedTitle();
   const editing = edit?.id === item.id;
   const required = item.checklist.filter((entry) => !entry.optional);
   const optional = item.checklist.filter((entry) => entry.optional);
   const missingRequired = required.some((entry) => !entry.done);
   const attention = item.state.tone === "warning" || item.state.tone === "danger";
+  const pack = item.kind === "SOUND_PACK";
+  const facts = [pack ? "Sound pack" : "Beat", item.genre, pack ? (item.sampleCount ? `${item.sampleCount} sounds` : null) : item.bpm ? `${item.bpm} BPM` : null].filter(Boolean).join(" · ");
   return <div className={styles.inspector}>
-    <div className={styles.inspectorHead}>
-      <InspectorTop label="Listing details" onClose={onClose} />
-      <div className={styles.identity}>
-        <img src={item.coverArt} alt="" width={56} height={56} />
-        <div className="min-w-0">
-          <h2 id="studio-inspector-title" className={styles.identityTitle}>{item.title}</h2>
-          <p className={styles.identityMeta}><StatePill state={item.state} /><span>{item.kind === "SOUND_PACK" ? "Sound pack" : "Beat"}</span></p>
+    <InspectorBar label="Listing details" title={item.title} collapsed={collapsed} onClose={onClose} />
+    <div className={styles.inspectorBody}>
+      <div>
+        <img src={item.coverArt} alt="" className={styles.inspectorArt} width={352} height={352} />
+        <h2 ref={titleRef} id="studio-inspector-title" className={styles.inspectorTitle}>{item.title}</h2>
+        <p className={styles.inspectorMeta}><StatePill state={item.state} /><span>{facts}</span></p>
+        <div className={styles.inspectorActions}>
+          {item.editable && <button type="button" className={styles.actionPrimary} disabled={editing} onClick={() => onEdit(item.id)}><PencilLine size={16} aria-hidden="true" />{editing ? "Editing" : "Edit info"}</button>}
+          {item.publicHref && <Link href={item.publicHref} className={styles.actionSecondary}>View listing<ArrowUpRight size={16} aria-hidden="true" /></Link>}
+          {item.publicHref && <button type="button" className={styles.actionIcon} onClick={() => onCopy(item)} aria-label="Copy listing link" title="Copy link"><Link2 size={16} aria-hidden="true" /></button>}
         </div>
       </div>
-      <div className={styles.inspectorActions}>
-        {item.editable && <button type="button" className={styles.actionPrimary} disabled={editing} onClick={() => onEdit(item.id)}><PencilLine size={16} aria-hidden="true" />{editing ? "Editing" : "Edit info"}</button>}
-        {item.publicHref && <Link href={item.publicHref} className={styles.actionSecondary}>View listing<ArrowUpRight size={16} aria-hidden="true" /></Link>}
-        {item.publicHref && <button type="button" className={styles.actionIcon} onClick={() => onCopy(item)} aria-label="Copy listing link" title="Copy link"><Link2 size={16} aria-hidden="true" /></button>}
+
+      {saved === item.id && !editing && <div role="status" className={styles.alertSuccess}><CircleCheck size={18} aria-hidden="true" /><p><span className={styles.alertTitle}>Changes saved.</span> Your listing keeps its visibility.</p></div>}
+      {editing && edit && <EditListingForm edit={edit} errors={errors} dirty={dirty} onChange={onChange} onBlur={onBlur} onSave={onSave} onCancel={onCancel} />}
+
+      {attention && <section className={styles.notice} data-tone={item.state.tone} aria-labelledby="inspector-status"><h3 id="inspector-status" className={styles.cardHeading}>{item.state.label}</h3><p>{item.state.detail}</p></section>}
+      {item.reviewFeedback && <section className={styles.notice} data-tone="feedback" aria-labelledby="inspector-feedback"><h3 id="inspector-feedback" className={styles.cardHeading}>Team feedback</h3><p>{item.reviewFeedback}</p></section>}
+
+      <section className={styles.paneCard} aria-labelledby="inspector-required">
+        <h3 id="inspector-required" className={styles.cardHeading}>Required to publish</h3>
+        <FileList entries={required} />
+        <p className={styles.cardText} data-tone={missingRequired ? "warning" : undefined}>{missingRequired ? "A required file is missing. Files are fixed once published, so the team adds it for you." : "All required files are in."}</p>
+        {missingRequired && <Link href="/contact" className={styles.inlineLink}>Contact the team</Link>}
+      </section>
+
+      {optional.length > 0 && <section className={styles.paneCard} aria-labelledby="inspector-optional">
+        <h3 id="inspector-optional" className={styles.cardHeading}>Optional licence upgrades</h3>
+        <FileList entries={optional} />
+        <p className={styles.cardText}>Not needed to sell. A WAV adds a Premium licence; stems add Exclusive.</p>
+        {optional.some((entry) => !entry.done) && <Link href="/contact" className={styles.inlineLink}>Add upgrade files</Link>}
+      </section>}
+
+      <div className={`${styles.paneCard} ${styles.disclosures}`}>
+        {!attention && <Disclosure title="Visibility" summary={item.state.label}><p>{item.state.detail}</p></Disclosure>}
+        <Disclosure title="Licences and plays" summary={`${item.plans.length} ${item.plans.length === 1 ? "licence" : "licences"} · ${item.plays.toLocaleString("en-IN")} plays`}>
+          <dl className={styles.facts}>
+            {item.plans.map((plan) => <div key={plan.type}><dt>{plan.label}</dt><dd>{formatPrice(plan.price)}</dd></div>)}
+            <div><dt>Plays</dt><dd>{item.plays.toLocaleString("en-IN")}</dd></div>
+          </dl>
+        </Disclosure>
+        {item.suggestions.length > 0 && <Disclosure title="Improve placement" summary={`${item.suggestions.length} ${item.suggestions.length === 1 ? "tip" : "tips"}`}>
+          <ul className={styles.tips}>{item.suggestions.map((tip) => <li key={tip}>{tip}</li>)}</ul>
+          <p>Marketplace ranking favours complete files and accurate details. Scores stay internal.</p>
+        </Disclosure>}
+        <Disclosure title="Rights" summary={item.state.group === "published" ? "Declared" : item.state.label}><p>{item.rightsNote} Only upload files you have the rights to.</p></Disclosure>
       </div>
+      <HelpCard />
     </div>
-
-    {saved === item.id && !editing && <div role="status" className={styles.alertSuccess}><CircleCheck size={18} aria-hidden="true" /><p><span className={styles.alertTitle}>Changes saved.</span> Your listing keeps its visibility.</p></div>}
-    {editing && edit && <EditListingForm edit={edit} errors={errors} dirty={dirty} onChange={onChange} onBlur={onBlur} onSave={onSave} onCancel={onCancel} />}
-
-    {attention && <section className={styles.notice} data-tone={item.state.tone} aria-labelledby="inspector-status"><h3 id="inspector-status" className={styles.panelHeading}>{item.state.label}</h3><p>{item.state.detail}</p></section>}
-    {item.reviewFeedback && <section className={styles.notice} data-tone="feedback" aria-labelledby="inspector-feedback"><h3 id="inspector-feedback" className={styles.panelHeading}>Team feedback</h3><p>{item.reviewFeedback}</p></section>}
-
-    <section className={styles.panelSection} aria-labelledby="inspector-required">
-      <h3 id="inspector-required" className={styles.panelHeading}>Required to publish</h3>
-      <FileList entries={required} />
-      <p className={styles.panelText} data-tone={missingRequired ? "warning" : undefined}>{missingRequired ? "A required file is missing. Files are fixed once published, so the team adds it for you." : "All required files are in."}</p>
-      {missingRequired && <Link href="/contact" className={styles.inlineLink}>Contact the team</Link>}
-    </section>
-
-    {optional.length > 0 && <section className={styles.panelSection} aria-labelledby="inspector-optional">
-      <h3 id="inspector-optional" className={styles.panelHeading}>Optional licence upgrades</h3>
-      <FileList entries={optional} />
-      <p className={styles.panelText}>Not needed to sell. A WAV adds a Premium licence; stems add Exclusive.</p>
-      {optional.some((entry) => !entry.done) && <Link href="/contact" className={styles.inlineLink}>Add upgrade files</Link>}
-    </section>}
-
-    <div className={styles.disclosures}>
-      {!attention && <Disclosure title="Visibility" summary={item.state.label}><p>{item.state.detail}</p></Disclosure>}
-      <Disclosure title="Licences and plays" summary={`${item.plans.length} ${item.plans.length === 1 ? "licence" : "licences"} · ${item.plays.toLocaleString("en-IN")} plays`}>
-        <dl className={styles.facts}>
-          {item.plans.map((plan) => <div key={plan.type}><dt>{plan.label}</dt><dd>{formatPrice(plan.price)}</dd></div>)}
-          <div><dt>Plays</dt><dd>{item.plays.toLocaleString("en-IN")}</dd></div>
-        </dl>
-      </Disclosure>
-      {item.suggestions.length > 0 && <Disclosure title="Improve placement" summary={`${item.suggestions.length} ${item.suggestions.length === 1 ? "tip" : "tips"}`}>
-        <ul className={styles.tips}>{item.suggestions.map((tip) => <li key={tip}>{tip}</li>)}</ul>
-        <p>Marketplace ranking favours complete files and accurate details. Scores stay internal.</p>
-      </Disclosure>}
-      <Disclosure title="Rights" summary={item.state.group === "published" ? "Declared" : item.state.label}><p>{item.rightsNote} Only upload files you have the rights to.</p></Disclosure>
-    </div>
-    <HelpLine />
   </div>;
 }
 
 function DraftInspector({ draft, onClose }: { draft: UploadDraftSummary; onClose: () => void }) {
+  const [titleRef, collapsed] = useCollapsedTitle();
   const { progress, slots } = draft;
   const pack = progress.kind === "SOUND_PACK";
   const files: ChecklistItem[] = [
@@ -374,28 +439,26 @@ function DraftInspector({ draft, onClose }: { draft: UploadDraftSummary; onClose
     { id: "master", label: pack ? "Pack ZIP" : "Untagged MP3", done: slots.includes(pack ? "PACK" : "MP3"), optional: false },
   ];
   return <div className={styles.inspector}>
-    <div className={styles.inspectorHead}>
-      <InspectorTop label="Draft details" onClose={onClose} />
-      <div className={styles.identity}>
-        <img src={draft.art} alt="" width={56} height={56} />
-        <div className="min-w-0">
-          <h2 id="studio-inspector-title" className={styles.identityTitle}>{draftTitle(draft)}</h2>
-          <p className={styles.identityMeta}><StatePill state={{ label: "Draft", tone: "neutral" }} /><span>Unfinished upload</span></p>
-        </div>
+    <InspectorBar label="Draft details" title={draftTitle(draft)} collapsed={collapsed} onClose={onClose} />
+    <div className={styles.inspectorBody}>
+      <div>
+        <img src={draft.art} alt="" className={styles.inspectorArt} width={352} height={352} />
+        <h2 ref={titleRef} id="studio-inspector-title" className={styles.inspectorTitle}>{draftTitle(draft)}</h2>
+        <p className={styles.inspectorMeta}><StatePill state={{ label: "Draft", tone: "neutral" }} /><span>Unfinished upload</span></p>
+        <div className={styles.inspectorActions}><Link href="/dashboard/upload" className={styles.actionPrimary}>Continue upload</Link></div>
       </div>
-      <div className={styles.inspectorActions}><Link href="/dashboard/upload" className={styles.actionPrimary}>Continue upload</Link></div>
+      <section className={styles.paneCard} aria-labelledby="inspector-progress">
+        <h3 id="inspector-progress" className={styles.cardHeading}>Progress</h3>
+        <FileList entries={progress.steps.map((step) => ({ id: step.id, label: step.label, done: step.done, optional: false }))} />
+        <p className={styles.cardText}>{progress.message}</p>
+      </section>
+      <section className={styles.paneCard} aria-labelledby="inspector-draft-files">
+        <h3 id="inspector-draft-files" className={styles.cardHeading}>Required to publish</h3>
+        <FileList entries={files} />
+        <p className={styles.cardText}>Saved in this browser tab until you publish it or sign out.</p>
+      </section>
+      <HelpCard />
     </div>
-    <section className={styles.panelSection} aria-labelledby="inspector-progress">
-      <h3 id="inspector-progress" className={styles.panelHeading}>Progress</h3>
-      <FileList entries={progress.steps.map((step) => ({ id: step.id, label: step.label, done: step.done, optional: false }))} />
-      <p className={styles.panelText}>{progress.message}</p>
-    </section>
-    <section className={styles.panelSection} aria-labelledby="inspector-draft-files">
-      <h3 id="inspector-draft-files" className={styles.panelHeading}>Required to publish</h3>
-      <FileList entries={files} />
-      <p className={styles.panelText}>Saved in this browser tab until you publish it or sign out.</p>
-    </section>
-    <HelpLine />
   </div>;
 }
 
@@ -413,8 +476,12 @@ function Disclosure({ title, summary, children }: { title: string; summary: stri
   </details>;
 }
 
-function HelpLine() {
-  return <p className={styles.helpLine}>Need a hand? <Link href="/contact">Contact the team</Link></p>;
+function HelpCard() {
+  return <section className={`${styles.paneCard} ${styles.helpCard}`} aria-labelledby="inspector-help">
+    <h3 id="inspector-help" className={styles.helpTitle}>Need a hand?</h3>
+    <p className={styles.cardText}>Questions about files, rights or payouts go to the team.</p>
+    <Link href="/contact" className={styles.inlineLink}>Contact the team</Link>
+  </section>;
 }
 
 /** Losing typed work is destructive, so it is the one place the studio asks for confirmation. */
@@ -485,6 +552,6 @@ function Sheet({ open, onClose, bodyRef, children }: { open: boolean; onClose: (
     <div className={styles.sheetGrab} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <span className={styles.grabber} aria-hidden="true" />
     </div>
-    <div ref={bodyRef} className={styles.sheetBody}>{children}</div>
+    <div ref={bodyRef} data-inspector-scroll="" className={styles.sheetBody}>{children}</div>
   </dialog>;
 }

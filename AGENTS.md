@@ -41,8 +41,9 @@
 - Header (`Navbar.tsx`): signed in, it shows "View storefront ↗" (approved producers, new tab) and an account button (avatar +
   name) opening the account menu (Creator studio, Upload, Saved sounds, Profile settings, Sign out); phones keep the menu icon,
   since that one menu also holds Beats and Sound packs. The session carries `displayName`, `profileImage` and `producerStatus`, read in the jwt callback (`src/lib/auth.ts`).
-- Creator studio (`src/app/dashboard/`): no sidebar; `FooterSwitch` swaps in the compact `StudioFooter`. `StudioDashboard.tsx` shows
-  details only for a chosen release: a pane that slides in on the right at >=1200 px (X button or Escape closes it, sliding out) or
+- Creator studio (`src/app/dashboard/`): no sidebar, the same site footer as every page. Toolbar: one filter `<select>` (left) and the
+  homepage-style Beats / Sound packs pills (right). Card actions live in a ⋯ menu (`CardMenu`). The next-step card (`StudioHero`) is
+  the orange "signature" panel. `StudioDashboard.tsx` shows details only for a chosen release: a pane that slides in on the right at >=1200 px (X button or Escape closes it, sliding out) or
   a bottom sheet below, never both. Editing state (`EditState` in `EditListingForm.tsx`) lives in the dashboard, with an
   unsaved-changes guard for selection changes, closing, links and unload. Rules (listing state/groups incl. Drafts, required vs
   optional files, edit validation, draft progress) are pure in `src/lib/studio.ts` (tested). `useUploadDraft` reads the browser
