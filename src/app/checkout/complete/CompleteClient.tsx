@@ -40,11 +40,11 @@ export default function CompleteClient({ orderId, summary }: { orderId: string; 
   const back = summary?.listingHref ?? "/beats";
   const view = {
     checking: { tone: "progress", icon: <Loader2 className="animate-spin" />, title: "Confirming your payment", text: "This usually takes a few seconds. Please keep this page open." },
-    paid: { tone: "success", icon: <Check strokeWidth={3} />, title: "You're licensed", text: "Your files and licence agreement are ready in your library, whenever you need them." },
-    pending: { tone: "progress", icon: stalled ? <Clock /> : <Loader2 className="animate-spin" />, title: stalled ? "Still waiting for your bank" : "Waiting for Cashfree to confirm", text: stalled ? "Some UPI and net-banking payments take longer. You can safely leave: your licence appears in your library as soon as the payment is confirmed." : "Some payments take a minute or two. You can leave this page: your licence appears in your library as soon as Cashfree confirms the payment." },
+    paid: { tone: "success", icon: <Check strokeWidth={3} />, title: "You're licensed", text: "Your files and licence agreement are in your library." },
+    pending: { tone: "progress", icon: stalled ? <Clock /> : <Loader2 className="animate-spin" />, title: stalled ? "Still waiting for your bank" : "Waiting for Cashfree to confirm", text: stalled ? "Some bank payments take longer. You can leave: your licence appears in your library once it's confirmed." : "This can take a minute. You can leave: your licence appears in your library once it's confirmed." },
     failed: { tone: "error", icon: <CircleAlert />, title: "Payment didn't go through", text: "No licence was issued. If money left your account, it is returned automatically, usually within 5–7 business days." },
-    cancelled: { tone: "neutral", icon: <RotateCcw />, title: "This order closed before payment finished", text: "For example, the exclusive was sold to someone else or you started a newer checkout. If you paid for this order, the full amount is refunded to your original payment method." },
-    refunded: { tone: "neutral", icon: <RotateCcw />, title: "This order was refunded", text: "The full amount has gone back to your original payment method, and the licence is no longer active." },
+    cancelled: { tone: "neutral", icon: <RotateCcw />, title: "This order closed before payment finished", text: "If you paid for it, the full amount is refunded to your original payment method." },
+    refunded: { tone: "neutral", icon: <RotateCcw />, title: "This order was refunded", text: "The full amount has gone back to your original payment method." },
     missing: { tone: "neutral", icon: <CircleAlert />, title: "We couldn't find that order", text: "If you were charged, your licence appears in your library once Cashfree confirms the payment." },
   }[state];
 
@@ -87,6 +87,5 @@ export default function CompleteClient({ orderId, summary }: { orderId: string; 
         </>}
       </div>
     </section>
-    {state !== "paid" && <p className={styles.footnote}>Need help? Quote your licence ID when you <Link href="/contact">contact Soundfuel</Link>.</p>}
   </div>;
 }

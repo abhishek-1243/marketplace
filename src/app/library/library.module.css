@@ -21,13 +21,13 @@
 .info { min-width: 0; }
 .title { overflow: hidden; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }
 .meta { margin-top: .125rem; color: rgb(var(--secondary)); font-size: .875rem; }
-.facts { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-top: .5rem; color: rgb(var(--secondary)); font-size: .8125rem; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-top: .5rem; color: rgb(var(--secondary)); font-size: .875rem; }
 .badge { padding: .125rem .5rem; border-radius: .375rem; background: rgb(var(--accent) / .14); color: rgb(var(--accent)); font-weight: 600; }
 .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
 .actions { display: grid; justify-items: end; gap: .5rem; }
 .files, .docs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
 .file { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; background: rgb(var(--foreground)); color: rgb(var(--canvas)); font-size: .875rem; font-weight: 700; transition: background-color 150ms ease, transform 100ms ease-out; }
-.doc { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding: 0 .75rem; border-radius: 999px; color: rgb(var(--secondary)); font-size: .8125rem; font-weight: 600; transition: background-color 150ms ease, color 150ms ease; }
+.doc { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding: 0 .75rem; border-radius: 999px; color: rgb(var(--secondary)); font-size: .875rem; font-weight: 600; transition: background-color 150ms ease, color 150ms ease; }
 .file:active, .doc:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { .file:hover { background: rgb(var(--foreground) / .86); } .doc:hover { background: rgb(var(--foreground) / .08); color: rgb(var(--foreground)); } }
 @media (max-width: 719px) {

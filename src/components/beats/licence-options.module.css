@@ -11,9 +11,9 @@ li[data-exclusive] .card { background: linear-gradient(160deg, rgb(var(--accent)
 .card:focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 3px; }
 .name { color: rgb(var(--secondary)); font-size: .9375rem; font-weight: 600; }
 .price { margin-top: .25rem; font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.meta { margin-top: .375rem; color: rgb(var(--secondary)); font-size: .8125rem; white-space: pre-wrap; }
+.meta { margin-top: .375rem; color: rgb(var(--secondary)); font-size: .875rem; white-space: pre-wrap; }
 .highlights { display: grid; gap: .375rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgb(var(--line)); }
-.highlights li { display: flex; align-items: flex-start; gap: .5rem; font-size: .875rem; line-height: 1.4; }
+.highlights li { display: flex; align-items: flex-start; gap: .5rem; font-size: .9375rem; line-height: 1.4; }
 .highlights svg { flex-shrink: 0; margin-top: .125rem; color: rgb(var(--accent)); }
 .cta { display: inline-flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: 1.25rem; color: rgb(var(--accent)); font-size: .9375rem; font-weight: 700; }
 .cta svg { transition: transform 200ms var(--ease-out); }

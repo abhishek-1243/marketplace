@@ -33,7 +33,6 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   return <div className="site-shell py-8">
     <nav className={styles.kinds} aria-label="Library product type"><Link href="/library?kind=BEAT" className={styles.kind} aria-current={kind === "BEAT" ? "page" : undefined}>Beats</Link><Link href="/library?kind=SOUND_PACK" className={styles.kind} aria-current={kind === "SOUND_PACK" ? "page" : undefined}>Sound packs</Link></nav>
     <h1 className={styles.heading}>Your licensed {label}</h1>
-    <p className={styles.sub}>Download your files, licence agreements and receipts any time.</p>
     {rows.length ? <div className={styles.list}>{rows}</div> : <p className={styles.empty}>No licensed {label} yet. <Link href={kind === "BEAT" ? "/beats" : "/sound-packs"}>Browse {label}</Link></p>}
     <h2 className={styles.heading}>Saved {label}</h2>
     {favorites.length ? <div className={styles.saved}><HomeBeats beats={favorites.map(({ listing }) => serializeCatalogItem(listing))} /></div> : <p className={styles.sub}>Save {label} you like to find them here.</p>}

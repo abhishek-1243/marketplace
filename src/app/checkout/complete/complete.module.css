@@ -22,7 +22,7 @@
 /* The licence and producer always stay readable: this line wraps rather than truncating. */
 .orderMeta { margin-top: .125rem; color: rgb(var(--secondary)); font-size: .875rem; line-height: 1.35; overflow-wrap: anywhere; }
 .amount { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.reference { margin-top: .75rem; color: rgb(var(--secondary)); font-size: .8125rem; }
+.reference { margin-top: .75rem; color: rgb(var(--secondary)); font-size: .875rem; }
 .reference span { color: rgb(var(--foreground)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
 
 .actions { display: grid; justify-items: center; gap: .75rem; width: 100%; margin-top: 1.75rem; }
@@ -33,8 +33,6 @@
 .links a { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.5rem; padding: 0 .875rem; border-radius: 999px; background: rgb(var(--foreground) / .07); color: rgb(var(--foreground)); font-size: .875rem; font-weight: 600; transition: background-color 150ms ease, transform 100ms ease-out; }
 .links a:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { .secondary:hover { background: rgb(var(--foreground) / .08); } .links a:hover { background: rgb(var(--foreground) / .13); } }
-.footnote { margin-top: 1rem; color: rgb(var(--secondary)); font-size: .8125rem; text-align: center; }
-.footnote a { color: rgb(var(--foreground)); text-decoration: underline; text-underline-offset: .2em; }
 
 @media (prefers-reduced-motion: reduce) {
   .card { animation: fade 160ms ease both; }

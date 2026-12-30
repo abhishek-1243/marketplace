@@ -91,7 +91,7 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
     {paymentsEnabled && <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />}
     <div className={styles.top}>
       <Link href={beat.href} className={styles.back}><ChevronLeft size={16} aria-hidden="true" />{beat.title}</Link>
-      {sandbox && <span className={styles.sandbox} role="status">Sandbox · test payments only, no real money moves</span>}
+      {sandbox && <span className={styles.sandbox} role="status">Sandbox: test payments only</span>}
     </div>
 
     <ol className={styles.steps} aria-label="Checkout progress">
@@ -113,7 +113,6 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
 
         <div key={step} className={styles.stepBody}>
           {step === "license" && <>
-            <p className={styles.lead}>You&apos;ll see the full licence agreement before you pay.</p>
             <fieldset className={styles.plans}>
               <legend className="sr-only">Licence options</legend>
               {beat.licensePlans.map((plan) => {
@@ -138,7 +137,6 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
           </>}
 
           {step === "agreement" && selectedPlan && <>
-            <p className={styles.lead}>Here&apos;s what your {licenceName(selectedPlan.type).toLowerCase()} lets you do. The agreement below is the legal version.</p>
             <dl className={styles.rights}>{rightsSummary(selectedPlan).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             {quote && <section className={styles.doc} aria-labelledby="agreement-title">
               <div className={styles.docBar}>
@@ -150,9 +148,9 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
             {quote && <details className={styles.details}><summary>Agreement details</summary><p>This quote is held until {new Date(quote.expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Agreement fingerprint: <span className={styles.hash}>{quote.hash}</span></p></details>}
             {paymentsEnabled && quote && <label className={styles.accept} data-checked={agreed ? "" : undefined}>
               <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-              <span><span className={styles.acceptTitle}>I accept this licence agreement</span><span className={styles.acceptNote}>We keep your acceptance, IP address, the agreement version and the payment record as proof of your licence.</span></span>
+              <span><span className={styles.acceptTitle}>I accept this licence agreement</span><span className={styles.acceptNote}>Saved with your order as proof of your licence.</span></span>
             </label>}
-            <p className={styles.links}>Also see our <Link href="/legal/terms" target="_blank">Terms</Link>, <Link href="/legal/refunds" target="_blank">Refunds</Link> and <Link href="/legal/delivery" target="_blank">Delivery</Link> policies.</p>
+            <p className={styles.links}><Link href="/legal/terms" target="_blank">Terms</Link> · <Link href="/legal/refunds" target="_blank">Refunds</Link> · <Link href="/legal/delivery" target="_blank">Delivery</Link></p>
             <div className={styles.actions}>
               <button type="button" className={`soundfuel-button ${styles.primary}`} onClick={() => paymentsEnabled && agreed && setStep("payment")} disabled={!paymentsEnabled || !agreed || !quote}>{paymentsEnabled ? <>Continue to payment<ArrowRight size={18} aria-hidden="true" /></> : "Payments unavailable"}</button>
               <button type="button" className={styles.secondary} onClick={() => setStep("license")}>Change licence</button>
@@ -160,7 +158,7 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
           </>}
 
           {step === "payment" && selectedPlan && <>
-            <p className={styles.lead}>You&apos;ll finish on Cashfree&apos;s secure page, then come straight back here.</p>
+            <p className={styles.lead}>You&apos;ll pay on Cashfree&apos;s secure page, then come straight back.</p>
             <div className={styles.field}>
               <label htmlFor="checkout-mobile" className={styles.label}>Mobile number</label>
               <p id="checkout-mobile-help" className={styles.help}>Required by Cashfree to process your payment. Saved for future checkouts.</p>
@@ -181,7 +179,6 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
               </button>
               <button type="button" className={styles.secondary} onClick={() => setStep("agreement")} disabled={loading}>Back to agreement</button>
             </div>
-            <p className={styles.fine}>Soundfuel never sees or stores your card, UPI or bank details. Your files unlock in your library as soon as Cashfree confirms the payment.</p>
           </>}
         </div>
       </main>
@@ -200,8 +197,7 @@ function Summary({ beat, plan }: { beat: Beat; plan: Plan | null }) {
       <div><dt>Fees</dt><dd>None</dd></div>
       <div className={styles.total}><dt>Total</dt><dd>{plan ? formatPrice(plan.price) : "—"}</dd></div>
     </dl>
-    <p className={styles.assurance}><ShieldCheck size={16} aria-hidden="true" />Paid securely through Cashfree. Files unlock in your library right after.</p>
-    <p className={styles.helpLine}>Questions? <Link href="/contact">Contact Soundfuel</Link></p>
+    <p className={styles.assurance}><ShieldCheck size={16} aria-hidden="true" />Secure payment by Cashfree</p>
   </aside>;
 }
 

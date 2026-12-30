@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, CircleAlert, FileText, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleAlert, FileText, Loader2, LockKeyhole } from "lucide-react";
 import { COMMERCE_TERMS_VERSION } from "@/lib/commerce-policy";
 import { checkoutReturnPath } from "@/lib/account-terms";
 import styles from "@/components/account/account-flow.module.css";
@@ -25,8 +25,7 @@ export default function AcceptanceForm({ returnTo }: { returnTo: string }) {
     } catch (e) { setError(e instanceof Error ? e.message : "Please try again"); setBusy(false); }
   }}>
     <section className={styles.section} aria-labelledby="account-terms-title">
-      <div className={styles.sectionHeading}><h2 id="account-terms-title">Review account terms</h2><span className={styles.private}><ShieldCheck size={13} />Your choice</span></div>
-      <p className={styles.hint}>Take a moment to review. Both documents open in a new tab, so you won’t lose your place.</p>
+      <div className={styles.sectionHeading}><h2 id="account-terms-title">Account terms</h2></div>
       <div className={styles.documentList}>
         <Link href="/legal/terms" target="_blank" rel="noopener noreferrer" className={styles.documentLink} aria-label="Terms of Service (opens in a new tab)"><span className={styles.documentMain}><FileText size={20} /><span><strong>Terms of Service</strong><small>How buying and using Soundfuel works.</small></span></span><ArrowUpRight size={16} /></Link>
         <Link href="/legal/privacy" target="_blank" rel="noopener noreferrer" className={styles.documentLink} aria-label="Privacy Policy (opens in a new tab)"><span className={styles.documentMain}><LockKeyhole size={20} /><span><strong>Privacy Policy</strong><small>Your information, your rights and your choices.</small></span></span><ArrowUpRight size={16} /></Link>

@@ -65,6 +65,9 @@
 .accountName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avatar { display: inline-grid; flex-shrink: 0; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: 50%; object-fit: cover; background: rgb(var(--raised)); color: rgb(var(--foreground)); font-size: .875rem; font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in oklab, rgb(var(--foreground)) 12%, transparent); }
 .avatarLarge { width: 2.75rem; height: 2.75rem; font-size: 1.0625rem; }
+/* The animated header avatar is inline SVG: the wrapper clips it to the same circle as the image version. */
+span.avatar { overflow: hidden; }
+span.avatar > svg { display: block; width: 100%; height: 100%; }
 /* The account menu hangs from the right edge of its trigger and grows from that corner. */
 .popover.accountMenu { min-width: 16rem; transform-origin: top right; }
 @supports (position-area: block-end) { .popover.accountMenu { position-area: block-end span-inline-start; position-try-fallbacks: none; } }

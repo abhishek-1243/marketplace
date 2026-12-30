@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Headphones } from "lucide-react";
 import AcceptanceForm from "./AcceptanceForm";
-import FlowSteps from "@/components/account/FlowSteps";
 import styles from "@/components/account/account-flow.module.css";
 
 export default function AccountTermsView({ returnTo }: { returnTo: string }) {
@@ -11,8 +10,7 @@ export default function AccountTermsView({ returnTo }: { returnTo: string }) {
       <div className={styles.sidebar}>
         <p className={styles.eyebrow}><Headphones size={13} />Before you continue</p>
         <h1 className={styles.title}>A quick check.<br />Then back to music.</h1>
-        <p className={styles.description}>We’ve updated our account terms. Review the current documents and carry on with your purchase.</p>
-        <FlowSteps steps={[{ title: "Account terms", description: "Review and accept the current Terms and Privacy Policy." }, { title: "Your licence", description: "Read the agreement for the sound you choose." }, { title: "Make it yours", description: "Pay securely, then find your files in your library." }]} />
+        <p className={styles.description}>We’ve updated our terms. Accept them to continue your purchase.</p>
       </div>
       <AcceptanceForm returnTo={returnTo} />
     </div>

@@ -10,6 +10,11 @@ import { clearUploadDraft } from "@/lib/upload-draft";
 import { currentPath, useSignIn } from "@/store/sign-in";
 import Brand from "./Brand";
 import styles from "./chrome.module.css";
+import { avatarSeed, generatedAvatar } from "@/lib/user-avatar";
+// The header avatar's idle motion is pure CSS from blobatar; nothing animates without this stylesheet.
+// `blobatar/react` is the same component as `@blobatar/react` (it re-exports it); kept until blobatar v3, and we pin 2.7.0.
+import { Blobatar } from "blobatar/react";
+import "blobatar/motion.css";
 
 // Sorted links jump to the "All beats/packs" list (#all-results) with that sort applied; #featured is the Selects rail.
 const mostPlayed = (base: string) => ({ label: "Most played", href: `${base}?sort=popular#all-results`, Icon: TrendingUp });
@@ -23,10 +28,15 @@ const signOutAndForget = () => { clearUploadDraft(); void signOut(); };
 
 const supportsPopover = () => typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
 
-/** Profile photo, or the first letter of the name on a neutral disc. Decorative: the name is always shown beside it. */
-function Avatar({ src, name, size }: { src?: string | null; name: string; size: "small" | "large" }) {
+/**
+ * The header button always shows the account's generated avatar, animated (idle breathe, bob, blink and glance; still
+ * under reduced motion). The account drawer (desktop menu and phone menu) shows the profile photo when there is one,
+ * otherwise the same avatar as a static image. Decorative: the name is always shown beside it.
+ */
+function Avatar({ seed, photo, size, animated = false }: { seed: string; photo?: string | null; size: "small" | "large"; animated?: boolean }) {
   const className = `${styles.avatar} ${size === "large" ? styles.avatarLarge : ""}`;
-  return src ? <img src={src} alt="" className={className} width={40} height={40} referrerPolicy="no-referrer" /> : <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase() || "?"}</span>;
+  if (animated) return <span className={className}><Blobatar name={seed} background="square" animate="always" /></span>;
+  return <img src={photo || generatedAvatar(seed)} alt="" className={className} width={40} height={40} referrerPolicy="no-referrer" />;
 }
 
 /**
@@ -44,7 +54,8 @@ export default function Navbar() {
   const showSignIn = useSignIn((state) => state.show);
   const user = session?.user;
   const name = user?.displayName || user?.name || user?.username || "Account";
-  const avatar = user?.profileImage || user?.image;
+  const avatar = avatarSeed({ username: user?.username, id: user?.id });
+  const photo = user?.profileImage || user?.image;
   const producer = user?.role === "PRODUCER";
   const storefront = producer && user?.producerStatus === "APPROVED" && user.username ? `/${user.username}` : null;
 
@@ -102,7 +113,7 @@ export default function Navbar() {
     ...(user.role === "ARTIST" ? [{ href: "/apply", label: "Sell your sound", Icon: Upload }] : []),
   ] : [];
   const accountCard = user && <div className={styles.accountCard}>
-    <Avatar src={avatar} name={name} size="large" />
+    <Avatar seed={avatar} photo={photo} size="large" />
     <div className="min-w-0"><p className={styles.accountCardName}>{name}</p>{user.username && <p className={styles.accountCardMeta}>@{user.username}</p>}</div>
   </div>;
   const accountItems = <>
@@ -143,7 +154,7 @@ export default function Navbar() {
           {storefront && <a href={storefront} target="_blank" rel="noopener noreferrer" className={styles.storefrontLink}>View storefront<ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>}
           <div className={styles.navItem}>
             <button type="button" className={styles.accountButton} popoverTarget="menu-account" aria-expanded={open === "account"} aria-controls="menu-account" aria-label={`Account: ${name}`} onClick={fallbackToggle("account")}>
-              <Avatar src={avatar} name={name} size="small" /><span className={styles.accountName}>{name}</span><ChevronDown size={14} aria-hidden="true" />
+              <Avatar seed={avatar} size="small" animated /><span className={styles.accountName}>{name}</span><ChevronDown size={14} aria-hidden="true" />
             </button>
             <div id="menu-account" popover="auto" className={`${styles.popover} ${styles.accountMenu}`} onToggle={onToggle("account")} onClick={closeOnLink}>
               {accountCard}

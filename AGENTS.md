@@ -1,5 +1,8 @@
 # Agent notes
 
+## User preferences
+- Do not take or deliver screenshots unless the user asks for them again; verify with typecheck, lint and tests instead.
+
 ## Verification
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` (or `npm run check` for all four).
 - Uploads use sessions: files stage under `beats/staging/{sessionId}/` and are copied to permanent keys on publish.
@@ -54,6 +57,16 @@
   optional files, edit validation, draft progress) are pure in `src/lib/studio.ts` (tested). `useUploadDraft` reads the browser
   upload draft plus the server upload session's files; it feeds both the hero and the Drafts group. `PATCH /api/listings/[id]`
   returns `fields` (one message per field) on 400.
+- Avatars: `src/lib/user-avatar.ts` wraps blobatar (`blobatar/uri`, MIT, pinned 2.7.0, no dependencies), seeded by the lowercased
+  username (account ID before onboarding). The header's account button (`Navbar.tsx` `Avatar animated`) always shows the
+  generated avatar, animated: inline SVG from `blobatar/react` with `animate="always"` plus the global `blobatar/motion.css`
+  (still under prefers-reduced-motion). `blobatar/react` is deprecated in favour of `@blobatar/react` (same component) and
+  is removed in blobatar v3: switch the import before upgrading. The account drawer (desktop menu card and phone menu card)
+  shows the profile photo when there is one, else the static image; the storefront (`ProducerAvatar`) shows the uploaded
+  photo, else the same static image.
+- Storefront (`src/app/[username]/`): `page.tsx` loads data and renders the pure `StorefrontView` (banner hero fading into the
+  page, round `ProducerAvatar`, "@username · N beats · N followers", bio, Follow + Share; social links only in the JSON-LD sameAs), then
+  `StorefrontBeats` (Beats / Sound packs pills, client-side sort, 4-column cards with `hideProducer`). Styles in `storefront.module.css`.
 - Buyer journey: listing licence cards (`LicenceOptions`) link to `/checkout/[id]?plan=<planId>` to preselect the licence.
   `ListingDetail` loads data and renders the pure `ListingDetailView`. Checkout (`CheckoutClient.tsx`, `checkout.module.css`) is
   three labelled steps (Licence, Agreement, Payment) with a sticky order summary; `/checkout/complete` gets a server-loaded summary

@@ -11,8 +11,8 @@ import styles from "./licence-options.module.css";
 export default function LicenceOptions({ listingId, pack, plans, canBuy, status }: { listingId: string; pack: boolean; plans: (DisplayPlan & { id: string })[]; canBuy: boolean; status?: string }) {
   return <section id="licence-options" className={styles.section} aria-labelledby="licence-options-title">
     <div className={styles.head}>
-      <h2 id="licence-options-title" className={styles.title}>{pack ? "Licence" : "Choose a licence"}</h2>
-      <p className={styles.lead}>Prices in Indian rupees, with no extra fees. You&apos;ll read the full agreement before you pay. <Link href="/pricing">How pricing works</Link></p>
+      <h2 id="licence-options-title" className={styles.title}>{pack ? "Licence" : "Licences"}</h2>
+      <p className={styles.lead}>No extra fees. You&apos;ll see the full agreement before you pay.</p>
       {status && <p role="status" className={styles.status}>{status}</p>}
     </div>
     <ul className={styles.grid}>
