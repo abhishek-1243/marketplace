@@ -30,9 +30,8 @@
 .sort { display: inline-flex; align-items: center; gap: .375rem; color: rgb(var(--secondary)); font-size: .9375rem; }
 .sort select { min-height: 2.75rem; padding: 0 .5rem; border: 0; border-radius: 999px; background-color: transparent; color: rgb(var(--foreground)); font-size: .9375rem; font-weight: 600; cursor: pointer; }
 .sort select:focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 2px; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .75rem; margin-top: 1.25rem; }
-@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem 1.25rem; } }
-@media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Columns and gaps come from the shared .catalog-grid (same card size as the Beats and Sound packs pages). */
+.grid { margin-top: 1.25rem; }
 /* Cards here have no producer line (it is this producer's page): pull the details up under the title, as the producer line did. */
 .grid :global(.catalog-details) { margin-top: -.25rem; }
 .footer { margin-top: 3rem; padding-bottom: 2rem; }

@@ -31,7 +31,7 @@ export default function StorefrontBeats({ beats, username, kind }: { beats: Cata
       </label>}
     </div>
     {sorted.length
-      ? <div className={styles.grid}>{sorted.map((beat) => <BeatCard key={beat.id} beat={beat} queue={sorted} hideProducer />)}</div>
+      ? <div className={`catalog-grid ${styles.grid}`}>{sorted.map((beat) => <BeatCard key={beat.id} beat={beat} queue={sorted} hideProducer />)}</div>
       : <p className="empty-state mt-5 text-secondary">No {kind === "BEAT" ? "beats" : "sound packs"} published yet.</p>}
   </section>;
 }
