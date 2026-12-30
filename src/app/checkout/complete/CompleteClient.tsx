@@ -2,14 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Download, Loader2 } from "lucide-react";
+import { Check, CircleAlert, Clock, Download, FileText, Loader2, ReceiptText, RotateCcw } from "lucide-react";
+import { formatPrice } from "@/lib/utils";
+import styles from "./complete.module.css";
 
 type State = "checking" | "paid" | "pending" | "failed" | "cancelled" | "refunded" | "missing";
+export type OrderSummary = { title: string; producer: string; coverArt: string | null; amount: number; licence: string; listingHref: string; checkoutHref: string };
 const POLL_MS = 3000;
 const MAX_POLLS = 40;
 
-export default function CompleteClient({ orderId }: { orderId: string }) {
+export default function CompleteClient({ orderId, summary }: { orderId: string; summary: OrderSummary | null }) {
   const [state, setState] = useState<State>(orderId ? "checking" : "missing");
+  const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
     if (!orderId) return;
@@ -27,44 +31,62 @@ export default function CompleteClient({ orderId }: { orderId: string }) {
       if (result?.attempt === "FAILED" || result?.attempt === "NONE") return setState("failed");
       setState("pending");
       if (polls < MAX_POLLS) setTimeout(check, POLL_MS);
+      else setStalled(true);
     };
     void check();
     return () => { stopped = true; };
   }, [orderId]);
 
-  return <div className="mx-auto max-w-lg px-4 py-20 text-center" role="status" aria-live="polite">
-    {state === "checking" && <><Loader2 className="mx-auto h-8 w-8 animate-spin text-accent-400" /><h1 className="mt-4 text-xl font-semibold">Confirming your payment with Cashfree…</h1></>}
-    {state === "paid" && <>
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-400"><Check className="h-7 w-7 text-black" /></div>
-      <h1 className="text-xl font-semibold tracking-tight">Purchase complete</h1>
-      <p className="mt-1 mb-6 text-[13px] text-muted">Your files and agreement are ready.</p>
-      <Link href="/library" className="soundfuel-button"><Download className="h-4 w-4" /> Open library</Link>
-    </>}
-    {state === "pending" && <>
-      <Loader2 className="mx-auto h-8 w-8 animate-spin text-accent-400" />
-      <h1 className="mt-4 text-xl font-semibold">Waiting for Cashfree to confirm</h1>
-      <p className="mt-2 text-sm text-secondary">Some payments take a few minutes. You can leave this page: your licence appears in your library as soon as Cashfree confirms the payment.</p>
-      <Link href="/library" className="mt-6 inline-block text-sm text-accent-300">Go to library</Link>
-    </>}
-    {state === "failed" && <>
-      <h1 className="text-xl font-semibold">Payment not completed</h1>
-      <p className="mt-2 text-sm text-secondary">The payment didn&apos;t go through. If your bank shows a debit, it is reversed automatically. You can safely try again.</p>
-      <Link href="/beats" className="soundfuel-button mt-6">Back to beats</Link>
-    </>}
-    {state === "cancelled" && <>
-      <h1 className="text-xl font-semibold">This order closed before your payment completed</h1>
-      <p className="mt-2 text-sm text-secondary">For example, the exclusive was sold to another buyer or you started a newer checkout. If you paid for this order, the full amount is refunded to the original payment method.</p>
-      <Link href="/beats" className="soundfuel-button mt-6">Back to beats</Link>
-    </>}
-    {state === "refunded" && <>
-      <h1 className="text-xl font-semibold">This order was refunded</h1>
-      <p className="mt-2 text-sm text-secondary">The full amount has been returned to the original payment method, and the licence is no longer active.</p>
-      <Link href="/beats" className="soundfuel-button mt-6">Back to beats</Link>
-    </>}
-    {state === "missing" && <>
-      <h1 className="text-xl font-semibold">We couldn&apos;t find that order</h1>
-      <p className="mt-2 text-sm text-secondary">If you were charged, your licence appears in your library once Cashfree confirms the payment.</p>
-      <Link href="/library" className="soundfuel-button mt-6">Go to library</Link>
-    </>}
+  const back = summary?.listingHref ?? "/beats";
+  const view = {
+    checking: { tone: "progress", icon: <Loader2 className="animate-spin" />, title: "Confirming your payment", text: "This usually takes a few seconds. Please keep this page open." },
+    paid: { tone: "success", icon: <Check strokeWidth={3} />, title: "You're licensed", text: "Your files and licence agreement are ready in your library, whenever you need them." },
+    pending: { tone: "progress", icon: stalled ? <Clock /> : <Loader2 className="animate-spin" />, title: stalled ? "Still waiting for your bank" : "Waiting for Cashfree to confirm", text: stalled ? "Some UPI and net-banking payments take longer. You can safely leave: your licence appears in your library as soon as the payment is confirmed." : "Some payments take a minute or two. You can leave this page: your licence appears in your library as soon as Cashfree confirms the payment." },
+    failed: { tone: "error", icon: <CircleAlert />, title: "Payment didn't go through", text: "No licence was issued. If money left your account, it is returned automatically, usually within 5–7 business days." },
+    cancelled: { tone: "neutral", icon: <RotateCcw />, title: "This order closed before payment finished", text: "For example, the exclusive was sold to someone else or you started a newer checkout. If you paid for this order, the full amount is refunded to your original payment method." },
+    refunded: { tone: "neutral", icon: <RotateCcw />, title: "This order was refunded", text: "The full amount has gone back to your original payment method, and the licence is no longer active." },
+    missing: { tone: "neutral", icon: <CircleAlert />, title: "We couldn't find that order", text: "If you were charged, your licence appears in your library once Cashfree confirms the payment." },
+  }[state];
+
+  return <div className={styles.page}>
+    <section className={styles.card} data-tone={view.tone} role="status" aria-live="polite">
+      <span className={styles.icon} aria-hidden="true">{view.icon}</span>
+      <h1 className={styles.title}>{view.title}</h1>
+      <p className={styles.text}>{view.text}</p>
+
+      {summary && state !== "missing" && <div className={styles.order}>
+        <div className={styles.cover}>{summary.coverArt && <img src={summary.coverArt} alt="" />}</div>
+        <div className={styles.orderText}><p className={styles.orderTitle}>{summary.title}</p><p className={styles.orderMeta}>{summary.licence} · {summary.producer}</p></div>
+        <p className={styles.amount}>{formatPrice(summary.amount)}</p>
+      </div>}
+      {orderId && (state === "paid" || state === "pending") && <p className={styles.reference}>Licence ID <span>{orderId}</span></p>}
+
+      <div className={styles.actions}>
+        {state === "paid" && <>
+          <Link href="/library" className={`soundfuel-button ${styles.primary}`}><Download size={18} aria-hidden="true" />Download your files</Link>
+          <div className={styles.links}>
+            <a href={`/api/orders/${orderId}/agreement`}><FileText size={15} aria-hidden="true" />Licence agreement</a>
+            <a href={`/api/orders/${orderId}/receipt`}><ReceiptText size={15} aria-hidden="true" />Receipt</a>
+          </div>
+        </>}
+        {(state === "pending" || state === "checking") && <>
+          <Link href="/library" className={`soundfuel-button ${styles.primary}`}>Go to your library</Link>
+          <Link href="/contact" className={styles.secondary}>Contact support</Link>
+        </>}
+        {state === "failed" && <>
+          {summary && <Link href={summary.checkoutHref} className={`soundfuel-button ${styles.primary}`}>Try again</Link>}
+          <Link href={back} className={styles.secondary}>Back to {summary ? summary.title : "beats"}</Link>
+        </>}
+        {(state === "cancelled" || state === "refunded") && <>
+          <Link href={back} className={`soundfuel-button ${styles.primary}`}>Back to {summary ? summary.title : "beats"}</Link>
+          <Link href="/contact" className={styles.secondary}>Contact support</Link>
+        </>}
+        {state === "missing" && <>
+          <Link href="/library" className={`soundfuel-button ${styles.primary}`}>Go to your library</Link>
+          <Link href="/contact" className={styles.secondary}>Contact support</Link>
+        </>}
+      </div>
+    </section>
+    {state !== "paid" && <p className={styles.footnote}>Need help? Quote your licence ID when you <Link href="/contact">contact Soundfuel</Link>.</p>}
   </div>;
 }

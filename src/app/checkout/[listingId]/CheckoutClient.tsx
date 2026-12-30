@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Script from "next/script";
-import { Check, FileText, CreditCard, Download, Shield, Loader2 } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, CreditCard, Download, FileText, Landmark, Loader2, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import { licenceFiles, licenceHighlights, licenceName, licenceShortName, rightsSummary, termLabel, territoryLabel, type DisplayPlan } from "@/lib/licence-display";
+import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { currentPath, useSignIn } from "@/store/sign-in";
+import styles from "./checkout.module.css";
 
 declare global {
   interface Window {
@@ -14,63 +17,66 @@ declare global {
   }
 }
 
-type Step = "license" | "agreement" | "payment" | "success";
+type Plan = DisplayPlan & { id: string };
+type Beat = { id: string; kind: string; title: string; coverArt: string | null; href: string; producer: { displayName: string }; licensePlans: Plan[] };
+type Step = "license" | "agreement" | "payment";
+const STEPS: { id: Step; label: string; title: string }[] = [
+  { id: "license", label: "Licence", title: "Choose a licence" },
+  { id: "agreement", label: "Agreement", title: "Review the agreement" },
+  { id: "payment", label: "Payment", title: "Pay securely" },
+];
 
-export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false, savedPhone = "" }: { beat: any; paymentsEnabled: boolean; sandbox?: boolean; savedPhone?: string }) {
+export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false, savedPhone = "", initialPlanId }: { beat: Beat; paymentsEnabled: boolean; sandbox?: boolean; savedPhone?: string; initialPlanId?: string }) {
   const { data: session } = useSession();
   const showSignIn = useSignIn((state) => state.show);
   const [step, setStep] = useState<Step>("license");
-  const [selectedPlan, setSelectedPlan] = useState<any>(null);
+  const [selectedPlan, setSelectedPlan] = useState<Plan | null>(beat.licensePlans.find((plan) => plan.id === initialPlanId) ?? (beat.licensePlans.length === 1 ? beat.licensePlans[0] : null));
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
-  const [phone, setPhone] = useState(savedPhone);
+  const [phone, setPhone] = useState(savedPhone ? formatIndianMobile(normaliseIndianMobile(savedPhone) ?? savedPhone) : "");
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [quote, setQuote] = useState<{ orderId: string; content: string; hash: string; expiresAt: string } | null>(null);
-  const prepareAgreement = async () => {
-    setBusyPreparing(true); setAgreed(false); setError("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
+  const pack = beat.kind === "SOUND_PACK";
+  const stepIndex = STEPS.findIndex((entry) => entry.id === step);
+  const validPhone = normaliseIndianMobile(phone);
+
+  // Each step starts at the top with its heading focused, so keyboard and screen-reader users land on the new content.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  if (paymentsEnabled && !session) return <Gate title={`Sign in to license this ${pack ? "pack" : "beat"}`} text="Your licence and files are saved to your account, so you can download them again any time." action={<button type="button" className="soundfuel-button" aria-haspopup="dialog" onClick={() => showSignIn(currentPath())}>Sign in</button>} back={beat.href} />;
+  if (paymentsEnabled && session && !session.user.onboardingComplete) return <Gate title="Finish setting up your profile" text="It takes a minute: we need your legal name for the licence agreement." action={<Link href="/onboarding" className="soundfuel-button">Continue setup</Link>} back={beat.href} />;
+
+  function choose(plan: Plan) {
+    setSelectedPlan(plan); setQuote(null); setAgreed(false); setError("");
+  }
+  async function prepareAgreement() {
+    if (!selectedPlan) return;
+    setPreparing(true); setAgreed(false); setError("");
     try {
       const response = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId: beat.id, licensePlanId: selectedPlan.id, kind: beat.kind }) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not prepare agreement");
+      if (!response.ok) throw new Error(result.error || "We couldn't prepare the agreement. Please try again.");
       setQuote(result); setStep("agreement");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare agreement"); } finally { setBusyPreparing(false); }
-  };
-  const [busyPreparing, setBusyPreparing] = useState(false);
-
-  if (paymentsEnabled && !session) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <h1 className="text-xl font-semibold tracking-tight mb-4">Sign in to license this beat</h1>
-        <button type="button" className="soundfuel-button" aria-haspopup="dialog" onClick={() => showSignIn(currentPath())}>Sign in</button>
-      </div>
-    );
+    } catch (e) { setError(e instanceof Error ? e.message : "We couldn't prepare the agreement. Please try again."); } finally { setPreparing(false); }
   }
-  if (paymentsEnabled && session && !session.user.onboardingComplete) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <h1 className="text-xl font-semibold tracking-tight mb-4">Complete your Soundfuel profile first</h1>
-        <Link href="/onboarding" className="soundfuel-button">Continue setup</Link>
-      </div>
-    );
-  }
-
-  const beginPayment = async () => {
+  async function beginPayment() {
     if (!paymentsEnabled || !selectedPlan || !quote || !agreed) return;
-    if (!window.Cashfree) {
-      setError("The secure payment page is still loading. Please try again in a moment.");
-      return;
-    }
-    setLoading(true);
-    setError("");
+    setPhoneTouched(true);
+    if (!validPhone) { document.getElementById("checkout-mobile")?.focus(); return; }
+    if (!window.Cashfree) { setError("The secure payment page is still loading. Please try again in a moment."); return; }
+    setLoading(true); setError("");
     try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: quote!.orderId, agreementHash: quote!.hash, acceptedAgreement: true, phone }),
-      });
+      const response = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: quote.orderId, agreementHash: quote.hash, acceptedAgreement: true, phone: validPhone }) });
       const checkout = await response.json();
       if (!response.ok) throw new Error(checkout.error || "Checkout failed");
-
       // Cashfree's hosted checkout takes over the page, then returns to /checkout/complete, which asks the server
       // to confirm the payment with Cashfree. Nothing here marks the order paid.
       const result = await window.Cashfree({ mode: checkout.mode === "production" ? "production" : "sandbox" }).checkout({ paymentSessionId: checkout.paymentSessionId, redirectTarget: "_self" });
@@ -79,131 +85,130 @@ export default function CheckoutClient({ beat, paymentsEnabled, sandbox = false,
       setError(err instanceof Error ? err.message : "Checkout failed");
       setLoading(false);
     }
-  };
+  }
 
-  return (
-    <div className="max-w-xl mx-auto px-4 py-8">
-      {paymentsEnabled && <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />}
-      {sandbox && <p className="mb-6 rounded-lg border border-accent-400/40 bg-accent-400/10 p-3 text-xs text-accent-300" role="status">Cashfree sandbox: test payments only. No real money moves.</p>}
-      {!paymentsEnabled && <div className="surface rounded-xl p-5 mb-6" role="status">
-        <h1 className="text-xl font-semibold mb-2">Payments are not available right now</h1>
-        <p className="text-sm text-secondary">You can still listen, compare prices and review the licence details. Contact us if you need help with a purchase.</p>
-        <Link href="/contact" className="inline-block mt-3 text-sm text-accent-400 hover:text-accent-300">Contact Soundfuel</Link>
-      </div>}
-      {paymentsEnabled && <div className="flex items-center gap-3 mb-8">
-        {(["license", "agreement", "payment", "success"] as Step[]).map((item, index) => (
-          <div key={item} className="flex items-center gap-2">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold ${
-              step === item || ["license", "agreement", "payment", "success"].indexOf(step) > index
-                ? "bg-accent-400 text-black"
-                : "bg-foreground/[0.07] text-muted"
-            }`}>
-              {["license", "agreement", "payment", "success"].indexOf(step) > index ? <Check className="w-3.5 h-3.5" /> : index + 1}
-            </div>
-            {index < 3 && <div className="w-8 h-px bg-foreground/[0.08]" />}
-          </div>
-        ))}
-      </div>}
-
-      <div className="flex items-center gap-3 p-3 rounded-xl surface mb-6">
-        <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-raised">
-          {beat.coverArt && <img src={beat.coverArt} alt="" className="w-full h-full object-cover" />}
-        </div>
-        <div>
-          <h2 className="text-[14px] font-semibold">{beat.title}</h2>
-          <p className="text-[12px] text-muted">{beat.producer.displayName}</p>
-        </div>
-      </div>
-
-      <p className="mb-5 text-xs text-secondary">Seller/licensor: {beat.producer.legalName} · {beat.producer.businessAddress} · {beat.producer.sellerEmail} · {beat.producer.sellerPhone}</p>
-      {error && <div className="mb-4 p-3 rounded-lg bg-red-500/10 text-red-300 text-sm">{error}</div>}
-
-      {step === "license" && (
-        <div>
-          <h3 className="text-base font-semibold mb-3">Choose a licence</h3>
-          <div className="space-y-2">
-            {beat.licensePlans.map((plan: any) => (
-              <button
-                key={plan.id}
-                onClick={() => { setSelectedPlan(plan); setQuote(null); setAgreed(false); }}
-                className={`w-full p-4 rounded-xl text-left border transition-all ${
-                  selectedPlan?.id === plan.id ? "bg-accent-400/[0.08] border-accent-400/40" : "surface hover:bg-foreground/[0.06]"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-[13px] font-semibold">{plan.type} licence</p>
-                    <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-muted">
-                      {plan.includesMp3 && <span>MP3</span>}
-                      {plan.includesWav && <span>WAV</span>}
-                      {plan.includesStems && <span>Stems</span>}
-                      <span>{plan.termMonths ? `${plan.termMonths / 12} years` : "Perpetual"}</span>
-                      <span>{plan.territory}</span>
-                    </div>
-                  </div>
-                  <span className="text-[15px] font-semibold">{formatPrice(plan.price)}</span>
-                </div>
-                {plan.isExclusive && (
-                  <p className="mt-2 text-[11px] text-accent-400 flex items-center gap-1">
-                    <Shield className="w-3 h-3" /> No new licences after purchase; prior licences survive
-                  </p>
-                )}
-              </button>
-            ))}
-          </div>
-          <button onClick={prepareAgreement} disabled={!selectedPlan || busyPreparing} className="soundfuel-button w-full mt-5 disabled:opacity-40">
-            {busyPreparing ? "Preparing…" : "Review full agreement"}
-          </button>
-        </div>
-      )}
-
-      {step === "agreement" && (
-        <div>
-          <h3 className="text-base font-semibold mb-3 flex items-center gap-2"><FileText className="w-4 h-4 text-accent-400" /> Rights summary</h3>
-          <div className="p-4 surface rounded-xl text-[13px] text-secondary leading-relaxed space-y-2">
-            <p><strong className="text-foreground">Files:</strong> {[selectedPlan.includesMp3 && "MP3", selectedPlan.includesWav && "WAV", selectedPlan.includesStems && "Stems"].filter(Boolean).join(", ")}</p>
-            <p><strong className="text-foreground">Territory:</strong> {selectedPlan.territory}</p>
-            <p><strong className="text-foreground">Term:</strong> {selectedPlan.termMonths ? `${selectedPlan.termMonths / 12} years` : "Perpetual"}</p>
-            <p><strong className="text-foreground">Master recordings:</strong> {selectedPlan.isExclusive ? "Unlimited" : selectedPlan.masterRecordingLimit}</p>
-            <p><strong className="text-foreground">YouTube monetization:</strong> {selectedPlan.youtubeMonetization ? "Allowed" : "Not allowed"}</p>
-            <p><strong className="text-foreground">Content ID:</strong> {selectedPlan.isExclusive || selectedPlan.contentIdAllowed ? "Allowed for the finished recording" : "Not allowed"}</p>
-            <p><strong className="text-foreground">Producer publishing share:</strong> {selectedPlan.producerPublishingPct}%</p>
-          </div>
-          {quote && <section className="mt-5"><h3 className="font-semibold">Full licence agreement</h3><pre className="mt-3 max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-xl border border-foreground/20 p-4 text-xs leading-relaxed" tabIndex={0}>{quote.content}</pre><a className="mt-3 inline-block text-sm underline" download={`soundfuel-${quote.orderId}-agreement.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(quote.content)}`}>Download agreement before payment</a><p className="mt-2 text-xs text-muted">Quote expires {new Date(quote.expiresAt).toLocaleString()}. Agreement fingerprint: <span className="break-all">{quote.hash}</span></p></section>}
-          <p className="mt-4 text-xs"><Link href="/legal/terms" target="_blank" className="underline">Terms</Link> · <Link href="/legal/refunds" target="_blank" className="underline">Refunds</Link> · <Link href="/legal/delivery" target="_blank" className="underline">Delivery</Link> · <Link href="/seller-setup" className="underline">Accept current account terms</Link></p>
-          {paymentsEnabled && quote && <label className="flex items-start gap-3 mt-4 cursor-pointer">
-            <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="w-4 h-4 mt-0.5 accent-accent-400" />
-            <span className="text-[13px] text-secondary">I have reviewed and accept this licence. My acceptance, IP address, agreement version and transaction record will be retained.</span>
-          </label>}
-          <button onClick={() => paymentsEnabled && agreed && setStep("payment")} disabled={!paymentsEnabled || !agreed || !quote} className="soundfuel-button w-full mt-5 disabled:opacity-40">
-            {paymentsEnabled ? "Accept and continue" : "Payments unavailable"}
-          </button>
-          {!paymentsEnabled && <button onClick={() => setStep("license")} className="mt-4 w-full text-sm text-secondary hover:text-foreground">Back to licences</button>}
-        </div>
-      )}
-
-      {step === "payment" && (
-        <div>
-          <h3 className="text-base font-semibold mb-3 flex items-center gap-2"><CreditCard className="w-4 h-4 text-accent-400" /> Secure payment</h3>
-          <div className="p-4 surface rounded-xl mb-4">
-            <div className="flex justify-between text-[13px]"><span className="text-muted">{selectedPlan.type} licence</span><span className="font-semibold">{formatPrice(selectedPlan.price)}</span></div>
-          </div>
-          <label className="mb-4 block text-[13px]"><span className="text-secondary">Mobile number for the payment receipt</span><input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" autoComplete="tel" placeholder="98765 43210" className="soundfuel-input mt-1.5 w-full" required /></label>
-          <p className="text-xs text-muted mb-4">UPI, cards and net banking are handled securely by Cashfree Payments. Soundfuel never stores your payment credentials. Your files unlock once Cashfree confirms the payment to Soundfuel.</p>
-          <button onClick={beginPayment} disabled={loading} className="soundfuel-button w-full disabled:opacity-50">
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Opening payment…</> : <>Pay {formatPrice(selectedPlan.price)}</>}
-          </button>
-        </div>
-      )}
-
-      {step === "success" && (
-        <div className="text-center py-8">
-          <div className="w-14 h-14 rounded-full bg-accent-400 flex items-center justify-center mx-auto mb-4"><Check className="w-7 h-7 text-black" /></div>
-          <h3 className="text-xl font-semibold tracking-tight mb-1">Purchase complete</h3>
-          <p className="text-muted text-[13px] mb-6">Your files and agreement are ready.</p>
-          <Link href="/library" className="soundfuel-button"><Download className="w-4 h-4" /> Open library</Link>
-        </div>
-      )}
+  return <div className={styles.page}>
+    {paymentsEnabled && <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />}
+    <div className={styles.top}>
+      <Link href={beat.href} className={styles.back}><ChevronLeft size={16} aria-hidden="true" />{beat.title}</Link>
+      {sandbox && <span className={styles.sandbox} role="status">Sandbox · test payments only, no real money moves</span>}
     </div>
-  );
+
+    <ol className={styles.steps} aria-label="Checkout progress">
+      {STEPS.map((entry, index) => {
+        const state = index < stepIndex ? "done" : index === stepIndex ? "current" : "todo";
+        const content = <><span className={styles.stepDot}>{state === "done" ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : index + 1}</span><span className={styles.stepLabel}>{entry.label}</span></>;
+        return <li key={entry.id} className={styles.step} data-state={state} aria-current={state === "current" ? "step" : undefined}>
+          {state === "done" && !loading ? <button type="button" className={styles.stepButton} onClick={() => setStep(entry.id)} aria-label={`${entry.label}, done. Go back to this step`}>{content}</button> : content}
+        </li>;
+      })}
+    </ol>
+
+    <div className={styles.layout}>
+      <Summary beat={beat} plan={selectedPlan} />
+      <main className={styles.main}>
+        <h1 ref={headingRef} tabIndex={-1} className={styles.title}>{STEPS[stepIndex].title}</h1>
+        {!paymentsEnabled && <div className={styles.notice} role="status"><p className={styles.noticeTitle}>Payments aren&apos;t available right now</p><p>You can still compare licences and read the terms. <Link href="/contact">Contact us</Link> if you need help with a purchase.</p></div>}
+        {error && <div className={styles.alert} role="alert">{error}</div>}
+
+        <div key={step} className={styles.stepBody}>
+          {step === "license" && <>
+            <p className={styles.lead}>You&apos;ll see the full licence agreement before you pay.</p>
+            <fieldset className={styles.plans}>
+              <legend className="sr-only">Licence options</legend>
+              {beat.licensePlans.map((plan) => {
+                const selected = selectedPlan?.id === plan.id;
+                return <label key={plan.id} className={styles.plan} data-selected={selected ? "" : undefined}>
+                  <input type="radio" name="licence" value={plan.id} checked={selected} onChange={() => choose(plan)} className={styles.radioInput} />
+                  <span className={styles.radio} aria-hidden="true" />
+                  <span className={styles.planBody}>
+                    <span className={styles.planHead}><span className={styles.planName}>{pack ? "Sound pack licence" : licenceShortName(plan.type)}</span><span className={styles.planPrice}>{formatPrice(plan.price)}</span></span>
+                    <span className={styles.planMeta}>{[licenceFiles(plan).join(" · "), termLabel(plan.termMonths), territoryLabel(plan.territory)].join("  ·  ")}</span>
+                    {selected && <ul className={styles.highlights}>{licenceHighlights(plan).map((line) => <li key={line}><Check size={14} strokeWidth={2.5} aria-hidden="true" />{line}</li>)}</ul>}
+                    {plan.isExclusive && <span className={styles.exclusive}>After your purchase no one else can license this beat. Licences sold before yours stay valid.</span>}
+                  </span>
+                </label>;
+              })}
+            </fieldset>
+            <div className={styles.actions}>
+              <button type="button" className={`soundfuel-button ${styles.primary}`} onClick={prepareAgreement} disabled={!selectedPlan || preparing}>
+                {preparing ? <><Loader2 size={18} className="animate-spin" aria-hidden="true" />Preparing your agreement…</> : <>Continue to agreement<ArrowRight size={18} aria-hidden="true" /></>}
+              </button>
+            </div>
+          </>}
+
+          {step === "agreement" && selectedPlan && <>
+            <p className={styles.lead}>Here&apos;s what your {licenceName(selectedPlan.type).toLowerCase()} lets you do. The agreement below is the legal version.</p>
+            <dl className={styles.rights}>{rightsSummary(selectedPlan).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+            {quote && <section className={styles.doc} aria-labelledby="agreement-title">
+              <div className={styles.docBar}>
+                <h2 id="agreement-title" className={styles.docTitle}><FileText size={16} aria-hidden="true" />Licence agreement</h2>
+                <a className={styles.docDownload} download={`soundfuel-${quote.orderId}-agreement.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(quote.content)}`}><Download size={15} aria-hidden="true" />Download</a>
+              </div>
+              <pre className={styles.docBody} tabIndex={0} aria-label="Full licence agreement text">{quote.content}</pre>
+            </section>}
+            {quote && <details className={styles.details}><summary>Agreement details</summary><p>This quote is held until {new Date(quote.expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Agreement fingerprint: <span className={styles.hash}>{quote.hash}</span></p></details>}
+            {paymentsEnabled && quote && <label className={styles.accept} data-checked={agreed ? "" : undefined}>
+              <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+              <span><span className={styles.acceptTitle}>I accept this licence agreement</span><span className={styles.acceptNote}>We keep your acceptance, IP address, the agreement version and the payment record as proof of your licence.</span></span>
+            </label>}
+            <p className={styles.links}>Also see our <Link href="/legal/terms" target="_blank">Terms</Link>, <Link href="/legal/refunds" target="_blank">Refunds</Link> and <Link href="/legal/delivery" target="_blank">Delivery</Link> policies.</p>
+            <div className={styles.actions}>
+              <button type="button" className={`soundfuel-button ${styles.primary}`} onClick={() => paymentsEnabled && agreed && setStep("payment")} disabled={!paymentsEnabled || !agreed || !quote}>{paymentsEnabled ? <>Continue to payment<ArrowRight size={18} aria-hidden="true" /></> : "Payments unavailable"}</button>
+              <button type="button" className={styles.secondary} onClick={() => setStep("license")}>Change licence</button>
+            </div>
+          </>}
+
+          {step === "payment" && selectedPlan && <>
+            <p className={styles.lead}>You&apos;ll finish on Cashfree&apos;s secure page, then come straight back here.</p>
+            <div className={styles.field}>
+              <label htmlFor="checkout-mobile" className={styles.label}>Mobile number</label>
+              <p id="checkout-mobile-help" className={styles.help}>Required by Cashfree to process your payment. Saved for future checkouts.</p>
+              <div className={styles.phone} data-invalid={phoneTouched && !validPhone ? "" : undefined}>
+                <span className={styles.prefix} aria-hidden="true">+91</span>
+                <input id="checkout-mobile" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" value={phone} maxLength={16}
+                  onChange={(event) => setPhone(event.target.value)} onBlur={() => { setPhoneTouched(true); if (validPhone) setPhone(formatIndianMobile(validPhone)); }}
+                  aria-describedby={`checkout-mobile-help${phoneTouched && !validPhone ? " checkout-mobile-error" : ""}`} aria-invalid={phoneTouched && !validPhone ? true : undefined} required />
+              </div>
+              {phoneTouched && !validPhone && <p id="checkout-mobile-error" className={styles.fieldError}>Enter a 10-digit Indian mobile number, for example 98765 43210.</p>}
+            </div>
+            <div className={styles.methods} aria-label="Payment methods on Cashfree">
+              <span><Smartphone size={16} aria-hidden="true" />UPI</span><span><CreditCard size={16} aria-hidden="true" />Cards</span><span><Landmark size={16} aria-hidden="true" />Net banking</span>
+            </div>
+            <div className={styles.actions}>
+              <button type="button" className={`soundfuel-button ${styles.primary} ${styles.pay}`} onClick={beginPayment} disabled={loading} aria-busy={loading}>
+                {loading ? <><Loader2 size={18} className="animate-spin" aria-hidden="true" />Opening secure payment…</> : <><Lock size={17} aria-hidden="true" />Pay {formatPrice(selectedPlan.price)}</>}
+              </button>
+              <button type="button" className={styles.secondary} onClick={() => setStep("agreement")} disabled={loading}>Back to agreement</button>
+            </div>
+            <p className={styles.fine}>Soundfuel never sees or stores your card, UPI or bank details. Your files unlock in your library as soon as Cashfree confirms the payment.</p>
+          </>}
+        </div>
+      </main>
+    </div>
+  </div>;
+}
+
+function Summary({ beat, plan }: { beat: Beat; plan: Plan | null }) {
+  return <aside className={styles.summary} aria-label="Order summary">
+    <div className={styles.item}>
+      <div className={styles.cover}>{beat.coverArt && <img src={beat.coverArt} alt="" />}</div>
+      <div className="min-w-0"><p className={styles.itemTitle}>{beat.title}</p><p className={styles.itemMeta}>{beat.producer.displayName} · {beat.kind === "SOUND_PACK" ? "Sound pack" : "Beat"}</p></div>
+    </div>
+    <dl className={styles.lines}>
+      <div><dt>{plan ? licenceName(plan.type) : "Licence"}</dt><dd>{plan ? formatPrice(plan.price) : "Not chosen"}</dd></div>
+      <div><dt>Fees</dt><dd>None</dd></div>
+      <div className={styles.total}><dt>Total</dt><dd>{plan ? formatPrice(plan.price) : "—"}</dd></div>
+    </dl>
+    <p className={styles.assurance}><ShieldCheck size={16} aria-hidden="true" />Paid securely through Cashfree. Files unlock in your library right after.</p>
+    <p className={styles.helpLine}>Questions? <Link href="/contact">Contact Soundfuel</Link></p>
+  </aside>;
+}
+
+function Gate({ title, text, action, back }: { title: string; text: string; action: React.ReactNode; back: string }) {
+  return <div className={styles.gate}>
+    <h1 className={styles.gateTitle}>{title}</h1>
+    <p className={styles.gateText}>{text}</p>
+    <div className={styles.gateActions}>{action}<Link href={back} className={styles.secondary}>Back to listing</Link></div>
+  </div>;
 }

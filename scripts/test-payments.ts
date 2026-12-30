@@ -37,6 +37,11 @@ async function call(path: string, cookie: string | null, json?: unknown, extraHe
   return { status: response.status, data: await response.json().catch(() => ({})) as Record<string, unknown> };
 }
 
+async function get(path: string, cookie: string) {
+  const response = await fetch(`${base}${path}`, { headers: { Cookie: cookie }, redirect: "manual" });
+  return { status: response.status, location: response.headers.get("location") ?? "", sha256: response.headers.get("x-content-sha256") ?? "", text: response.status === 200 ? await response.text() : "" };
+}
+
 async function cashfree<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`https://sandbox.cashfree.com/pg${path}`, {
     method: body === undefined ? "GET" : "POST",
@@ -108,13 +113,23 @@ async function main() {
   const basic = listing.beat!.licensePlans.find((plan) => plan.type === "BASIC")!;
   const exclusive = listing.beat!.licensePlans.find((plan) => plan.type === "EXCLUSIVE")!;
   await db.listingAsset.create({ data: { listingId: listing.id, type: "MP3", objectKey: `beats/payment-test-${run}.mp3`, contentType: "audio/mpeg", sizeBytes: 1 } });
-  const checkout = async (cookie: string, planId = basic.id) => {
-    const quote = await call("/api/checkout/prepare", cookie, { listingId: listing.id, licensePlanId: planId });
+  const packListing = await db.listing.create({
+    data: { producerId: producer.id, kind: "SOUND_PACK", title: `Sandbox pack ${run}`, slug: `sandbox-pack-${run}`, genre: "Test", status: "PUBLISHED", rightsStatus: "DECLARED", aiDisclosure: "NONE", soundPack: { create: { sampleCount: 10, licensePlans: { create: [{ price: 599 }] } } } },
+    include: { soundPack: { include: { licensePlans: true } } },
+  });
+  created.listings.push(packListing.id);
+  await db.listingAsset.create({ data: { listingId: packListing.id, type: "PACK", objectKey: `beats/payment-test-${run}.zip`, contentType: "application/zip", sizeBytes: 1 } });
+  // Payment calls are limited to 10 per buyer per 10 minutes, so negative checks are made once, in their own steps.
+  const checkout = async (cookie: string, planId = basic.id, options: { listingId?: string; kind?: "BEAT" | "SOUND_PACK"; badHashFirst?: boolean } = {}) => {
+    const quote = await call("/api/checkout/prepare", cookie, { listingId: options.listingId ?? listing.id, licensePlanId: planId, kind: options.kind ?? "BEAT" });
     if (quote.status !== 200) return quote;
     assert.equal((await db.agreement.findUniqueOrThrow({ where: { orderId: quote.data.orderId as string } })).acceptedAt, null);
-    const bad = await call("/api/checkout", cookie, { orderId: quote.data.orderId, agreementHash: "0".repeat(64), acceptedAgreement: true, phone: "9999999999" });
-    assert.equal(bad.status, 409);
-    return call("/api/checkout", cookie, { orderId: quote.data.orderId, agreementHash: quote.data.hash, acceptedAgreement: true, phone: "9999999999" });
+    if (options.badHashFirst) {
+      const bad = await call("/api/checkout", cookie, { orderId: quote.data.orderId, agreementHash: "0".repeat(64), acceptedAgreement: true, phone: "9999999999" });
+      assert.equal(bad.status, 409, "A changed agreement hash is refused");
+      assert.equal((await db.agreement.findUniqueOrThrow({ where: { orderId: quote.data.orderId as string } })).acceptedAt, null, "A refused acceptance is not recorded");
+    }
+    return { ...(await call("/api/checkout", cookie, { orderId: quote.data.orderId, agreementHash: quote.data.hash, acceptedAgreement: true, phone: "9999999999" })), hash: quote.data.hash as string };
   };
   const verify = (cookie: string, orderId: string) => call("/api/payments/verify", cookie, { orderId });
 
@@ -124,12 +139,29 @@ async function main() {
     assert.equal(response.data.code, "PAYMENTS_DISABLED");
   });
 
+  await step("unverified seller and invalid mobile number → checkout refused", async () => {
+    await db.user.update({ where: { id: producer.id }, data: { payoutVerifiedAt: null } });
+    try {
+      const refused = await call("/api/checkout/prepare", c1, { listingId: listing.id, licensePlanId: basic.id });
+      assert.equal(refused.status, 409, "No order is created for a producer whose payout details are unverified");
+    } finally {
+      await db.user.update({ where: { id: producer.id }, data: { payoutVerifiedAt: new Date() } });
+    }
+    const quote = await call("/api/checkout/prepare", c1, { listingId: listing.id, licensePlanId: basic.id });
+    assert.equal(quote.status, 200, JSON.stringify(quote.data));
+    const badPhone = await call("/api/checkout", c1, { orderId: quote.data.orderId, agreementHash: quote.data.hash, acceptedAgreement: true, phone: "12345" });
+    assert.equal(badPhone.status, 400, "Cashfree needs a valid Indian mobile number");
+    assert.equal((await orderState(quote.data.orderId as string)).providerOrderId, null, "No Cashfree order is created");
+  });
+
   let paidOrderId = "";
+  let paidHash = "";
   await step("successful payment → exactly one paid order, agreement and download entitlement", async () => {
-    const started = await checkout(c1);
+    const started = await checkout(c1, basic.id, { badHashFirst: true });
     assert.equal(started.status, 200, JSON.stringify(started.data));
     assert.equal(started.data.mode, "sandbox");
     paidOrderId = started.data.orderId as string;
+    paidHash = "hash" in started ? started.hash : "";
     await payInSandbox(started.data.paymentSessionId as string, "SUCCESS");
     const result = await waitFor("verified payment", () => verify(c1, paidOrderId), (value) => value.data.status === "PAID");
     assert.equal(result.status, 200);
@@ -154,6 +186,24 @@ async function main() {
     assert.equal(order.payout?.status, "PENDING");
   });
 
+  await step("delivery → only the buyer gets the purchased files, agreement and receipt", async () => {
+    const mp3 = await get(`/api/orders/${paidOrderId}/download/mp3`, c1);
+    assert.equal(mp3.status, 307, `The buyer is redirected to a signed file URL (needs the server's AWS credentials and test bucket): ${mp3.status}`);
+    assert.ok(mp3.location.includes(`payment-test-${run}.mp3`), "The redirect is for the purchased object");
+    assert.equal((await get(`/api/orders/${paidOrderId}/download/wav`, c1)).status, 403, "A tier that was not purchased is refused");
+    assert.equal((await get(`/api/orders/${paidOrderId}/download/mp3`, c2)).status, 404, "Another buyer cannot download");
+    assert.equal(await db.download.count({ where: { orderId: paidOrderId } }), 1, "Each delivery is logged once");
+    const agreement = await get(`/api/orders/${paidOrderId}/agreement`, c1);
+    assert.equal(agreement.status, 200);
+    assert.equal(agreement.sha256, paidHash, "The downloadable agreement is exactly the one accepted before payment");
+    assert.equal((await get(`/api/orders/${paidOrderId}/agreement`, c2)).status, 404);
+    const receipt = await get(`/api/orders/${paidOrderId}/receipt`, c1);
+    assert.equal(receipt.status, 200);
+    assert.ok(receipt.text.includes("not a GST tax invoice") && receipt.text.includes("INR 499.00"), "Receipt states the amount and that it is not a tax invoice");
+    assert.equal((await get(`/api/orders/${paidOrderId}/receipt`, c2)).status, 404);
+    assert.equal((await db.user.findUniqueOrThrow({ where: { id: buyer1.id } })).phone, "9999999999", "The mobile number is saved for future checkouts");
+  });
+
   await step("failed and pending payments → no entitlement", async () => {
     for (const status of ["FAILED", "PENDING", "USER_DROPPED"] as const) {
       const started = await checkout(c2);
@@ -168,6 +218,7 @@ async function main() {
   });
 
   let webhookOrderId = "";
+  let exclusiveOrderId = "";
   let webhookPaymentId = "";
   await step("browser closes after payment → the webhook completes the order", async () => {
     const started = await checkout(c2);
@@ -230,6 +281,8 @@ async function main() {
     assert.equal(order.payment?.refundStatus, "SUCCESS");
     assert.equal(order.entitlement?.active, false);
     assert.equal(order.payout?.status, "REVERSED");
+    assert.equal((await get(`/api/orders/${paidOrderId}/download/mp3`, c1)).status, 404, "Refunded licences no longer download");
+    assert.ok((await get(`/api/orders/${paidOrderId}/receipt`, c1)).text.includes("Status: REFUNDED"), "The receipt remains available and shows the refund");
     const again = await call(`/api/admin/orders/${paidOrderId}/refund`, cAdmin, { reason: "SUCCESS" });
     assert.equal(again.status, 409, "A refunded order cannot be refunded twice");
   });
@@ -265,6 +318,43 @@ async function main() {
     assert.equal(await db.order.count({ where: { item: { beatLicensePlanId: exclusive.id }, status: "PAID" } }), 1);
     assert.equal((await db.listing.findUniqueOrThrow({ where: { id: listing.id } })).status, "SOLD");
     assert.equal((await checkout(c1, exclusive.id)).status, 409, "No one can buy a sold exclusive");
+    exclusiveOrderId = late.data.orderId as string;
+  });
+
+  await step("sound pack purchase → one ZIP download, beat tiers refused", async () => {
+    const started = await checkout(c1, packListing.soundPack!.licensePlans[0].id, { listingId: packListing.id, kind: "SOUND_PACK" });
+    assert.equal(started.status, 200, JSON.stringify(started.data));
+    const orderId = started.data.orderId as string;
+    await payInSandbox(started.data.paymentSessionId as string, "SUCCESS");
+    await waitFor("pack payment", () => verify(c1, orderId), (value) => value.data.status === "PAID");
+    const order = await orderState(orderId);
+    assert.equal(order.totalAmount, 599);
+    assert.equal(order.commission + order.producerAmount, 599);
+    assert.equal(order.payout?.status, "PENDING");
+    const zip = await get(`/api/orders/${orderId}/download/pack`, c1);
+    assert.equal(zip.status, 307, `Pack ZIP redirect: ${zip.status}`);
+    assert.ok(zip.location.includes(`payment-test-${run}.zip`));
+    assert.equal((await get(`/api/orders/${orderId}/download/mp3`, c1)).status, 403);
+  });
+
+  await step("refund after the producer was paid → recovery recorded and further payouts blocked until repaid", async () => {
+    // webhookOrderId's proceeds were transferred in the manual payout step.
+    const refund = await call(`/api/admin/orders/${webhookOrderId}/refund`, cAdmin, { reason: "SUCCESS" });
+    assert.equal(refund.status, 200, JSON.stringify(refund.data));
+    const refunded = await waitFor("paid-order refund", async () => {
+      await call(`/api/admin/orders/${webhookOrderId}/refund`, cAdmin, { check: true });
+      return orderState(webhookOrderId);
+    }, (value) => value.status === "REFUNDED", 120_000);
+    assert.equal(refunded.payout?.status, "PAID", "The completed bank transfer stays on record");
+    assert.equal(refunded.payout?.recoveryDuePaise, refunded.payout!.amount * 100, "The full producer share is due back");
+    const next = (body: unknown) => call(`/api/admin/orders/${exclusiveOrderId}/payout`, cAdmin, body);
+    await db.payout.update({ where: { orderId: exclusiveOrderId }, data: { eligibleAt: new Date(0) } });
+    assert.equal((await next({ action: "start", note: "Should be blocked by the recovery" })).status, 409, "No new payout while a recovery is outstanding");
+    const recover = (body: unknown) => call(`/api/admin/orders/${webhookOrderId}/payout`, cAdmin, body);
+    assert.equal((await recover({ action: "recover", note: "Partial amount", reference: `REC-${run}-P`, paidPaise: 100 })).status, 409, "A partial recovery cannot clear the balance");
+    assert.equal((await recover({ action: "recover", note: "Producer repaid in full", reference: `REC-${run}`, paidPaise: refunded.payout!.recoveryDuePaise })).status, 200);
+    assert.equal((await orderState(webhookOrderId)).payout?.recoveryDuePaise, 0);
+    assert.equal((await next({ action: "start", note: "Recovery resolved; verified cleared funds" })).status, 200, "Payouts resume once the recovery is recorded");
   });
 }
 

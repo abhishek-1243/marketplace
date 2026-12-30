@@ -20,7 +20,7 @@ section 11).
 | Account identity | Name, email address, profile picture, Google account identifier | Google sign-in |
 | Profile | Username, display name, bio, genres, social links (Instagram, YouTube, Spotify, others), banner image | You |
 | Producer application | Portfolio link, application note, review decision and date | You; our reviewers |
-| Producer verification and payouts | Legal name, phone number, PAN, GSTIN, private identity/tax and bank or UPI proof received by the operator through the agreed private process; the app stores a restricted verification reference and status; public seller address/email/phone are disclosed to buyers | You; payout and verification providers |
+| Producer verification and payouts | Existing account legal name and email, private correspondence address and verification phone; identity/tax and bank or UPI proof only as necessary through the agreed private process; the app stores a restricted verification reference and status. Verification address, email and phone are not displayed on listings, storefronts, checkout or payment receipts | You; payout and verification providers |
 | Listings and rights | Uploaded audio, artwork, metadata, rights declarations, private sample and source notes and evidence, AI disclosure, moderation decisions | You; our moderators |
 | Transactions | Orders, licence agreements and content hashes, payment status and provider references (no card or bank credentials), payouts, refunds | You; payment provider |
 | Activity | Saved sounds, follows, plays, downloads (with IP address and browser user agent), terms acceptance (version and time) | Your use of the Platform |
@@ -52,7 +52,7 @@ We process personal data:
 
 - **The public:** your profile, storefront, listings, display name and public stats.
 - **Counterparties:**
-  - A Buyer sees the Producer's display name and the licensor details on the licence agreement.
+  - A Buyer sees the Producer's display name and legal name as licensor in the licence agreement, including its pre-payment review. Private verification address, email and phone are not included in newly generated licence agreements.
   - A Producer sees the Buyer's name on licences issued to them and order details needed to fulfil them.
 - **Service providers (Data Processors)** acting on our instructions:
   - Google (sign-in);

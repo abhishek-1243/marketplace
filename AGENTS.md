@@ -54,6 +54,11 @@
   optional files, edit validation, draft progress) are pure in `src/lib/studio.ts` (tested). `useUploadDraft` reads the browser
   upload draft plus the server upload session's files; it feeds both the hero and the Drafts group. `PATCH /api/listings/[id]`
   returns `fields` (one message per field) on 400.
+- Buyer journey: listing licence cards (`LicenceOptions`) link to `/checkout/[id]?plan=<planId>` to preselect the licence.
+  `ListingDetail` loads data and renders the pure `ListingDetailView`. Checkout (`CheckoutClient.tsx`, `checkout.module.css`) is
+  three labelled steps (Licence, Agreement, Payment) with a sticky order summary; `/checkout/complete` gets a server-loaded summary
+  of the buyer's own order. Licence wording for every screen comes from `src/lib/licence-display.ts`; browser-safe mobile
+  validation is `src/lib/phone.ts` (re-exported by `cashfree-logic.ts`).
 - OG cards embed artwork at 320 px (`ART_SIDE` in `src/lib/og-card.tsx`); larger photos push PNGs past WhatsApp's ~300 KB preview limit.
 - Upload drafts in `sessionStorage` carry the producer's `ownerId` and are only restored for that account; sign-out clears them.
 - Schema changes on this laptop: write the migration SQL by hand under `prisma/migrations/`, then regenerate the client with the

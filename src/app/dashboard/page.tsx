@@ -6,6 +6,7 @@ import { Upload } from "lucide-react";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { scoreReadiness } from "@/lib/catalog-policy";
+import { producerReady } from "@/lib/commerce-policy";
 import { catalogKind, listingHref } from "@/lib/listing-kind";
 import { fallbackCover } from "@/lib/cover-art";
 import { listingState, releaseChecklist } from "@/lib/studio";
@@ -24,10 +25,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
   if (session.user.role !== "PRODUCER") redirect("/apply");
-  const producer = await prisma.user.findUnique({ where: { id: session.user.id }, select: { producerStatus: true, username: true, displayName: true, payoutVerifiedAt: true } });
+  const producer = await prisma.user.findUnique({ where: { id: session.user.id }, select: { producerStatus: true, username: true, displayName: true, payoutVerifiedAt: true, producerAgreementVersion: true, businessAddress: true, sellerEmail: true, sellerPhone: true } });
   if (!producer) redirect("/login");
   const listings = await prisma.listing.findMany({ where: { producerId: session.user.id, kind }, include: { beat: { include: { licensePlans: { where: { active: true }, orderBy: { price: "asc" } } } }, soundPack: { include: { licensePlans: { where: { active: true }, orderBy: { price: "asc" } } } }, assets: { select: { type: true } } }, orderBy: { createdAt: "desc" }, take: 100 });
   const approved = producer.producerStatus === "APPROVED";
+  const sellerSetupRequired = approved && !producerReady(producer);
 
   const items: StudioItem[] = listings.map((item) => {
     const assetTypes = item.assets.map((asset) => asset.type);
@@ -53,11 +55,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     ? { headline: "Your studio is being tuned.", title: "Application under review", text: "We are listening to your portfolio. No payment or bank details needed; finish your profile while you wait.", steps: [{ label: "Apply", done: true }, { label: "Review", done: false }, { label: "Publish", done: false }], cta: { href: "/dashboard/settings", label: "Complete profile" } }
     : producer.producerStatus === "SUSPENDED"
       ? { headline: "Let's get you back on air.", title: "Publishing is paused", text: "Your listings are hidden while your account is reviewed. The team can help you resolve it.", cta: { href: "/contact", label: "Contact the team" } }
+      : sellerSetupRequired
+        ? { headline: "Get ready for your first sale.", title: "Complete seller setup", text: "Accept the producer terms and arrange private payout verification. Your verification contacts are not published on your storefront or listings.", cta: { href: "/seller-setup", label: "Complete seller setup" } }
       : !listings.length
         ? { headline: "Your sound deserves an audience.", title: "Publish your first release", text: "Add artwork, a preview and your master. It goes live on your storefront straight away.", steps: [{ label: "Files", done: false }, { label: "Details", done: false }, { label: "Publish", done: false }], cta: { href: "/dashboard/upload", label: "Start upload" } }
-        : !producer.payoutVerifiedAt
-          ? { headline: "Set up your producer proceeds.", title: "Link your bank account", text: "Accept the producer terms and arrange verification. Soundfuel pays manually on the published schedule after the review window.", cta: { href: "/seller-setup", label: "Set up payouts" } }
-          : null;
+        : null;
   const fallback = hero ? <StudioHero {...hero} /> : null;
 
   // Greeting first, then the question, with the one primary action beside it. The storefront link lives in the site header.
@@ -70,7 +72,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     </div>
   </header>;
 
-  return <div className={styles.page}><Link href="/seller-setup" className="mb-4 inline-block text-sm underline">Seller details, current agreements and payout setup →</Link>
-    <StudioDashboard kind={kind} items={items} producer={{ displayName: producer.displayName, username: producer.username }} header={header} fallbackHero={fallback} drafts={approved} />
+  return <div className={styles.page}>
+    <StudioDashboard kind={kind} items={items} producer={{ displayName: producer.displayName, username: producer.username }} header={header} fallbackHero={fallback} prioritizeHero={sellerSetupRequired} drafts={approved} />
   </div>;
 }

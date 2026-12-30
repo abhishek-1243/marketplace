@@ -1,0 +1,45 @@
+/* Payment result. One card: what happened (icon + title), one sentence of why/what next, what was bought, and the
+   single next action. Colour carries meaning (green success, red error, neutral otherwise), never decoration. */
+.page { max-width: 32rem; margin: 0 auto; padding: clamp(2.5rem, 7vw, 4.5rem) var(--site-gutter) 4rem; }
+/* minmax(0, 1fr): the single column never grows past the card; without it the order row's single-line title/meta set
+   the column to their full text width and pushed content past the card on phones. */
+.card { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: clamp(1.75rem, 4vw, 2.25rem) clamp(1.25rem, 4vw, 2rem); border-radius: 1.5rem; background: rgb(var(--panel)); box-shadow: inset 0 0 0 1px rgb(var(--foreground) / .06); text-align: center; animation: card-in 360ms var(--ease-out) both; }
+@keyframes card-in { from { opacity: 0; transform: translateY(8px) scale(.99); } }
+.icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: rgb(var(--foreground) / .08); color: rgb(var(--foreground)); }
+.icon svg { width: 1.625rem; height: 1.625rem; }
+.card[data-tone="success"] .icon { background: rgb(48 209 88 / .16); color: rgb(48 209 88); animation: pop 420ms cubic-bezier(.34, 1.4, .64, 1) 120ms both; }
+.card[data-tone="error"] .icon { background: rgb(255 69 58 / .14); color: rgb(255 120 110); }
+.card[data-tone="progress"] .icon { background: rgb(var(--accent) / .14); color: rgb(var(--accent)); }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+.title { margin-top: 1.125rem; font-size: clamp(1.5rem, 3vw, 1.875rem); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; }
+.text { margin-top: .625rem; max-width: 26rem; color: rgb(var(--secondary)); font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+
+.order { display: flex; align-items: center; gap: .875rem; width: 100%; margin-top: 1.5rem; padding: .875rem; border-radius: 1rem; background: rgb(var(--raised) / .55); text-align: left; }
+.cover { flex-shrink: 0; width: 3.5rem; height: 3.5rem; overflow: hidden; border-radius: .625rem; background: rgb(var(--raised)); }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+.orderText { flex: 1; min-width: 0; }
+.orderTitle { overflow: hidden; font-size: 1rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+/* The licence and producer always stay readable: this line wraps rather than truncating. */
+.orderMeta { margin-top: .125rem; color: rgb(var(--secondary)); font-size: .875rem; line-height: 1.35; overflow-wrap: anywhere; }
+.amount { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.reference { margin-top: .75rem; color: rgb(var(--secondary)); font-size: .8125rem; }
+.reference span { color: rgb(var(--foreground)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
+
+.actions { display: grid; justify-items: center; gap: .75rem; width: 100%; margin-top: 1.75rem; }
+.primary { width: 100%; gap: .5rem; min-height: 3.25rem !important; font-size: 1rem !important; }
+.primary:active { transform: scale(.98); }
+.secondary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; color: rgb(var(--foreground)); font-size: .9375rem; font-weight: 600; transition: background-color 150ms ease; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.links a { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.5rem; padding: 0 .875rem; border-radius: 999px; background: rgb(var(--foreground) / .07); color: rgb(var(--foreground)); font-size: .875rem; font-weight: 600; transition: background-color 150ms ease, transform 100ms ease-out; }
+.links a:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .secondary:hover { background: rgb(var(--foreground) / .08); } .links a:hover { background: rgb(var(--foreground) / .13); } }
+.footnote { margin-top: 1rem; color: rgb(var(--secondary)); font-size: .8125rem; text-align: center; }
+.footnote a { color: rgb(var(--foreground)); text-decoration: underline; text-underline-offset: .2em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: fade 160ms ease both; }
+  .card[data-tone="success"] .icon { animation: none; }
+  .primary:active, .links a:active { transform: none; }
+}
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-contrast: more) { .card { box-shadow: inset 0 0 0 1px rgb(var(--foreground) / .6); } }

@@ -104,13 +104,8 @@ export const refundIdFor = (orderId: string, now = Date.now()) => `rf${orderId.r
 /** Only a definite rejection proves Cashfree did not create the refund; timeouts and 5xx/429 may have created it. */
 export const refundDefinitelyRejected = (status: number) => status >= 400 && status < 500 && status !== 408 && status !== 409 && status !== 429;
 export const VENDOR_ID_PATTERN = /^[A-Za-z0-9_]{3,50}$/;
-export const INDIAN_MOBILE_PATTERN = /^[6-9]\d{9}$/;
-
-/** Accepts +91, 91, 0 prefixes and spaces; returns the 10-digit mobile number Cashfree expects, or null. */
-export function normaliseIndianMobile(value: string | null | undefined) {
-  const digits = (value ?? "").replace(/[\s()-]/g, "").replace(/^\+?91(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
-  return INDIAN_MOBILE_PATTERN.test(digits) ? digits : null;
-}
+// Kept here for existing imports; the browser-safe implementation lives in ./phone.
+export { INDIAN_MOBILE_PATTERN, normaliseIndianMobile } from "./phone";
 
 /**
  * Cashfree signs the timestamp together with the body, but its SDK never checks how old the timestamp is.

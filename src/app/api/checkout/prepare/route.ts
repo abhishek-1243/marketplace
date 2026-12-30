@@ -13,6 +13,7 @@ import { readJson, requestMetadata, sameOrigin } from "@/lib/request";
 import { rateLimited } from "@/lib/rate-limit";
 import { commerceAllowed, env } from "@/lib/env";
 import { publicCatalogWhere } from "@/lib/catalog";
+import { licensorSnapshot } from "@/lib/seller-privacy";
 
 const schema = z.object({
   listingId: z.string().cuid(),
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
         if (!pack) throw new CheckoutError("Pack files unavailable");
         const amounts = calculateCommission(plan.price);
         const expiresAt = new Date(Date.now() + ORDER_LIFETIME_MS);
-        const snapshot = { kind: "SOUND_PACK", files: { pack: true }, assets: { PACK: pack.objectKey }, plan, seller: { name: listing.producer.legalName, address: listing.producer.businessAddress, email: listing.producer.sellerEmail, phone: listing.producer.sellerPhone } };
+        const snapshot = { kind: "SOUND_PACK", files: { pack: true }, assets: { PACK: pack.objectKey }, plan, seller: licensorSnapshot(listing.producer) };
         const created = await tx.order.create({ data: { artistId: artist.id, producerId: listing.producerId, totalAmount: plan.price, ...amounts, settlementMode: "MANUAL", expiresAt, item: { create: { listingId: listing.id, soundPackLicensePlanId: plan.id, price: plan.price, currency: "INR", licenseSnapshot: JSON.parse(JSON.stringify(snapshot)) } }, payment: { create: { amount: plan.price, provider: "CASHFREE" } } } });
         const agreement = renderSoundPackAgreement({ orderId: created.id, buyerName: artist.legalName, producerName: listing.producer.legalName, producerDisplayName: listing.producer.displayName, packTitle: listing.title, sampleCount: plan.soundPack.sampleCount, sampleDisclosure: listing.sampleDisclosure, aiDisclosure: listing.aiDisclosure, plan });
         await tx.agreement.create({ data: { orderId: created.id, templateVersion: LICENCE_VERSION, content: agreement.content, contentHash: agreement.hash, artistLegalName: artist.legalName, producerLegalName: listing.producer.legalName, acceptedAt: null } });
@@ -78,7 +79,7 @@ export async function POST(req: NextRequest) {
       const phone = normaliseIndianMobile(parsed.data.phone || artist.phone);
 
       if (phone && phone !== artist.phone) await tx.user.update({ where: { id: artist.id }, data: { phone } });
-      const snapshot = { ...licenseSnapshot(plan), assets: Object.fromEntries(listing.assets.filter(a => ["MP3", "WAV", "STEMS"].includes(a.type)).map(a => [a.type, a.objectKey])), seller: { name: listing.producer.legalName, address: listing.producer.businessAddress, email: listing.producer.sellerEmail, phone: listing.producer.sellerPhone } };
+      const snapshot = { ...licenseSnapshot(plan), assets: Object.fromEntries(listing.assets.filter(a => ["MP3", "WAV", "STEMS"].includes(a.type)).map(a => [a.type, a.objectKey])), seller: licensorSnapshot(listing.producer) };
       for (const type of ["MP3", "WAV", "STEMS"] as const) if (snapshot.files[type.toLowerCase() as "mp3" | "wav" | "stems"] && !snapshot.assets[type]) throw new CheckoutError("Required licence files are missing");
       const amounts = calculateCommission(plan.price);
       const expiresAt = new Date(Date.now() + ORDER_LIFETIME_MS);

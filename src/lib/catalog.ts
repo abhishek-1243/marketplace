@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { listingHref } from "./listing-kind";
+import { publicProducer } from "./seller-privacy";
 
 export const publicCatalogWhere = {
   status: "PUBLISHED", rightsStatus: "DECLARED", aiDisclosure: { not: "GENERATED" },
@@ -25,7 +26,7 @@ export const catalogSelect = {
 export type CatalogItem = Prisma.ListingGetPayload<{ select: typeof catalogSelect }>;
 export function serializeCatalogItem({ assets, beat, soundPack, ...item }: CatalogItem) {
   return {
-    ...item, bpm: beat?.bpm ?? null, musicalKey: beat?.musicalKey ?? null,
+    ...item, producer: publicProducer(item.producer), bpm: beat?.bpm ?? null, musicalKey: beat?.musicalKey ?? null,
     sampleCount: soundPack?.sampleCount ?? null,
     licensePlans: item.kind === "BEAT" ? beat?.licensePlans ?? [] : (soundPack?.licensePlans ?? []).map((plan) => ({ ...plan, type: "SOUND_PACK" })),
     href: listingHref(item), previewUrl: assets.length ? `/api/listings/${item.id}/preview` : null,

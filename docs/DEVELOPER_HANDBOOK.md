@@ -690,7 +690,7 @@ For a new field, update the Prisma model/migration if persisted, the relevant va
 ### Testing
 
 - Unit tests: `payment-config.test.ts` (gates) and `cashfree-logic.test.ts` (verification, splits, refunds, webhook freshness/dedupe, settlements).
-- Sandbox end-to-end checklist: `npx tsx --env-file=.env scripts/test-payments.ts` against a running server, a `_test` database and an ACTIVE sandbox vendor (`PAYMENT_TEST_VENDOR_ID`). It covers success, failed/pending, browser-closed (webhook), duplicate/delayed webhooks, split amounts, settlement, refund and simultaneous exclusive buyers.
+- Sandbox end-to-end checklist: `npx tsx --env-file=.env scripts/test-payments.ts` against a running server (sandbox keys, `CASHFREE_SANDBOX_CHECKOUT=true`, the script's buyer emails in `CASHFREE_SANDBOX_TESTERS`, an effective legal date, AWS credentials for a test bucket) and a `_test` database. No vendor is needed. It covers: tester-only sandbox, unverified-seller and invalid-mobile refusals, agreement-hash binding, success, no split on the Cashfree order, delivery (signed file redirect, unpurchased tier refused, other buyer refused, agreement hash, receipt), failed/pending/dropped payments, browser-closed (webhook), duplicate/delayed/forged/stale webhooks, manual payout gating and bank reconciliation, refund before payout (reversed) and after payout (recovery blocks further payouts until fully repaid), simultaneous exclusive buyers and late payments, and a sound-pack purchase with ZIP delivery. `PAYMENT_TEST_REAL_WEBHOOKS=true` waits for Cashfree's own webhook instead of a locally signed one.
 
 ### Before going live
 

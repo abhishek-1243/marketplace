@@ -9,7 +9,7 @@ test("payout eligibility is the first Friday strictly after the 14-day window, i
   assert.equal(payoutEligibleAt(new Date("2026-12-17T23:59:59+05:30")).toISOString(), "2026-12-31T18:30:00.000Z");
   assert.equal(payoutEligibleAt(new Date("2026-12-18T00:00:00+05:30")).toISOString(), "2027-01-07T18:30:00.000Z");
 });
-test("only current, verified producers with public seller contact details are ready", () => {
+test("only current, verified producers with private verification contact details are ready", () => {
   const p = { producerStatus: "APPROVED", producerAgreementVersion: COMMERCE_TERMS_VERSION, payoutVerifiedAt: new Date(), businessAddress: "Business address", sellerEmail: "seller@example.com", sellerPhone: "9999999999" };
   assert.equal(producerReady(p), true);
   for (const change of [{ producerStatus: "SUSPENDED" }, { producerAgreementVersion: "old" }, { payoutVerifiedAt: null }, { businessAddress: null }, { sellerEmail: null }, { sellerPhone: null }]) assert.equal(producerReady({ ...p, ...change }), false);
@@ -42,7 +42,7 @@ test("checkout binds acceptance to the prepared hash and vendor events cannot pa
   assert.ok(checkout.includes("contentHash !== input.data.agreementHash"));
   assert.ok(checkout.includes("LICENCE_ACCEPTED"));
   assert.ok(client.includes("quote.content"));
-  assert.ok(client.includes("agreementHash: quote!.hash"));
+  assert.match(client, /agreementHash: quote!?\.hash/);
   assert.ok(orders.includes('settlementMode: "LEGACY_SPLIT", producer'));
   assert.ok(orders.includes("recoveryDuePaise: order.producerAmount * 100"));
 });

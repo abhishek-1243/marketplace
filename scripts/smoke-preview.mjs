@@ -36,6 +36,7 @@ try {
   // Same-origin metadata gets past CSRF checks; unauthenticated requests must stop before DB writes.
   for (const [path, method, status] of [
     ["/api/payments/verify", "POST", 401],
+    ["/api/account-terms", "POST", 401],
     ["/api/admin/users/smoke-user/payout-account", "PATCH", 403],
     ["/api/admin/orders/smoke-order/refund", "POST", 403],
     ["/api/admin/orders/smoke-order/payout", "POST", 403],
@@ -56,6 +57,11 @@ try {
   assert.equal(checkout.status, 307);
   // The listing resolver supports both beats and sound packs; no DB lookup is needed in closed checkout.
   assert.ok(checkout.headers.get("location")?.endsWith("/sounds/smoke-listing"), `Unexpected checkout redirect: ${checkout.headers.get("location")}`);
+  const terms = await request("/account-terms?returnTo=%2Fcheckout%2Fsmoke-listing", { redirect: "manual" });
+  assert.equal(terms.status, 307);
+  assert.ok(terms.headers.get("location")?.endsWith("/login"), "Account terms must require sign-in, not seller setup");
+  const designReview = await request("/interaction-review?screen=seller");
+  assert.equal(designReview.status, 404, "Local visual fixtures must never be available in production");
   const blocked = await request("/api/listings", { method: "POST", headers: { Origin: "https://untrusted.invalid", "Content-Type": "application/json" }, body: "{}" });
   assert.equal(blocked.status, 403, "Cross-origin listing writes must be rejected");
   console.log("Preview smoke checks passed: payment gates, static pages, checkout redirect and origin guard.");

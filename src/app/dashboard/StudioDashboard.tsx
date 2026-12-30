@@ -36,7 +36,7 @@ const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedi
 const kindName = (kind: string, plural = false) => (kind === "SOUND_PACK" ? (plural ? "sound packs" : "sound pack") : plural ? "beats" : "beat");
 const draftTitle = (draft: UploadDraftSummary) => draft.progress.title || `Untitled ${kindName(draft.progress.kind)}`;
 
-export default function StudioDashboard({ kind, items, producer, header, fallbackHero, drafts }: { kind: string; items: StudioItem[]; producer: { displayName: string; username: string }; header: React.ReactNode; fallbackHero: React.ReactNode; drafts: boolean }) {
+export default function StudioDashboard({ kind, items, producer, header, fallbackHero, drafts, prioritizeHero = false }: { kind: string; items: StudioItem[]; producer: { displayName: string; username: string }; header: React.ReactNode; fallbackHero: React.ReactNode; drafts: boolean; prioritizeHero?: boolean }) {
   const router = useRouter();
   const wide = useWide();
   const draft = useUploadDraft(drafts);
@@ -194,7 +194,7 @@ export default function StudioDashboard({ kind, items, producer, header, fallbac
     catch { notify("Could not copy the link"); }
   }
 
-  const hero = draft === undefined ? null : draft
+  const hero = prioritizeHero ? fallbackHero : draft === undefined ? null : draft
     ? <StudioHero headline="Almost ready to drop." title={draftTitle(draft)} text={draft.progress.message} steps={draft.progress.steps} cta={{ href: "/dashboard/upload", label: "Continue draft" }} />
     : fallbackHero;
   const filterLabel = FILTERS.find((entry) => entry.id === filter)?.label ?? "All";

@@ -1,0 +1,25 @@
+.section { margin-top: 3rem; scroll-margin-top: 6rem; }
+.head { max-width: 40rem; }
+.title { font-size: clamp(1.5rem, 2.6vw, 1.875rem); font-weight: 700; letter-spacing: -.025em; }
+.lead { margin-top: .5rem; color: rgb(var(--secondary)); font-size: .9375rem; line-height: 1.5; }
+.lead a { color: rgb(var(--foreground)); text-decoration: underline; text-underline-offset: .2em; }
+.status { margin-top: .75rem; font-size: .9375rem; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.card { display: flex; flex-direction: column; height: 100%; padding: 1.25rem 1.25rem 1.125rem; border-radius: 1.25rem; background: rgb(var(--panel)); box-shadow: inset 0 0 0 1px rgb(var(--line)); color: rgb(var(--foreground)); transition: box-shadow 180ms ease, background-color 180ms ease, transform 120ms ease-out; }
+li[data-exclusive] .card { background: linear-gradient(160deg, rgb(var(--accent) / .09), rgb(var(--panel)) 55%); }
+.card:not([data-static]):active { transform: scale(.985); }
+.card:focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 3px; }
+.name { color: rgb(var(--secondary)); font-size: .9375rem; font-weight: 600; }
+.price { margin-top: .25rem; font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.meta { margin-top: .375rem; color: rgb(var(--secondary)); font-size: .8125rem; white-space: pre-wrap; }
+.highlights { display: grid; gap: .375rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgb(var(--line)); }
+.highlights li { display: flex; align-items: flex-start; gap: .5rem; font-size: .875rem; line-height: 1.4; }
+.highlights svg { flex-shrink: 0; margin-top: .125rem; color: rgb(var(--accent)); }
+.cta { display: inline-flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: 1.25rem; color: rgb(var(--accent)); font-size: .9375rem; font-weight: 700; }
+.cta svg { transition: transform 200ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .card:not([data-static]):hover { box-shadow: inset 0 0 0 2px rgb(var(--accent)); }
+  .card:not([data-static]):hover .cta svg { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) { .card:not([data-static]):active { transform: none; } .cta svg { transition: none; } }
+@media (prefers-contrast: more) { .card { box-shadow: inset 0 0 0 1px rgb(var(--foreground) / .6); } }

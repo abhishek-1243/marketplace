@@ -10,14 +10,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ orderId
   const { orderId } = await params;
   const order = await prisma.order.findFirst({ where: { id: orderId, artistId: session.user.id, status: { in: ["PAID", "REFUNDED"] } }, include: { agreement: true, payment: true, item: { include: { listing: { select: { title: true } } } } } });
   if (!order?.item) return NextResponse.json({ error: "Receipt unavailable" }, { status: 404 });
-  const seller = (order.item.licenseSnapshot as { seller?: { name: string; address: string; email: string; phone: string } }).seller;
   const legal = legalValues();
   const content = [
     "SOUNDFUEL PAYMENT RECEIPT — not a GST tax invoice",
     `Receipt/order ID: ${order.id}`, `Status: ${order.status}`,
     `Payment captured: ${order.payment?.capturedAt?.toISOString() ?? "see payment reference"}`,
-    `Seller/licensor: ${seller?.name ?? order.agreement?.producerLegalName ?? "see licence"}`,
-    `Seller contact: ${seller ? [seller.address, seller.email, seller.phone].join(" · ") : "contact support"}`,
+    "Licensor identity: see your licence agreement",
     `Collection agent: ${legal["OPERATOR NAME"]} trading as Soundfuel`,
     `Buyer: ${order.agreement?.artistLegalName}`, `Work: ${order.item.listing.title}`,
     `Total paid: INR ${order.totalAmount.toFixed(2)} (no separate buyer platform fee)`,
